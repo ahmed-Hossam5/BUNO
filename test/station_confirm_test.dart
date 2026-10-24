@@ -1,10 +1,10 @@
 import 'package:buno/data/mock_rental.dart';
 import 'package:buno/main.dart';
-import 'package:buno/screens/placeholder_screen.dart';
 import 'package:buno/screens/rental/unlocking_screen.dart';
 import 'package:buno/screens/scan/scan_screen.dart';
 import 'package:buno/screens/station/confirm_screen.dart';
 import 'package:buno/screens/station/station_screen.dart';
+import 'package:buno/screens/topup/topup_screen.dart';
 import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:buno/widgets/buno_bay_tile.dart';
@@ -191,7 +191,6 @@ void main() {
     await tester.tap(find.byType(BunoPrimaryButton).last);
     await tester.pumpAndSettle();
     expect(find.byType(LowBalanceSheet), findsNothing);
-    expect(find.byType(PlaceholderScreen), findsOneWidget);
-    expect(find.text('شحن الرصيد'), findsOneWidget);
+    expect(tester.widget<TopupScreen>(find.byType(TopupScreen)).amount, 200);
   });
 }

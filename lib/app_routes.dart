@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'data/mock_rental.dart';
+import 'data/mock_topup.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
 import 'screens/history/history_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
-import 'screens/placeholder_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
 import 'screens/rental/receipt_screen.dart';
@@ -21,6 +21,10 @@ import 'screens/scan/scan_screen.dart';
 import 'screens/station/confirm_screen.dart';
 import 'screens/station/station_screen.dart';
 import 'screens/stations/stations_screen.dart';
+import 'screens/topup/topup_done_screen.dart';
+import 'screens/topup/topup_pending_screen.dart';
+import 'screens/topup/topup_screen.dart';
+import 'screens/topup/transfer_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
 
 /// Route names. `flutter run --route <name>` (or `/#<name>` on web) opens a
@@ -73,11 +77,26 @@ class AppRoutes {
   /// Finished trips (رحلاتي tab).
   static const history = '/history';
 
-  /// Placeholder until 16_topup is built. Takes the amount (int) as `arguments`.
+  /// Amount and payment method. Takes the preselected amount (int) as
+  /// `arguments`. The flow ends on [topupDone], which pops back to whatever
+  /// opened /topup.
   static const topup = '/topup';
+
+  /// Where to send the money, receipt photo, reference number. Takes a
+  /// [TopupRequest] as `arguments` (default: 100 by Vodafone Cash).
+  static const topupTransfer = '/topup/transfer';
+
+  /// Mock review of a [TopupRequest]; replaces itself with [topupDone].
+  static const topupPending = '/topup/pending';
+
+  /// Balance counts up. Takes a [TopupReceipt] as `arguments`.
+  static const topupDone = '/topup/done';
 
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
+
+  /// Top-up shown when a /topup/* route is opened directly.
+  static const _defaultTopup = TopupRequest(amount: 100, method: TopupMethod.vodafoneCash);
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final Widget? page = switch (settings.name) {
@@ -107,9 +126,16 @@ class AppRoutes {
       receipt => ReceiptScreen(trip: settings.arguments as FinishedTrip?),
       stations => StationsScreen(selectCode: settings.arguments as String?),
       history => const HistoryScreen(),
-      topup => PlaceholderScreen(
-          title: 'شحن الرصيد',
-          detail: settings.arguments is int ? '${settings.arguments} ج.م' : null,
+      topup => TopupScreen(amount: settings.arguments as int?),
+      topupTransfer => TransferScreen(request: settings.arguments as TopupRequest? ?? _defaultTopup),
+      topupPending => TopupPendingScreen(request: settings.arguments as TopupRequest? ?? _defaultTopup),
+      topupDone => TopupDoneScreen(
+          receipt: settings.arguments as TopupReceipt? ??
+              TopupReceipt(
+                request: _defaultTopup,
+                before: rentalSession.balance,
+                after: rentalSession.balance + _defaultTopup.amount,
+              ),
         ),
       _ => null,
     };

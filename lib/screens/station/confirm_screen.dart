@@ -6,10 +6,10 @@ import '../../app_routes.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
+import '../../widgets/buno_amount_chip.dart';
 import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_info_row.dart';
-import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 
 /// /confirm (reference 04_confirm): the chosen unit's charge and the price
@@ -183,7 +183,7 @@ class _LowBalanceSheetState extends State<LowBalanceSheet> {
                 for (final a in LowBalanceSheet.amounts) ...[
                   if (a != LowBalanceSheet.amounts.first) const SizedBox(width: BunoSpace.s3),
                   Expanded(
-                    child: _AmountChip(
+                    child: BunoAmountChip(
                       amount: a,
                       selected: a == _amount,
                       onTap: () => setState(() => _amount = a),
@@ -202,36 +202,6 @@ class _LowBalanceSheetState extends State<LowBalanceSheet> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AmountChip extends StatelessWidget {
-  const _AmountChip({required this.amount, required this.selected, required this.onTap});
-
-  final int amount;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return BunoPressable(
-      onTap: onTap,
-      semanticLabel: '$amount',
-      child: AnimatedContainer(
-        duration: MediaQuery.of(context).disableAnimations ? Duration.zero : BunoMotion.fast,
-        height: BunoSize.buttonLg,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? BunoColors.primary_soft : BunoDark.background,
-          borderRadius: BorderRadius.circular(BunoRadius.md),
-          border: Border.all(
-            color: selected ? BunoColors.primary : BunoDark.border,
-            width: selected ? BunoStroke.defaultWidth : BunoStroke.hairline,
-          ),
-        ),
-        child: BunoText('$amount', style: BunoType.title),
       ),
     );
   }

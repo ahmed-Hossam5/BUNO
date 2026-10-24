@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.3.0
+  image_picker: ^1.2.4
   lottie: ^3.6.1
   mobile_scanner: ^7.4.2
 

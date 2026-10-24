@@ -60,7 +60,7 @@ class WalletScreen extends StatelessWidget {
             const BunoTabHeader(title: 'المحفظة'),
             const SizedBox(height: 19.3),
             _BalanceCard(
-              onTopUp: () => showBunoToast(context, 'شحن المحفظة هييجي في الخطوة الجاية'),
+              onTopUp: () => Navigator.of(context).pushNamed(AppRoutes.topup),
               onPromo: () => showBunoToast(context, 'كود الخصم هييجي في الخطوة الجاية'),
             ),
             const SizedBox(height: 19.6),
