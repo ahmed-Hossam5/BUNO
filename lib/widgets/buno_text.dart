@@ -5,6 +5,8 @@ import '../theme/buno_tokens_ext.dart';
 /// Arabic text in Readex Pro where every numeric run (digits with an optional
 /// `%`) is set in Sora and isolated left-to-right, per docs/typography.md:
 /// "Numbers: always Sora, always left-to-right, even inside an Arabic sentence".
+/// Codes like `BUN-01` and `PB-0417` count as one numeric run, so the
+/// dash doesn't flip them to `01-BUN`.
 class BunoText extends StatelessWidget {
   const BunoText(
     this.text, {
@@ -23,7 +25,7 @@ class BunoText extends StatelessWidget {
   final TextAlign? textAlign;
   final int? maxLines;
 
-  static final _numeric = RegExp(r'#?[0-9٠-٩]+(?:[.,:][0-9]+)*%?');
+  static final _numeric = RegExp(r'(?:[A-Za-z]+-)?#?[0-9٠-٩]+(?:[.,:][0-9]+)*%?');
 
   // Unicode LEFT-TO-RIGHT ISOLATE / POP DIRECTIONAL ISOLATE.
   static const _lri = '\u2066';
