@@ -42,15 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
     BunoNavItem(icon: BunoIcons.profile, label: 'حسابي'),
   ];
 
-  void _onScan() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('الماسح هييجي في الخطوة الجاية'),
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ));
-  }
+  void _onScan() => Navigator.of(context).pushNamed(AppRoutes.scan);
 
   @override
   Widget build(BuildContext context) {

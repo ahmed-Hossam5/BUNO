@@ -1,0 +1,203 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../../app_routes.dart';
+import '../../theme/buno_tokens.dart';
+import '../../theme/buno_tokens_ext.dart';
+import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_lottie_icon.dart';
+import '../../widgets/buno_pressable.dart';
+import 'scan_camera.dart';
+
+/// Scan — reference 01_scan. Full-screen camera, glowing frame, torch and
+/// close buttons, "type the code" link. Any QR opens /station.
+class ScanScreen extends StatefulWidget {
+  const ScanScreen({super.key});
+
+  /// Code the debug "simulate scan" button pretends to read.
+  static const debugCode = 'BUN-01';
+
+  @override
+  State<ScanScreen> createState() => _ScanScreenState();
+}
+
+class _ScanScreenState extends State<ScanScreen> {
+  static const _gutter = 22.0;
+
+  late final ScanCamera _camera = ScanCamera.create();
+  bool _torchOn = false;
+
+  /// True while /station is open, so one QR opens it only once.
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _camera.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onCode(String code) async {
+    if (_busy) return;
+    _busy = true;
+    await _camera.pause();
+    if (!mounted) return;
+    await Navigator.of(context).pushNamed(AppRoutes.station, arguments: code);
+    if (!mounted) return;
+    await _camera.resume();
+    _busy = false;
+  }
+
+  Future<void> _toggleTorch() async {
+    await _camera.toggleTorch();
+    if (mounted) setState(() => _torchOn = !_torchOn);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: BunoDark.background,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          _camera.preview(_onCode),
+          // Darkens the edges so the frame and labels read on any picture.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                radius: 0.9,
+                colors: [Color(0x330A0A0B), Color(0xCC0A0A0B)],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(_gutter, 18, _gutter, 24),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      _RoundButton(
+                        label: 'قفل',
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: const BunoIcon(
+                          BunoIcons.close,
+                          color: BunoDark.text_primary,
+                        ),
+                      ),
+                      const Spacer(),
+                      _RoundButton(
+                        label: _torchOn ? 'اطفي الكشاف' : 'نوّر الكشاف',
+                        onTap: _toggleTorch,
+                        child: BunoLottieIcon(
+                          name: 'flashlight',
+                          playKey: _torchOn,
+                          size: BunoSize.iconSm,
+                          color: _torchOn
+                              ? BunoColors.primary
+                              : BunoDark.text_primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final frame = math.min(
+                          260.0,
+                          math.min(c.maxWidth * 0.66, c.maxHeight - 90),
+                        );
+                        return Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            BunoLottieIcon(
+                              name: 'scan',
+                              loop: true,
+                              size: frame,
+                              color: BunoColors.primary,
+                            ),
+                            const SizedBox(height: 28),
+                            Text(
+                              'وجّه الكاميرا على الـ QR',
+                              textAlign: TextAlign.center,
+                              style: BunoType.title,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  if (kDebugMode) ...[
+                    BunoSecondaryButton(
+                      label: 'محاكاة مسح (ديباج)',
+                      height: BunoSize.touchMin,
+                      compact: true,
+                      onPressed: () => _onCode(ScanScreen.debugCode),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.scanCode),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: BunoSize.touchMin,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            'مش راضي يمسح؟ اكتب الكود',
+                            style: BunoType.body.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: BunoDark.text_secondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 44pt round control on the camera (close, torch).
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return BunoPressable(
+      semanticLabel: label,
+      onTap: onTap,
+      child: Container(
+        width: BunoSize.touchMin,
+        height: BunoSize.touchMin,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: BunoDark.elevated,
+          shape: BoxShape.circle,
+        ),
+        child: child,
+      ),
+    );
+  }
+}

@@ -268,6 +268,8 @@ class BunoOrDivider extends StatelessWidget {
 /// radius 16, gap 12, digits in Sora 26/700, active cell primary border,
 /// auto-advance, paste fills all cells, error turns all borders red.
 /// Codes are numbers, so the cells always run left-to-right.
+/// Station codes (`BUN-01`) pass their own keyboard, formatters and a
+/// narrower [cellWidth]/[cellGap] so six cells fit a phone.
 class BunoOtpField extends StatefulWidget {
   const BunoOtpField({
     super.key,
@@ -277,6 +279,11 @@ class BunoOtpField extends StatefulWidget {
     this.onChanged,
     this.onCompleted,
     this.autofocus = true,
+    this.keyboardType = TextInputType.number,
+    this.inputFormatters,
+    this.autofillHints = const [AutofillHints.oneTimeCode],
+    this.cellWidth = 56,
+    this.cellGap = 12,
   });
 
   final int length;
@@ -285,6 +292,13 @@ class BunoOtpField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onCompleted;
   final bool autofocus;
+  final TextInputType keyboardType;
+
+  /// Defaults to digits only.
+  final List<TextInputFormatter>? inputFormatters;
+  final Iterable<String>? autofillHints;
+  final double cellWidth;
+  final double cellGap;
 
   @override
   State<BunoOtpField> createState() => _BunoOtpFieldState();
@@ -334,12 +348,13 @@ class _BunoOtpFieldState extends State<BunoOtpField> {
                   controller: _c,
                   focusNode: _focus,
                   autofocus: widget.autofocus,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
+                  keyboardType: widget.keyboardType,
+                  autofillHints: widget.autofillHints,
                   maxLength: widget.length,
                   showCursor: false,
                   enableInteractiveSelection: false,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: widget.inputFormatters ??
+                      [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
                     counterText: '',
                     border: InputBorder.none,
@@ -352,7 +367,7 @@ class _BunoOtpFieldState extends State<BunoOtpField> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var i = 0; i < widget.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 12),
+                    if (i > 0) SizedBox(width: widget.cellGap),
                     _cell(
                       i < text.length ? text[i] : '',
                       active: _focus.hasFocus && i == text.length,
@@ -375,7 +390,7 @@ class _BunoOtpFieldState extends State<BunoOtpField> {
         : BunoDark.border;
     return AnimatedContainer(
       duration: BunoMotion.fast,
-      width: 56,
+      width: widget.cellWidth,
       height: 66,
       alignment: Alignment.center,
       decoration: BoxDecoration(

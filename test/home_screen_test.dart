@@ -1,4 +1,5 @@
 import 'package:buno/main.dart';
+import 'package:buno/screens/scan/scan_screen.dart';
 import 'package:buno/screens/wallet/wallet_screen.dart';
 import 'package:buno/widgets/buno_bottom_nav.dart';
 import 'package:buno/widgets/buno_buttons.dart';
@@ -8,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_battery.dart';
+import 'fake_scan_camera.dart';
 import 'reduced_motion.dart';
 
 Future<void> loadBunoFonts() async {
@@ -41,6 +43,7 @@ void main() {
   setUpAll(loadBunoFonts);
   setUp(useFakeBattery);
   setUp(useReducedMotion);
+  setUp(useFakeScanCamera);
 
   // Reference frame first, then small/large phones.
   const sizes = [
@@ -81,9 +84,12 @@ void main() {
     await tester.pump();
     expect(find.text('مول'), findsOneWidget);
 
+    // The scan CTA opens /scan.
     await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
-    expect(find.byType(SnackBar), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanScreen), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('قفل'));
+    await tester.pumpAndSettle();
 
     BunoBottomNav nav() => tester.widget(find.byType(BunoBottomNav));
     expect(nav().currentIndex, 0);

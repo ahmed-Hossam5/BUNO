@@ -7,6 +7,9 @@ import 'screens/home/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
+import 'screens/scan/scan_code_screen.dart';
+import 'screens/scan/scan_screen.dart';
+import 'screens/station/station_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
 
 /// Route names. `flutter run --route <name>` (or `/#<name>` on web) opens a
@@ -22,6 +25,11 @@ class AppRoutes {
   static const rental = '/rental';
   static const wallet = '/wallet';
   static const profile = '/profile';
+  static const scan = '/scan';
+  static const scanCode = '/scan/code';
+
+  /// Takes the scanned or typed station code as `arguments` (String).
+  static const station = '/station';
 
   /// Bottom-nav tabs, in nav order. `null` = not built yet (رحلاتي).
   static const tabs = [home, null, wallet, profile];
@@ -36,6 +44,9 @@ class AppRoutes {
       rental => const ActiveRentalScreen(),
       wallet => const WalletScreen(),
       profile => const ProfileScreen(),
+      scan => const ScanScreen(),
+      scanCode => const ScanCodeScreen(),
+      station => StationScreen(code: settings.arguments as String?),
       _ => null,
     };
     if (page == null) return null;
