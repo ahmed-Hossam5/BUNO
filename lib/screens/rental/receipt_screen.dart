@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -83,7 +85,6 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                             _Star(
                               value: n,
                               filled: n <= _rating,
-                              playKey: n <= _rating ? _rating : null,
                               onTap: () => setState(() => _rating = n),
                             ),
                         ],
@@ -121,11 +122,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 }
 
 class _Star extends StatelessWidget {
-  const _Star({required this.value, required this.filled, required this.playKey, required this.onTap});
+  const _Star({required this.value, required this.filled, required this.onTap});
 
   final int value;
   final bool filled;
-  final Object? playKey;
   final VoidCallback onTap;
 
   @override
@@ -136,14 +136,48 @@ class _Star extends StatelessWidget {
       child: SizedBox.square(
         dimension: BunoSize.buttonMd,
         child: Center(
-          child: BunoLottieIcon(
-            name: 'star',
-            size: BunoSize.iconLg,
-            color: filled ? BunoColors.primary : BunoDark.text_disabled,
-            playKey: playKey,
+          child: CustomPaint(
+            size: const Size.square(BunoSize.iconLg),
+            painter: _StarPainter(filled: filled),
           ),
         ),
       ),
     );
   }
+}
+
+/// Five-pointed star: solid green when [filled], grey outline otherwise.
+class _StarPainter extends CustomPainter {
+  const _StarPainter({required this.filled});
+
+  final bool filled;
+
+  /// Inner radius as a share of the outer one.
+  static const _inner = 0.45;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = BunoStroke.defaultWidth;
+    final centre = size.center(Offset.zero);
+    final outer = size.shortestSide / 2 - stroke;
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? outer : outer * _inner;
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final p = centre + Offset(math.cos(a), math.sin(a)) * r;
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = filled ? BunoColors.primary : BunoDark.text_disabled
+        ..style = filled ? PaintingStyle.fill : PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_StarPainter old) => old.filled != filled;
 }
