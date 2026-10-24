@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+/// Lowest charge (percent) a unit needs to be rented out.
+const minReadyCharge = 20;
+
 /// A Buno station. Each bay holds a power bank's charge in percent, or null
 /// when the bay is empty. Bays change as units are picked up and returned.
 class Station {
@@ -19,18 +22,27 @@ class Station {
   final int walkMinutes;
   final List<int?> bays;
 
-  /// Bays that hold a power bank.
-  int get readyCount => bays.where((b) => b != null).length;
+  /// Whether bay [i] holds a unit charged enough to rent ([minReadyCharge]).
+  bool isReady(int i) => (bays[i] ?? -1) >= minReadyCharge;
+
+  /// Bays holding a unit ready to rent.
+  int get readyCount => Iterable<int>.generate(bays.length).where(isReady).length;
 
   /// Bays a power bank can be returned to.
-  int get emptyCount => bays.length - readyCount;
+  int get emptyCount => bays.where((b) => b == null).length;
 
-  /// Bay holding the most-charged unit (first one on a tie); null if empty.
+  /// First empty bay; null when the station is full.
+  int? get firstEmptyBay {
+    final i = bays.indexOf(null);
+    return i < 0 ? null : i;
+  }
+
+  /// Ready bay holding the most-charged unit (first one on a tie); null if
+  /// none is ready.
   int? get bestBayIndex {
     int? best;
     for (var i = 0; i < bays.length; i++) {
-      final c = bays[i];
-      if (c != null && (best == null || c > bays[best]!)) best = i;
+      if (isReady(i) && (best == null || bays[i]! > bays[best]!)) best = i;
     }
     return best;
   }
@@ -54,6 +66,16 @@ Station? stationByCode(String? raw) {
     if (s.code == code) return s;
   }
   return null;
+}
+
+/// Closest station (by walk) with an empty bay to return to; null when
+/// every station is full.
+Station? nearestReturnStation() {
+  Station? best;
+  for (final s in mockStations) {
+    if (s.emptyCount > 0 && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
+  }
+  return best;
 }
 
 /// Lowest balance (EGP) that covers the first hour. Placeholder until real
@@ -86,6 +108,7 @@ class RentalSession extends ChangeNotifier {
   int? _bayIndex;
   int? _unitCharge;
   DateTime? _startedAt;
+  DateTime? _endedAt;
   Station? _returnStation;
   int? _returnBayIndex;
 
@@ -107,7 +130,7 @@ class RentalSession extends ChangeNotifier {
 
   /// Unlocks [bayIndex] at [station]: unlocking, then released once
   /// [unlockDelay] has passed. Only from idle or returned, and only for a
-  /// bay that holds a power bank. Nothing is charged yet.
+  /// bay that holds a ready unit ([Station.isReady]). Nothing is charged yet.
   Future<void> unlock(Station station, int bayIndex) async {
     if (_state != RentalState.idle && _state != RentalState.returned) {
       throw StateError('Already renting (state: $_state)');
@@ -115,6 +138,9 @@ class RentalSession extends ChangeNotifier {
     final charge = station.bays[bayIndex];
     if (charge == null) {
       throw ArgumentError.value(bayIndex, 'bayIndex', 'Bay is empty');
+    }
+    if (!station.isReady(bayIndex)) {
+      throw ArgumentError.value(bayIndex, 'bayIndex', 'Unit is below $minReadyCharge%');
     }
     _clear();
     _station = station;
@@ -142,6 +168,14 @@ class RentalSession extends ChangeNotifier {
   /// Time since the power bank was taken; zero unless active.
   Duration get elapsed => _state == RentalState.active ? _clock().difference(_startedAt!) : Duration.zero;
 
+  /// Length of the rental: running while active, fixed once returned
+  /// ([finish]); null before pickup.
+  Duration? get duration => switch (_state) {
+        RentalState.active => elapsed,
+        RentalState.returned => _endedAt!.difference(_startedAt!),
+        _ => null,
+      };
+
   /// The unit went into empty bay [bayIndex] at [station] (any station). The
   /// bay fills with the unit's charge; call [finish] afterwards.
   void returnTo(Station station, int bayIndex) {
@@ -166,6 +200,7 @@ class RentalSession extends ChangeNotifier {
       throw StateError('Return the unit to a bay first (state: $_state)');
     }
     balance -= cost;
+    _endedAt = _clock();
     _setState(RentalState.returned);
   }
 
@@ -185,6 +220,7 @@ class RentalSession extends ChangeNotifier {
     _bayIndex = null;
     _unitCharge = null;
     _startedAt = null;
+    _endedAt = null;
     _returnStation = null;
     _returnBayIndex = null;
   }

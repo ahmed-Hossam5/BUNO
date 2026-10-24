@@ -55,16 +55,17 @@ void main() {
     });
   }
 
-  testWidgets('rental: timer readout, CTA and secondary actions', (tester) async {
+  testWidgets('rental: timer readout and actions', (tester) async {
     await _pumpAt(tester, const Size(390, 844));
     expect(find.text('01:12'), findsOneWidget);
 
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
-    expect(find.byType(SnackBar), findsOneWidget);
+    // رجّعه and فيه مشكلة؟ open /return and /report (return_flow_test.dart).
+    expect(tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label, 'رجّعه');
+    expect(find.text('فيه مشكلة؟'), findsOneWidget);
 
-    await tester.tap(find.text('مش بيشحن'));
+    await tester.tap(find.text('تفاصيل الحساب'));
     await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(SnackBar), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // The timer advances once a minute.

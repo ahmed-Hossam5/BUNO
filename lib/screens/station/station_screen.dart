@@ -6,22 +6,14 @@ import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_buttons.dart';
-import '../../widgets/buno_charge_bar.dart';
+import '../../widgets/buno_bay_tile.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_text.dart';
 
-/// Bay colour by charge: green ≥50, amber 20–49, red <20, grey when empty.
-Color chargeColor(int? charge) => switch (charge) {
-      null => BunoDark.border,
-      >= 50 => BunoColors.success,
-      >= 20 => BunoColors.warning,
-      _ => BunoColors.error,
-    };
-
 /// /station (reference 03_station): the station's 8 bays and prices, with a
-/// CTA that takes the most-charged unit. Unknown code → "station not found".
+/// CTA that takes the most-charged ready unit, or the ready bay the user taps. Unknown code → "station not found".
 class StationScreen extends StatelessWidget {
   const StationScreen({super.key, this.code});
 
@@ -58,14 +50,23 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _StationBody extends StatelessWidget {
+class _StationBody extends StatefulWidget {
   const _StationBody({required this.station});
 
   final Station station;
 
   @override
+  State<_StationBody> createState() => _StationBodyState();
+}
+
+class _StationBodyState extends State<_StationBody> {
+  /// Bay the user tapped; the best ready bay until then.
+  late int? _selected = widget.station.bestBayIndex;
+
+  @override
   Widget build(BuildContext context) {
-    final best = station.bestBayIndex;
+    final station = widget.station;
+    final best = _selected;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -88,7 +89,11 @@ class _StationBody extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: BunoSpace.s5),
-                _BayGrid(bays: station.bays, highlight: best),
+                _BayGrid(
+                  station: station,
+                  highlight: best,
+                  onSelect: (i) => setState(() => _selected = i),
+                ),
                 const SizedBox(height: BunoSpace.s5),
                 const BunoInfoRow('أول ساعة', '[السعر]', verticalPadding: BunoSpace.s1),
                 const BunoInfoRow('بعدها', '[السعر] / دقيقة', verticalPadding: BunoSpace.s1),
@@ -111,15 +116,18 @@ class _StationBody extends StatelessWidget {
   }
 }
 
-/// 2 rows × 4 bays, numbered from the start side.
+/// 2 rows × 4 bays, numbered from the start side. Only ready bays respond
+/// to taps.
 class _BayGrid extends StatelessWidget {
-  const _BayGrid({required this.bays, required this.highlight});
+  const _BayGrid({required this.station, required this.highlight, required this.onSelect});
 
-  final List<int?> bays;
+  final Station station;
   final int? highlight;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
+    final bays = station.bays;
     const perRow = 4;
     final rows = (bays.length / perRow).ceil();
     return Column(
@@ -132,11 +140,7 @@ class _BayGrid extends StatelessWidget {
                 if (c > 0) const SizedBox(width: BunoSpace.s2),
                 Expanded(
                   child: r * perRow + c < bays.length
-                      ? _Bay(
-                          number: r * perRow + c + 1,
-                          charge: bays[r * perRow + c],
-                          selected: highlight == r * perRow + c,
-                        )
+                      ? _bay(r * perRow + c)
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -146,61 +150,13 @@ class _BayGrid extends StatelessWidget {
       ],
     );
   }
-}
 
-class _Bay extends StatelessWidget {
-  const _Bay({required this.number, required this.charge, required this.selected});
-
-  final int number;
-  final int? charge;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = charge;
-    return Semantics(
-      label: c == null ? 'خانة $number فاضية' : 'خانة $number، $c%',
-      excludeSemantics: true,
-      child: Container(
-        height: 104,
-        padding: const EdgeInsets.fromLTRB(BunoSpace.s2, BunoSpace.s3, BunoSpace.s2, BunoSpace.s3),
-        decoration: BoxDecoration(
-          color: BunoDark.card,
-          borderRadius: BorderRadius.circular(BunoRadius.lg),
-          border: Border.all(
-            color: selected ? BunoColors.primary : BunoDark.border,
-            width: selected ? BunoStroke.defaultWidth : BunoStroke.hairline,
-          ),
-        ),
-        child: Column(
-          children: [
-            FittedBox(
-              child: BunoText(
-                c == null ? 'فاضية' : '$c%',
-                style: BunoType.bodySm.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: c == null ? BunoDark.text_disabled : BunoDark.text_primary,
-                ),
-              ),
-            ),
-            const Spacer(),
-            BunoText(
-              '$number',
-              style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
-            ),
-            const SizedBox(height: BunoSpace.s1),
-            LayoutBuilder(
-              builder: (context, box) => BunoChargeBar(
-                width: box.maxWidth,
-                value: c == null ? 1 : c / 100,
-                color: chargeColor(c),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _bay(int i) => BunoBayTile(
+        number: i + 1,
+        charge: station.bays[i],
+        selected: highlight == i,
+        onTap: station.isReady(i) ? () => onSelect(i) : null,
+      );
 }
 
 class _NotFound extends StatelessWidget {

@@ -1,12 +1,13 @@
 import 'package:buno/data/mock_rental.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/placeholder_screen.dart';
+import 'package:buno/screens/rental/unlocking_screen.dart';
 import 'package:buno/screens/scan/scan_screen.dart';
 import 'package:buno/screens/station/confirm_screen.dart';
 import 'package:buno/screens/station/station_screen.dart';
 import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_buttons.dart';
-import 'package:buno/widgets/buno_charge_bar.dart';
+import 'package:buno/widgets/buno_bay_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,10 +96,11 @@ void main() {
     expect(chargeColor(null), BunoDark.border);
   });
 
-  testWidgets('/station: 8 bars, best-bay CTA opens /confirm', (tester) async {
+  testWidgets('/station: 8 bay tiles, best-bay CTA opens /confirm', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-01');
     expect(find.text('محطة التحرير'), findsOneWidget);
-    expect(find.byType(BunoChargeBar), findsNWidgets(8));
+    expect(find.byType(BunoBayTile), findsNWidgets(8));
+    expect(find.textContaining('\u20664\u2069 جاهزين', findRichText: true), findsOneWidget);
     expect(find.text('[السعر]'), findsOneWidget);
     expect(_cta(tester), 'خد الـ 92%');
 
@@ -107,6 +109,36 @@ void main() {
     final confirm = tester.widget<ConfirmScreen>(find.byType(ConfirmScreen));
     expect(confirm.station.code, 'BUN-01');
     expect(confirm.bayIndex, 0);
+  });
+
+  testWidgets('/station: tapping a ready bay picks it, low and empty bays do nothing', (tester) async {
+    await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-01');
+    BunoBayTile tile(int n) => tester.widget<BunoBayTile>(find.byType(BunoBayTile).at(n - 1));
+    expect(tile(1).selected, isTrue);
+
+    // Bay 3 holds 15%, bay 5 is empty: not tappable.
+    expect(tile(3).onTap, isNull);
+    expect(tile(5).onTap, isNull);
+    double opacity(int n) => tester
+        .widget<Opacity>(find.descendant(of: find.byType(BunoBayTile).at(n - 1), matching: find.byType(Opacity)))
+        .opacity;
+    expect(opacity(3), BunoBayTile.lowOpacity);
+    expect([opacity(1), opacity(5)], [1, 1]);
+    await tester.tap(find.bySemanticsLabel('خانة 3، 15%'));
+    await tester.tap(find.bySemanticsLabel('خانة 5 فاضية'));
+    await tester.pumpAndSettle();
+    expect(_cta(tester), 'خد الـ 92%');
+    expect(tile(1).selected, isTrue);
+
+    await tester.tap(find.bySemanticsLabel('خانة 2، 88%'));
+    await tester.pumpAndSettle();
+    expect(tile(2).selected, isTrue);
+    expect(tile(1).selected, isFalse);
+    expect(_cta(tester), 'خد الـ 88%');
+
+    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ConfirmScreen>(find.byType(ConfirmScreen)).bayIndex, 1);
   });
 
   testWidgets('/station: empty station has no CTA action', (tester) async {
@@ -134,9 +166,12 @@ void main() {
     expect(rentalSession.station, same(station));
     expect(rentalSession.bayIndex, 2);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(PlaceholderScreen, 'بنفتح الخانة'), findsOneWidget);
-    // Let the mock unlock delay finish.
-    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(UnlockingScreen), findsOneWidget);
+    // Let the mock unlock delay and stages finish.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(UnlockingScreen.stageDuration);
+    }
+    await tester.pumpAndSettle();
     expect(rentalSession.state, RentalState.released);
   });
 

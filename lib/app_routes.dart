@@ -9,6 +9,12 @@ import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/placeholder_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
+import 'screens/rental/receipt_screen.dart';
+import 'screens/rental/release_screen.dart';
+import 'screens/rental/report_screen.dart';
+import 'screens/rental/return_done_screen.dart';
+import 'screens/rental/return_screen.dart';
+import 'screens/rental/unlocking_screen.dart';
 import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_screen.dart';
 import 'screens/station/confirm_screen.dart';
@@ -38,8 +44,24 @@ class AppRoutes {
   /// bay of the first mock station.
   static const confirm = '/confirm';
 
-  /// Placeholder until 06_unlocking is built.
+  /// Follows [rentalSession] while the bay unlocks, then replaces itself
+  /// with [release].
   static const unlocking = '/unlocking';
+
+  /// The bay is open; "خدتها" starts the rental and opens [rental].
+  static const release = '/release';
+
+  /// Problem report, from /rental and /return; send pops back.
+  static const report = '/report';
+
+  /// How to return the unit; the debug-only simulate link opens [returnDone].
+  static const returnUnit = '/return';
+
+  /// The unit is back; its button replaces it with [receipt].
+  static const returnDone = '/return/done';
+
+  /// "تمام" resets [rentalSession] and goes home.
+  static const receipt = '/receipt';
 
   /// Placeholder until 16_topup is built. Takes the amount (int) as `arguments`.
   static const topup = '/topup';
@@ -67,7 +89,12 @@ class AppRoutes {
               bayIndex: mockStations.first.bestBayIndex!,
             ),
         },
-      unlocking => const PlaceholderScreen(title: 'بنفتح الخانة'),
+      unlocking => const UnlockingScreen(),
+      release => const ReleaseScreen(),
+      report => const ReportScreen(),
+      returnUnit => const ReturnScreen(),
+      returnDone => const ReturnDoneScreen(),
+      receipt => const ReceiptScreen(),
       topup => PlaceholderScreen(
           title: 'شحن الرصيد',
           detail: settings.arguments is int ? '${settings.arguments} ج.م' : null,

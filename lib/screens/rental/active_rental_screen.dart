@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../app_routes.dart';
+import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
@@ -12,8 +15,25 @@ import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_status_pill.dart';
 import '../../widgets/buno_text.dart';
+import '../../widgets/buno_text_link.dart';
 
-/// Active rental — Brand Board page 10. Mock data only.
+/// "ساعة و12 دقيقة" for [d] (whole minutes); [zero] under a minute.
+String spokenDuration(Duration d, {String zero = 'لسه بادئ'}) {
+  final h = d.inHours, m = d.inMinutes % 60;
+  final hours = switch (h) {
+    0 => '',
+    1 => 'ساعة',
+    2 => 'ساعتين',
+    _ => '$h ساعات',
+  };
+  if (m == 0) return hours.isEmpty ? zero : hours;
+  final minutes = '$m دقيقة';
+  return hours.isEmpty ? minutes : '$hours و$minutes';
+}
+
+/// Active rental — Brand Board page 10. The timer counts from
+/// [rentalSession]'s startedAt; without an active rental it shows
+/// [initialElapsed]. Other values are mock data.
 class ActiveRentalScreen extends StatefulWidget {
   const ActiveRentalScreen({
     super.key,
@@ -37,14 +57,29 @@ class ActiveRentalScreen extends StatefulWidget {
 class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
   static const _gutter = 22.0;
 
-  late Duration _elapsed = widget.initialElapsed;
+  /// The hour-warning sheet opens when the timer reaches this.
+  static const _warnAt = Duration(minutes: 50);
+
+  late Duration _elapsed = _sessionElapsed ?? widget.initialElapsed;
   Timer? _ticker;
+
+  /// Time since [RentalSession.startedAt]; null without an active rental.
+  static Duration? get _sessionElapsed =>
+      rentalSession.startedAt == null ? null : rentalSession.elapsed;
 
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
-      setState(() => _elapsed += const Duration(minutes: 1));
+    // Ticks every second so the minute turns over on time; rebuilds only
+    // when the shown minute changes.
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      final next = _sessionElapsed ?? _elapsed + const Duration(seconds: 1);
+      if (_elapsed < _warnAt && next >= _warnAt) _showHourWarning();
+      if (next.inMinutes != _elapsed.inMinutes) {
+        setState(() => _elapsed = next);
+      } else {
+        _elapsed = next;
+      }
     });
   }
 
@@ -52,6 +87,11 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
   void dispose() {
     _ticker?.cancel();
     super.dispose();
+  }
+
+  void _showHourWarning() {
+    if (!mounted) return;
+    showHourWarningSheet(context);
   }
 
   void _toast(String text) {
@@ -100,21 +140,21 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           BunoPrimaryButton(
-                            label: 'ودّيني لأقرب محطة',
-                            icon: BunoIcons.location,
-                            onPressed: () => _toast('الخريطة هتفتح على أقرب محطة'),
+                            label: 'رجّعه',
+                            icon: BunoIcons.powerBank,
+                            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.returnUnit),
                           ),
                           const SizedBox(height: 10),
                           Row(
                             children: [
                               Expanded(
                                 child: BunoSecondaryButton(
-                                  label: 'مش بيشحن',
+                                  label: 'فيه مشكلة؟',
                                   icon: BunoIcons.warning,
                                   iconColor: BunoColors.warning,
                                   height: BunoSize.touchMin,
                                   compact: true,
-                                  onPressed: () => _toast('هنساعدك تبدّل البونو'),
+                                  onPressed: () => Navigator.of(context).pushNamed(AppRoutes.report),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -129,6 +169,10 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                               ),
                             ],
                           ),
+                          if (kDebugMode) ...[
+                            const SizedBox(height: BunoSpace.s2),
+                            BunoTextLink('تجربة: تنبيه الساعة', onTap: _showHourWarning, color: BunoColors.info),
+                          ],
                         ],
                       ),
                     ),
@@ -175,23 +219,11 @@ class _TimerReadout extends StatelessWidget {
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
-  static String _spoken(int h, int m) {
-    final hours = switch (h) {
-      0 => '',
-      1 => 'ساعة',
-      2 => 'ساعتين',
-      _ => '$h ساعات',
-    };
-    if (m == 0) return hours.isEmpty ? 'لسه بادئ' : hours;
-    final minutes = '$m دقيقة';
-    return hours.isEmpty ? minutes : '$hours و$minutes';
-  }
-
   @override
   Widget build(BuildContext context) {
     final h = elapsed.inHours, m = elapsed.inMinutes % 60;
     return Semantics(
-      label: 'مدة الإيجار ${_spoken(h, m)}',
+      label: 'مدة الإيجار ${spokenDuration(elapsed)}',
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -211,7 +243,7 @@ class _TimerReadout extends StatelessWidget {
           ),
           const SizedBox(height: 9.4),
           BunoText(
-            _spoken(h, m),
+            spokenDuration(elapsed),
             style: BunoType.bodySm.copyWith(height: 1.2, color: BunoDark.text_secondary),
           ),
         ],
@@ -365,6 +397,132 @@ class _EdgeCard extends StatelessWidget {
           border: Border.all(color: BunoDark.border),
         ),
         child: child,
+      ),
+    );
+  }
+}
+
+/// 08_hour_warning_sheet: ten minutes left in the first hour. The CTA opens
+/// /return; "هكمّل الساعة التانية" just closes the sheet.
+Future<void> showHourWarningSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: BunoDark.surface,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(BunoRadius.xxl)),
+    ),
+    builder: (_) => const HourWarningSheet(),
+  );
+}
+
+class HourWarningSheet extends StatelessWidget {
+  const HourWarningSheet({super.key});
+
+  static const _badge = 52.0;
+
+  void _goReturn(BuildContext context) {
+    final nav = Navigator.of(context);
+    nav.pop();
+    nav.pushNamed(AppRoutes.returnUnit);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final station = nearestReturnStation();
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, BunoSpace.s3, 22, BunoSpace.s4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: BunoDark.border,
+                  borderRadius: BorderRadius.circular(BunoRadius.pill),
+                ),
+              ),
+            ),
+            const SizedBox(height: BunoSpace.s5),
+            Row(
+              children: [
+                Container(
+                  width: _badge,
+                  height: _badge,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: BunoColors.warning.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(BunoRadius.md),
+                  ),
+                  child: const BunoLottieIcon(
+                    name: 'clock',
+                    color: BunoColors.warning,
+                    playKey: true,
+                  ),
+                ),
+                const SizedBox(width: BunoSpace.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BunoText('فاضل 10 دقايق', style: BunoType.h3),
+                      Text(
+                        'وتبدأ الساعة التانية.',
+                        style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: BunoSpace.s4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4, vertical: BunoSpace.s3),
+              decoration: BoxDecoration(
+                color: BunoDark.background,
+                borderRadius: BorderRadius.circular(BunoRadius.lg),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'أقرب محطة فيها مكان',
+                          style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
+                        ),
+                        Text(
+                          station?.name ?? '[اسم المكان]',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: BunoType.body.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: BunoSpace.s3),
+                  BunoText(
+                    station == null ? '[الوقت] مشي' : '${station.walkMinutes} دقايق مشي',
+                    style: BunoType.bodySm.copyWith(
+                      color: BunoColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: BunoSpace.s4),
+            BunoPrimaryButton(label: 'ودّيني أرجّعه', onPressed: () => _goReturn(context)),
+            const SizedBox(height: BunoSpace.s2),
+            BunoTextLink('هكمّل الساعة التانية', onTap: () => Navigator.of(context).pop()),
+          ],
+        ),
       ),
     );
   }

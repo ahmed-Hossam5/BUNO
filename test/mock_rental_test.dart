@@ -8,8 +8,10 @@ Station _dropoff() => Station(id: 'b', code: 'BUN-92', name: 'B', walkMinutes: 8
 void main() {
   test('mock stations: four, with empty bays as null', () {
     expect(mockStations, hasLength(4));
-    expect(mockStations[0].readyCount, 6);
+    // BUN-01: 15% and 9% are below minReadyCharge, so not ready.
+    expect(mockStations[0].readyCount, 4);
     expect(mockStations[0].emptyCount, 2);
+    expect(mockStations[3].readyCount, 6);
     expect(mockStations[2].readyCount, 0);
     expect(mockStations.every((s) => s.bays.length == 8), isTrue);
   });
@@ -24,6 +26,17 @@ void main() {
     expect(mockStations[0].bestBayIndex, 0);
     expect(mockStations[3].bestBayIndex, 0);
     expect(mockStations[2].bestBayIndex, isNull);
+  });
+
+  test('units below minReadyCharge are not ready, never the best bay', () {
+    final s = Station(id: 'c', code: 'BUN-93', name: 'C', walkMinutes: 1, bays: [19, 20, null]);
+    expect([s.isReady(0), s.isReady(1), s.isReady(2)], [false, true, false]);
+    expect(s.readyCount, 1);
+    expect(s.emptyCount, 1);
+    expect(s.bestBayIndex, 1);
+    final low = Station(id: 'd', code: 'BUN-94', name: 'D', walkMinutes: 1, bays: [5, 19, null]);
+    expect(low.readyCount, 0);
+    expect(low.bestBayIndex, isNull);
   });
 
   test('idle -> unlocking -> released -> active -> returned -> idle', () async {
@@ -53,6 +66,7 @@ void main() {
 
     now = now.add(const Duration(minutes: 12));
     expect(session.elapsed, const Duration(minutes: 12));
+    expect(session.duration, const Duration(minutes: 12));
 
     session.returnTo(dropoff, 1);
     expect(dropoff.bays, [70, 95]);
@@ -63,10 +77,14 @@ void main() {
     session.finish(cost: 7.5);
     expect(session.state, RentalState.returned);
     expect(session.balance, 42.5);
+    // The duration stops at finish.
+    now = now.add(const Duration(minutes: 5));
+    expect(session.duration, const Duration(minutes: 12));
 
     session.reset();
     expect(session.state, RentalState.idle);
     expect(session.station, isNull);
+    expect(session.duration, isNull);
     expect(states, [
       RentalState.unlocking,
       RentalState.released,
@@ -120,6 +138,28 @@ void main() {
 
     session.returnTo(dropoff, 1);
     expect(() => session.returnTo(pickup, 0), throwsStateError, reason: 'already returned');
+  });
+
+  test('unlock rejects a unit below minReadyCharge', () async {
+    final session = RentalSession(unlockDelay: Duration.zero);
+    final station = Station(id: 'e', code: 'BUN-95', name: 'E', walkMinutes: 1, bays: [19, 20]);
+
+    await expectLater(session.unlock(station, 0), throwsArgumentError);
+    expect(session.state, RentalState.idle);
+    expect(session.station, isNull);
+
+    await session.unlock(station, 1);
+    expect(session.state, RentalState.released);
+    expect(session.unitCharge, 20);
+  });
+
+  test('nearest return station has an empty bay', () {
+    final s = nearestReturnStation()!;
+    expect(s.emptyCount, greaterThan(0));
+    for (final o in mockStations.where((o) => o.emptyCount > 0)) {
+      expect(s.walkMinutes, lessThanOrEqualTo(o.walkMinutes));
+    }
+    expect(s.bays[s.firstEmptyBay!], isNull);
   });
 
   test('a single global session starts idle', () {
