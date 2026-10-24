@@ -11,7 +11,9 @@ import 'package:buno/widgets/buno_back_button.dart';
 import 'package:buno/widgets/buno_bottom_nav.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:buno/widgets/buno_logo.dart';
+import 'package:buno/widgets/buno_pressable.dart';
 import 'package:buno/widgets/buno_text_field.dart';
+import 'package:buno/widgets/buno_wallet_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +58,8 @@ void main() {
           (tester) async {
         await _pumpRoute(tester, route, size: size);
         expect(tester.takeException(), isNull);
-        final logo = find.byType(BunoLogo);
+        // The header logo (the wallet card has its own after it).
+        final logo = find.byType(BunoLogo).first;
         expect(Directionality.of(tester.element(logo)), TextDirection.rtl);
         if (route == AppRoutes.wallet || route == AppRoutes.profile) {
           // Tab screens: title on the right, logo on the left.
@@ -171,6 +174,20 @@ void main() {
     await tester.tap(find.text('الرئيسية'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('wallet: card eye hides the balance', (tester) async {
+    await _pumpRoute(tester, AppRoutes.wallet);
+    expect(find.byType(BunoWalletCard), findsOneWidget);
+    expect(find.textContaining('[الرصيد]', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.byWidgetPredicate((w) => w is BunoPressable && w.semanticLabel == 'اخفي الرصيد'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('[الرصيد]', findRichText: true), findsNothing);
+
+    await tester.tap(find.byWidgetPredicate((w) => w is BunoPressable && w.semanticLabel == 'اظهر الرصيد'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('[الرصيد]', findRichText: true), findsOneWidget);
   });
 
   testWidgets('profile: payment methods opens wallet, logout returns to login', (tester) async {

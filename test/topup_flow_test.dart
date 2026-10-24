@@ -158,7 +158,7 @@ void main() {
     await _pumpRoute(tester, const Size(390, 844), '/wallet');
     final before = rentalSession.balance;
 
-    await _tapText(tester, 'اشحن المحفظة');
+    await _tapText(tester, 'اشحن');
     expect(find.byType(TopupScreen), findsOneWidget);
     await _tapChip(tester, 200);
     await tester.tap(find.byType(BunoPrimaryButton));

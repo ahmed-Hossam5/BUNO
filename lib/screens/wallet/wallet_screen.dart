@@ -10,6 +10,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
+import '../../widgets/buno_wallet_card.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 
 /// Bottom-nav items shared by the tab screens.
@@ -59,9 +60,33 @@ class WalletScreen extends StatelessWidget {
           children: [
             const BunoTabHeader(title: 'المحفظة'),
             const SizedBox(height: 19.3),
-            _BalanceCard(
-              onTopUp: () => Navigator.of(context).pushNamed(AppRoutes.topup),
-              onPromo: () => showBunoToast(context, 'كود الخصم هييجي في الخطوة الجاية'),
+            const BunoWalletCard(balance: '[الرصيد]', holder: '[اسم المستخدم]', idLast4: '4417'),
+            const SizedBox(height: BunoSpace.s5),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _QuickAction(
+                  label: 'اشحن',
+                  icon: const BunoIcon(BunoIcons.plus, color: BunoDark.on_primary),
+                  primary: true,
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.topup),
+                ),
+                _QuickAction(
+                  label: 'كود خصم',
+                  icon: const BunoLottieIcon(name: 'gift', color: BunoDark.text_primary),
+                  onTap: () => showBunoToast(context, 'كود الخصم هييجي في الخطوة الجاية'),
+                ),
+                _QuickAction(
+                  label: 'اشتراكي',
+                  icon: const BunoLottieIcon(name: 'star', color: BunoDark.text_primary),
+                  onTap: () => showBunoToast(context, 'الاشتراك هييجي في الخطوة الجاية'),
+                ),
+                _QuickAction(
+                  label: 'الإيصالات',
+                  icon: const BunoIcon(BunoIcons.receipt, color: BunoDark.text_primary),
+                  onTap: () => showBunoToast(context, 'الإيصالات هتيجي في الخطوة الجاية'),
+                ),
+              ],
             ),
             const SizedBox(height: 19.6),
             const BunoSectionTitle('طرق الدفع'),
@@ -82,113 +107,47 @@ class WalletScreen extends StatelessWidget {
   }
 }
 
-/// Green balance card with "top up" (ink fill) and "promo code" (outline).
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.onTopUp, required this.onPromo});
-
-  final VoidCallback onTopUp;
-  final VoidCallback onPromo;
-
-  @override
-  Widget build(BuildContext context) {
-    const ink = BunoDark.on_primary;
-    return Container(
-      height: 181,
-      padding: const EdgeInsets.fromLTRB(20, 20.4, 20, 20),
-      decoration: BoxDecoration(
-        color: BunoColors.primary,
-        borderRadius: BorderRadius.circular(BunoRadius.xxl),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('رصيدك', style: BunoType.bodySm.copyWith(height: 1.2, color: ink)),
-          const Spacer(),
-          // An amount reads left-to-right ("[balance] EGP"), as on the board.
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text.rich(
-              TextSpan(children: [
-                TextSpan(text: '[الرصيد] ', style: BunoType.display.copyWith(fontSize: 35, height: 1.1, color: ink)),
-                const TextSpan(
-                  text: 'EGP',
-                  style: TextStyle(
-                    fontFamily: BunoFonts.sora,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 35,
-                    height: 1.1,
-                    letterSpacing: -1,
-                    color: ink,
-                  ),
-                ),
-              ]),
-              textDirection: TextDirection.ltr,
-            ),
-          ),
-          const SizedBox(height: 9.2),
-          const Spacer(),
-          Row(
-            children: [
-              Expanded(
-                child: _CardButton(label: 'اشحن المحفظة', filled: true, lottie: 'plus', onTap: onTopUp),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: _CardButton(label: 'كود خصم', filled: false, onTap: onPromo)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CardButton extends StatelessWidget {
-  const _CardButton({required this.label, required this.filled, required this.onTap, this.lottie});
+/// Square shortcut under the card (reference 19); [primary] = green fill.
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.label, required this.icon, required this.onTap, this.primary = false});
 
   final String label;
-  final bool filled;
+  final Widget icon;
   final VoidCallback onTap;
+  final bool primary;
 
-  /// Animated icon in assets/lottie/ shown before the label; plays once.
-  final String? lottie;
+  static const _tile = 60.0;
 
   @override
   Widget build(BuildContext context) {
-    final color = filled ? BunoDark.text_primary : BunoDark.on_primary;
-    final text = Text(
-      label,
-      style: BunoType.body.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        color: color,
-      ),
-    );
-    return BunoPressable(
-      onTap: onTap,
-      semanticLabel: label,
-      child: Container(
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: filled ? BunoDark.on_primary : null,
-          borderRadius: BorderRadius.circular(BunoRadius.lg),
-          border: filled ? null : Border.all(color: BunoDark.on_primary.withValues(alpha: 0.22)),
-        ),
-        child: lottie == null
-            ? text
-            // Scales down on the narrowest phones (320pt), where the half-width
-            // button is a little too narrow for icon + label.
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    BunoLottieIcon(name: lottie!, size: BunoSize.iconSm, playKey: true, color: color),
-                    const SizedBox(width: 6),
-                    text,
-                  ],
-                ),
+    return Expanded(
+      child: BunoPressable(
+        onTap: onTap,
+        semanticLabel: label,
+        child: Column(
+          children: [
+            Container(
+              width: _tile,
+              height: _tile,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: primary ? BunoColors.primary : BunoDark.card,
+                borderRadius: BorderRadius.circular(BunoRadius.lg),
+                border: primary ? null : Border.all(color: BunoDark.border),
               ),
+              child: icon,
+            ),
+            const SizedBox(height: BunoSpace.s2),
+            Text(
+              label,
+              maxLines: 1,
+              style: BunoType.caption.copyWith(
+                fontWeight: primary ? FontWeight.w700 : FontWeight.w400,
+                color: primary ? BunoDark.text_primary : BunoDark.text_secondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
