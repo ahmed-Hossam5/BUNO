@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'data/mock_rental.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/placeholder_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
 import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_screen.dart';
+import 'screens/station/confirm_screen.dart';
 import 'screens/station/station_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
 
@@ -31,6 +34,16 @@ class AppRoutes {
   /// Takes the scanned or typed station code as `arguments` (String).
   static const station = '/station';
 
+  /// Takes `(Station, int bayIndex)` as `arguments`; without them, the best
+  /// bay of the first mock station.
+  static const confirm = '/confirm';
+
+  /// Placeholder until 06_unlocking is built.
+  static const unlocking = '/unlocking';
+
+  /// Placeholder until 16_topup is built. Takes the amount (int) as `arguments`.
+  static const topup = '/topup';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet (رحلاتي).
   static const tabs = [home, null, wallet, profile];
 
@@ -47,6 +60,18 @@ class AppRoutes {
       scan => const ScanScreen(),
       scanCode => const ScanCodeScreen(),
       station => StationScreen(code: settings.arguments as String?),
+      confirm => switch (settings.arguments) {
+          (Station s, int bay) => ConfirmScreen(station: s, bayIndex: bay),
+          _ => ConfirmScreen(
+              station: mockStations.first,
+              bayIndex: mockStations.first.bestBayIndex!,
+            ),
+        },
+      unlocking => const PlaceholderScreen(title: 'بنفتح الخانة'),
+      topup => PlaceholderScreen(
+          title: 'شحن الرصيد',
+          detail: settings.arguments is int ? '${settings.arguments} ج.م' : null,
+        ),
       _ => null,
     };
     if (page == null) return null;

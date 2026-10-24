@@ -1,0 +1,129 @@
+import 'package:buno/data/mock_rental.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Fresh stations per test: bays change as units are taken and returned.
+Station _pickup() => Station(id: 'a', code: 'BUN-91', name: 'A', walkMinutes: 3, bays: [80, 95, null]);
+Station _dropoff() => Station(id: 'b', code: 'BUN-92', name: 'B', walkMinutes: 8, bays: [70, null]);
+
+void main() {
+  test('mock stations: four, with empty bays as null', () {
+    expect(mockStations, hasLength(4));
+    expect(mockStations[0].readyCount, 6);
+    expect(mockStations[0].emptyCount, 2);
+    expect(mockStations[2].readyCount, 0);
+    expect(mockStations.every((s) => s.bays.length == 8), isTrue);
+  });
+
+  test('stations by code, best bay', () {
+    expect(mockStations.map((s) => s.code), ['BUN-01', 'BUN-02', 'BUN-03', 'BUN-04']);
+    expect(stationByCode('BUN-02'), same(mockStations[1]));
+    expect(stationByCode('bun04'), same(mockStations[3]));
+    expect(stationByCode('https://buno.app/s/BUN-01'), same(mockStations[0]));
+    expect(stationByCode('BUN-07'), isNull);
+    expect(stationByCode(null), isNull);
+    expect(mockStations[0].bestBayIndex, 0);
+    expect(mockStations[3].bestBayIndex, 0);
+    expect(mockStations[2].bestBayIndex, isNull);
+  });
+
+  test('idle -> unlocking -> released -> active -> returned -> idle', () async {
+    var now = DateTime(2026, 10, 24, 12);
+    final session = RentalSession(balance: 50, unlockDelay: Duration.zero, clock: () => now);
+    final states = <RentalState>[];
+    session.addListener(() => states.add(session.state));
+    final pickup = _pickup();
+    final dropoff = _dropoff();
+
+    final unlocking = session.unlock(pickup, 1);
+    expect(session.state, RentalState.unlocking);
+    expect(session.unitCharge, 95);
+
+    await unlocking;
+    // Bay open, unit not taken: no clock, bay still full.
+    expect(session.state, RentalState.released);
+    expect(session.startedAt, isNull);
+    expect(session.elapsed, Duration.zero);
+    expect(pickup.bays, [80, 95, null]);
+
+    now = now.add(const Duration(minutes: 1));
+    session.confirmPickup();
+    expect(session.state, RentalState.active);
+    expect(session.startedAt, DateTime(2026, 10, 24, 12, 1));
+    expect(pickup.bays, [80, null, null]);
+
+    now = now.add(const Duration(minutes: 12));
+    expect(session.elapsed, const Duration(minutes: 12));
+
+    session.returnTo(dropoff, 1);
+    expect(dropoff.bays, [70, 95]);
+    expect(session.returnStation, dropoff);
+    expect(session.returnBayIndex, 1);
+    expect(session.state, RentalState.active);
+
+    session.finish(cost: 7.5);
+    expect(session.state, RentalState.returned);
+    expect(session.balance, 42.5);
+
+    session.reset();
+    expect(session.state, RentalState.idle);
+    expect(session.station, isNull);
+    expect(states, [
+      RentalState.unlocking,
+      RentalState.released,
+      RentalState.active,
+      RentalState.active, // returnTo: bays changed
+      RentalState.returned,
+      RentalState.idle,
+    ]);
+  });
+
+  test('cancelling while released charges nothing and leaves the bay full', () async {
+    final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
+    final pickup = _pickup();
+
+    await session.unlock(pickup, 0);
+    session.reset();
+
+    expect(session.state, RentalState.idle);
+    expect(session.balance, 50);
+    expect(pickup.bays, [80, 95, null]);
+  });
+
+  test('cancelling while unlocking stays idle once the delay ends', () async {
+    final session = RentalSession(unlockDelay: const Duration(milliseconds: 10));
+
+    final unlocking = session.unlock(_pickup(), 0);
+    session.reset();
+    await unlocking;
+
+    expect(session.state, RentalState.idle);
+  });
+
+  test('rejects invalid transitions', () async {
+    final session = RentalSession(unlockDelay: Duration.zero);
+    final pickup = _pickup();
+    final dropoff = _dropoff();
+
+    expect(() => session.confirmPickup(), throwsStateError);
+    expect(() => session.finish(), throwsStateError);
+    expect(() => session.unlock(pickup, 2), throwsArgumentError);
+
+    await session.unlock(pickup, 0);
+    expect(() => session.unlock(pickup, 1), throwsStateError);
+    expect(() => session.returnTo(dropoff, 1), throwsStateError);
+    expect(() => session.finish(), throwsStateError);
+
+    session.confirmPickup();
+    expect(() => session.reset(), throwsStateError);
+    expect(() => session.finish(), throwsStateError, reason: 'not returned yet');
+    expect(() => session.returnTo(dropoff, 0), throwsArgumentError, reason: 'bay is full');
+
+    session.returnTo(dropoff, 1);
+    expect(() => session.returnTo(pickup, 0), throwsStateError, reason: 'already returned');
+  });
+
+  test('a single global session starts idle', () {
+    expect(identical(rentalSession, rentalSession), isTrue);
+    expect(rentalSession.state, RentalState.idle);
+  });
+}
