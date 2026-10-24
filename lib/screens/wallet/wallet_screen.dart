@@ -6,6 +6,7 @@ import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bottom_nav.dart';
 import '../../widgets/buno_dashed_button.dart';
 import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
@@ -129,7 +130,7 @@ class _BalanceCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _CardButton(label: 'اشحن المحفظة', filled: true, onTap: onTopUp),
+                child: _CardButton(label: 'اشحن المحفظة', filled: true, lottie: 'plus', onTap: onTopUp),
               ),
               const SizedBox(width: 10),
               Expanded(child: _CardButton(label: 'كود خصم', filled: false, onTap: onPromo)),
@@ -142,14 +143,26 @@ class _BalanceCard extends StatelessWidget {
 }
 
 class _CardButton extends StatelessWidget {
-  const _CardButton({required this.label, required this.filled, required this.onTap});
+  const _CardButton({required this.label, required this.filled, required this.onTap, this.lottie});
 
   final String label;
   final bool filled;
   final VoidCallback onTap;
 
+  /// Animated icon in assets/lottie/ shown before the label; plays once.
+  final String? lottie;
+
   @override
   Widget build(BuildContext context) {
+    final color = filled ? BunoDark.text_primary : BunoDark.on_primary;
+    final text = Text(
+      label,
+      style: BunoType.body.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: color,
+      ),
+    );
     return BunoPressable(
       onTap: onTap,
       semanticLabel: label,
@@ -161,14 +174,21 @@ class _CardButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(BunoRadius.lg),
           border: filled ? null : Border.all(color: BunoDark.on_primary.withValues(alpha: 0.22)),
         ),
-        child: Text(
-          label,
-          style: BunoType.body.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: filled ? BunoDark.text_primary : BunoDark.on_primary,
-          ),
-        ),
+        child: lottie == null
+            ? text
+            // Scales down on the narrowest phones (320pt), where the half-width
+            // button is a little too narrow for icon + label.
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BunoLottieIcon(name: lottie!, size: BunoSize.iconSm, playKey: true, color: color),
+                    const SizedBox(width: 6),
+                    text,
+                  ],
+                ),
+              ),
       ),
     );
   }

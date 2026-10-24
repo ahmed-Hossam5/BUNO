@@ -5,6 +5,7 @@ import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_logo.dart';
+import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 
 /// Logo on the start side (right in RTL); battery status and profile on the
@@ -117,7 +118,15 @@ class _BatteryStatus extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            BunoIcon(icon, size: BunoSize.iconSm, color: color),
+            if (icon == BunoIcons.batteryLow)
+              BunoLottieIcon(
+                name: 'battery_low',
+                size: BunoSize.iconSm,
+                loop: true,
+                color: color,
+              )
+            else
+              BunoIcon(icon, size: BunoSize.iconSm, color: color),
             const SizedBox(width: 4),
             Text(
               percent == null ? '--%' : '$percent%',

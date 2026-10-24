@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_battery.dart';
 import 'home_screen_test.dart' show loadBunoFonts;
+import 'reduced_motion.dart';
 
 Future<void> _pumpRoute(WidgetTester tester, String route, {Size size = const Size(390, 844)}) async {
   tester.view.physicalSize = size * 3;
@@ -36,6 +37,7 @@ Future<void> _pumpRoute(WidgetTester tester, String route, {Size size = const Si
 void main() {
   setUpAll(loadBunoFonts);
   setUp(useFakeBattery);
+  setUp(useReducedMotion);
 
   const sizes = [
     Size(390, 844),

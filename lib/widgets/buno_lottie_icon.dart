@@ -16,12 +16,16 @@ class BunoLottieIcon extends StatefulWidget {
     this.size = BunoSize.iconMd,
     this.loop = false,
     this.playKey,
+    this.color,
   });
 
   /// File name in assets/lottie/, without the `.json` extension.
   final String name;
   final double size;
   final bool loop;
+
+  /// Tints every fill and stroke. Null keeps the colors drawn in the file.
+  final Color? color;
 
   /// Any value; the icon plays once on load when this is non-null, and
   /// whenever it changes.
@@ -92,7 +96,8 @@ class _BunoLottieIconState extends State<BunoLottieIcon>
 
   @override
   Widget build(BuildContext context) {
-    return Lottie.asset(
+    final color = widget.color;
+    final lottie = Lottie.asset(
       widget.asset,
       controller: _controller,
       width: widget.size,
@@ -101,6 +106,13 @@ class _BunoLottieIconState extends State<BunoLottieIcon>
       onLoaded: _onLoaded,
       errorBuilder: (context, error, stackTrace) =>
           SizedBox.square(dimension: widget.size),
+    );
+    // The kit's shapes are unnamed, so Lottie's key-path color delegates
+    // can't target them; tint the rendered output like BunoIcon does.
+    if (color == null) return lottie;
+    return ColorFiltered(
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      child: lottie,
     );
   }
 }

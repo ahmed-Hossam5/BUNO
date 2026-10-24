@@ -6,6 +6,7 @@ import '../../theme/buno_tokens.dart';
 import '../../widgets/buno_bottom_nav.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_search_field.dart';
 import '../../widgets/buno_station_card.dart';
 import '../../widgets/map_markers.dart';
@@ -170,7 +171,11 @@ class _StationSheet extends StatelessWidget {
           const SizedBox(height: 12),
           BunoPrimaryButton(
             label: 'امسح وخد بونو',
-            icon: BunoIcons.scan,
+            leading: const BunoLottieIcon(
+              name: 'scan',
+              loop: true,
+              color: BunoDark.on_primary,
+            ),
             onPressed: onScan,
           ),
           const SizedBox(height: 12),

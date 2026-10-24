@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_battery.dart';
+import 'reduced_motion.dart';
 
 Future<void> loadBunoFonts() async {
   final families = {
@@ -39,6 +40,7 @@ Future<void> _pumpAt(WidgetTester tester, Size size) async {
 void main() {
   setUpAll(loadBunoFonts);
   setUp(useFakeBattery);
+  setUp(useReducedMotion);
 
   // Reference frame first, then small/large phones.
   const sizes = [

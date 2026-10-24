@@ -3,11 +3,13 @@ import 'package:buno/data/phone_battery.dart';
 import 'package:buno/screens/home/home_top_bar.dart';
 import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_icon.dart';
+import 'package:buno/widgets/buno_lottie_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_battery.dart';
 import 'home_screen_test.dart' show loadBunoFonts;
+import 'reduced_motion.dart';
 
 Future<void> _pumpBar(WidgetTester tester, PhoneBattery battery) async {
   await tester.pumpWidget(MaterialApp(
@@ -32,15 +34,24 @@ BunoIcons _icon(WidgetTester tester) => tester
     .map((i) => i.icon)
     .firstWhere((i) => i.fileName.startsWith('battery') || i == BunoIcons.charging);
 
+/// Low battery shows the looping battery_low animation instead of a BunoIcon.
+void _expectLowIcon(WidgetTester tester) {
+  final icon = tester.widget<BunoLottieIcon>(find.byType(BunoLottieIcon));
+  expect(icon.name, 'battery_low');
+  expect(icon.loop, isTrue);
+  expect(icon.color, BunoColors.warning);
+}
+
 void main() {
   setUpAll(loadBunoFonts);
+  setUp(useReducedMotion);
 
   testWidgets('shows the real level: low battery in warning colour', (tester) async {
     final battery = PhoneBattery(reader: FakeBatteryReader(levelValue: 18));
     await _pumpBar(tester, battery);
     expect(find.text('18%'), findsOneWidget);
     expect(_pct(tester).style!.color, BunoColors.warning);
-    expect(_icon(tester), BunoIcons.batteryLow);
+    _expectLowIcon(tester);
   });
 
   testWidgets('mid and full levels use mint and the matching icon', (tester) async {
@@ -62,7 +73,7 @@ void main() {
     final reader = FakeBatteryReader(levelValue: 15);
     final battery = PhoneBattery(reader: reader);
     await _pumpBar(tester, battery);
-    expect(_icon(tester), BunoIcons.batteryLow);
+    _expectLowIcon(tester);
 
     reader.levelValue = 16;
     reader.emit(BatteryState.charging);

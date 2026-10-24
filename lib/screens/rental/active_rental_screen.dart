@@ -9,6 +9,7 @@ import '../../widgets/buno_charge_bar.dart';
 import '../../widgets/buno_charge_ring.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_logo.dart';
+import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_status_pill.dart';
 import '../../widgets/buno_text.dart';
 
@@ -245,6 +246,12 @@ class _CostCard extends StatelessWidget {
             value: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const BunoLottieIcon(
+                  name: 'buno_charging',
+                  size: BunoSize.iconSm,
+                  loop: true,
+                ),
+                const SizedBox(width: 6),
                 BunoChargeBar(value: bankCharge),
                 const SizedBox(width: 8),
                 Text(

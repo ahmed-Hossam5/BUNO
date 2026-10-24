@@ -6,6 +6,7 @@ import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bottom_nav.dart';
 import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
@@ -47,14 +48,14 @@ class ProfileScreen extends StatelessWidget {
               _MenuRow(icon: BunoIcons.creditCard, label: 'طرق الدفع',
                   onTap: () => AppRoutes.goToTab(context, 2, _navIndex)),
               _MenuRow(icon: BunoIcons.history, label: 'رحلاتي', onTap: () => soon('رحلاتي')),
-              _MenuRow(icon: BunoIcons.notifications, label: 'الإشعارات', onTap: () => soon('الإشعارات')),
-              _MenuRow(icon: BunoIcons.language, label: 'اللغة', value: 'العربية', onTap: () => soon('تغيير اللغة')),
+              _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: 'الإشعارات', onTap: () => soon('الإشعارات')),
+              _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: 'اللغة', value: 'العربية', onTap: () => soon('تغيير اللغة')),
             ]),
             const SizedBox(height: 22),
             const BunoSectionTitle('المساعدة'),
             const SizedBox(height: 9),
             _MenuCard(rows: [
-              _MenuRow(icon: BunoIcons.help, label: 'المساعدة والدعم', onTap: () => soon('المساعدة')),
+              _MenuRow(icon: BunoIcons.help, lottie: 'help', label: 'المساعدة والدعم', onTap: () => soon('المساعدة')),
               _MenuRow(icon: BunoIcons.terms, label: 'الشروط والأحكام', onTap: () => soon('الشروط')),
               _MenuRow(icon: BunoIcons.privacy, label: 'سياسة الخصوصية', onTap: () => soon('سياسة الخصوصية')),
             ]),
@@ -128,7 +129,12 @@ class _UserCard extends StatelessWidget {
               height: BunoSize.touchMin,
               alignment: Alignment.center,
               decoration: const BoxDecoration(shape: BoxShape.circle, color: BunoDark.elevated),
-              child: const BunoIcon(BunoIcons.edit, size: BunoSize.iconSm, color: BunoDark.text_primary),
+              child: const BunoLottieIcon(
+                name: 'edit',
+                size: BunoSize.iconSm,
+                playKey: true,
+                color: BunoDark.text_primary,
+              ),
             ),
           ),
         ],
@@ -174,9 +180,13 @@ class _MenuRow extends StatelessWidget {
     this.value,
     this.color = BunoDark.text_primary,
     this.chevron = true,
+    this.lottie,
   });
 
   final BunoIcons icon;
+
+  /// Animated icon in assets/lottie/ used in place of [icon]; plays once.
+  final String? lottie;
   final String label;
   final String? value;
   final Color color;
@@ -185,6 +195,7 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconColor = color == BunoDark.text_primary ? BunoDark.text_secondary : color;
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -196,7 +207,10 @@ class _MenuRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                BunoIcon(icon, color: color == BunoDark.text_primary ? BunoDark.text_secondary : color),
+                if (lottie != null)
+                  BunoLottieIcon(name: lottie!, playKey: true, color: iconColor)
+                else
+                  BunoIcon(icon, color: iconColor),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(label, style: BunoType.body.copyWith(fontSize: 16, color: color)),

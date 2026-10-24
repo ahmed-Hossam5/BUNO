@@ -13,12 +13,17 @@ class BunoPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.leading,
     this.loading = false,
   });
 
   final String label;
   final BunoIcons? icon;
   final VoidCallback? onPressed;
+
+  /// A widget shown before the label in place of [icon] (e.g. an animated
+  /// BunoLottieIcon tinted `on_primary`).
+  final Widget? leading;
 
   /// Loading state (components.md): the label swaps for a 20pt spinner and
   /// taps are ignored; the button keeps its size.
@@ -48,7 +53,10 @@ class BunoPrimaryButton extends StatelessWidget {
             : Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: 10),
+            ] else if (icon != null) ...[
               BunoIcon(icon!, color: BunoDark.on_primary),
               const SizedBox(width: 10),
             ],
