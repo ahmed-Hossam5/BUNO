@@ -4,6 +4,7 @@ import 'data/mock_rental.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
+import 'screens/history/history_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/placeholder_screen.dart';
@@ -19,6 +20,7 @@ import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_screen.dart';
 import 'screens/station/confirm_screen.dart';
 import 'screens/station/station_screen.dart';
+import 'screens/stations/stations_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
 
 /// Route names. `flutter run --route <name>` (or `/#<name>` on web) opens a
@@ -60,14 +62,22 @@ class AppRoutes {
   /// The unit is back; its button replaces it with [receipt].
   static const returnDone = '/return/done';
 
-  /// "تمام" resets [rentalSession] and goes home.
+  /// "تمام" resets [rentalSession] and goes home. With a [FinishedTrip] as
+  /// `arguments` it shows that past trip and "تمام" pops back.
   static const receipt = '/receipt';
+
+  /// Every station on a map or in a list. Takes a station code (String) as
+  /// `arguments` to preselect on the map.
+  static const stations = '/stations';
+
+  /// Finished trips (رحلاتي tab).
+  static const history = '/history';
 
   /// Placeholder until 16_topup is built. Takes the amount (int) as `arguments`.
   static const topup = '/topup';
 
-  /// Bottom-nav tabs, in nav order. `null` = not built yet (رحلاتي).
-  static const tabs = [home, null, wallet, profile];
+  /// Bottom-nav tabs, in nav order. `null` = not built yet.
+  static const List<String?> tabs = [home, history, wallet, profile];
 
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final Widget? page = switch (settings.name) {
@@ -94,7 +104,9 @@ class AppRoutes {
       report => const ReportScreen(),
       returnUnit => const ReturnScreen(),
       returnDone => const ReturnDoneScreen(),
-      receipt => const ReceiptScreen(),
+      receipt => ReceiptScreen(trip: settings.arguments as FinishedTrip?),
+      stations => StationsScreen(selectCode: settings.arguments as String?),
+      history => const HistoryScreen(),
       topup => PlaceholderScreen(
           title: 'شحن الرصيد',
           detail: settings.arguments is int ? '${settings.arguments} ج.م' : null,
@@ -114,7 +126,7 @@ class AppRoutes {
     return MaterialPageRoute<void>(settings: settings, builder: (_) => page);
   }
 
-  /// Bottom-nav handler shared by Home, Wallet and Profile.
+  /// Bottom-nav handler shared by the tab screens.
   static void goToTab(BuildContext context, int index, int current) {
     if (index == current) return;
     final name = tabs[index];
@@ -122,7 +134,7 @@ class AppRoutes {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(
-          content: Text('رحلاتي هتكون جاهزة قريب'),
+          content: Text('الشاشة دي هتكون جاهزة قريب'),
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 2),
         ));

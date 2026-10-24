@@ -2,6 +2,7 @@ import 'package:buno/app_routes.dart';
 import 'package:buno/data/mock_auth.dart';
 import 'package:buno/screens/auth/apple_sign_in_button.dart';
 import 'package:buno/screens/auth/verify_code_screen.dart';
+import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/home/home_screen.dart';
 import 'package:buno/screens/profile/profile_screen.dart';
 import 'package:buno/screens/wallet/wallet_screen.dart';
@@ -162,11 +163,10 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(nav().currentIndex, 3);
 
-    // "Trips" isn't built: it explains instead of navigating.
     await tester.tap(find.text('رحلاتي').last);
-    await tester.pump();
-    expect(find.byType(SnackBar), findsOneWidget);
-    expect(find.byType(ProfileScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    expect(nav().currentIndex, 1);
 
     await tester.tap(find.text('الرئيسية'));
     await tester.pumpAndSettle();

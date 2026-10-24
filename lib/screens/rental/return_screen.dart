@@ -110,7 +110,10 @@ class ReturnScreen extends StatelessWidget {
               BunoPrimaryButton(
                 label: 'ودّيني لأقرب محطة',
                 leading: const BunoLottieIcon(name: 'navigate', color: BunoDark.on_primary),
-                onPressed: () => _toast(context, 'الخريطة هتفتح على أقرب محطة'),
+                onPressed: () => Navigator.of(context).pushNamed(
+                  AppRoutes.stations,
+                  arguments: nearestReturnStation()?.code,
+                ),
               ),
               const SizedBox(height: BunoSpace.s2),
               BunoTextLink(

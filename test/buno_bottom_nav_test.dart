@@ -81,16 +81,12 @@ void main() {
     expect(_controllerFor(tester, 'nav_wallet').value, 1);
   });
 
-  testWidgets('tabs without a Lottie asset keep the static icon', (
-    tester,
-  ) async {
+  testWidgets('the trips tab animates with the clock', (tester) async {
     await tester.pumpWidget(_nav(1));
-    expect(find.byType(BunoLottieIcon, skipOffstage: false), findsNWidgets(2));
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is BunoIcon && w.icon == BunoIcons.history,
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(BunoLottieIcon, skipOffstage: false), findsNWidgets(3));
+    await _waitForLoad(tester, 'clock');
+    expect(_controllerFor(tester, 'clock').isAnimating, isTrue);
+    await tester.pumpAndSettle();
+    expect(_controllerFor(tester, 'clock').value, 1);
   });
 }

@@ -107,6 +107,7 @@ class _NavButton extends StatelessWidget {
 /// Animated assets in assets/lottie/ for the tab icons that have one.
 const _navLottie = {
   BunoIcons.home: 'nav_home',
+  BunoIcons.history: 'clock',
   BunoIcons.location: 'nav_map',
   BunoIcons.wallet: 'nav_wallet',
   BunoIcons.profile: 'nav_user',

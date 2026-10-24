@@ -5,10 +5,13 @@ import '../../widgets/map_markers.dart';
 
 /// A station pin on the mock map, in reference-frame coordinates.
 class MapStation {
-  const MapStation(this.position, this.availability);
+  const MapStation(this.position, this.availability, {this.id});
 
   final Offset position;
   final StationAvailability availability;
+
+  /// The [Station.id] this pin stands for, when it stands for one.
+  final String? id;
 }
 
 /// Lightweight stand-in for a real map: the street grid, markers and walking
@@ -22,15 +25,20 @@ class MockMap extends StatelessWidget {
     required this.selectedReadyCount,
     required this.user,
     this.onStationTap,
+    this.markerBuilder,
   });
 
   static const frameWidth = 390.0;
 
   final List<MapStation> stations;
-  final Offset selected;
-  final int selectedReadyCount;
+  /// The selected station's ring and the walking route to it; none when null.
+  final Offset? selected;
+  final int? selectedReadyCount;
   final Offset user;
   final ValueChanged<MapStation>? onStationTap;
+
+  /// Draws each pin, centred on its position, instead of a [StationMarker].
+  final Widget Function(MapStation station)? markerBuilder;
 
   static const background = Color(0xFF13171A);
   static const road = Color(0xFF1D2226);
@@ -54,11 +62,21 @@ class MockMap extends StatelessWidget {
           children: [
             Positioned.fill(
               child: CustomPaint(
-                painter: _StreetsPainter(scaleX: sx),
+                painter: _StreetsPainter(scaleX: sx, route: selected != null),
               ),
             ),
             for (final s in stations)
-              at(
+              if (markerBuilder != null)
+                Positioned(
+                  left: p(s.position).dx,
+                  top: s.position.dy,
+                  child: FractionalTranslation(
+                    translation: const Offset(-0.5, -0.5),
+                    child: markerBuilder!(s),
+                  ),
+                )
+              else
+                at(
                 s.position,
                 44,
                 StationMarker(
@@ -66,8 +84,9 @@ class MockMap extends StatelessWidget {
                   onTap: onStationTap == null ? null : () => onStationTap!(s),
                 ),
               ),
-            at(selected, 60,
-                SelectedStationMarker(readyCount: selectedReadyCount)),
+            if (selected != null)
+              at(selected!, 60,
+                  SelectedStationMarker(readyCount: selectedReadyCount)),
             at(user, 21, const UserLocationMarker()),
           ],
         ),
@@ -77,9 +96,10 @@ class MockMap extends StatelessWidget {
 }
 
 class _StreetsPainter extends CustomPainter {
-  _StreetsPainter({required this.scaleX});
+  _StreetsPainter({required this.scaleX, required this.route});
 
   final double scaleX;
+  final bool route;
 
   // Street centre lines measured from the reference (map-local, 390 frame).
   static const _streets = [
@@ -111,6 +131,7 @@ class _StreetsPainter extends CustomPainter {
       canvas.drawLine(p(a - d), p(b + d), road);
     }
 
+    if (!route) return;
     final dot = Paint()..color = BunoColors.primary;
     final a = p(_routeStart), b = p(_routeEnd);
     for (var i = 0; i < _dotCount; i++) {
@@ -120,5 +141,5 @@ class _StreetsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StreetsPainter old) => old.scaleX != scaleX;
+  bool shouldRepaint(_StreetsPainter old) => old.scaleX != scaleX || old.route != route;
 }

@@ -98,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     gutter: _gutter,
                     station: _station,
                     onScan: _onScan,
-                    onShowAll: () {},
+                    onShowAll: () => Navigator.of(context).pushNamed(AppRoutes.stations),
                   ),
                 ),
               ],

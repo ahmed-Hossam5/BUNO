@@ -37,6 +37,12 @@ class Station {
     return i < 0 ? null : i;
   }
 
+  /// Charge of the best ready unit ([bestBayIndex]); null if none is ready.
+  int? get bestCharge {
+    final i = bestBayIndex;
+    return i == null ? null : bays[i];
+  }
+
   /// Ready bay holding the most-charged unit (first one on a tie); null if
   /// none is ready.
   int? get bestBayIndex {
@@ -82,6 +88,43 @@ Station? nearestReturnStation() {
 /// pricing exists; /confirm shows the low-balance sheet below it.
 const mockMinBalance = 20.0;
 
+/// A rental that ended: picked up at [station], returned to [returnStation].
+class FinishedTrip {
+  const FinishedTrip({
+    required this.station,
+    required this.returnStation,
+    required this.startedAt,
+    required this.endedAt,
+  });
+
+  final Station station;
+  final Station returnStation;
+  final DateTime startedAt;
+  final DateTime endedAt;
+
+  Duration get duration => endedAt.difference(startedAt);
+}
+
+/// Three past trips so /history has something to show.
+List<FinishedTrip> _seedTrips() {
+  final now = DateTime.now();
+  FinishedTrip trip(int daysAgo, int from, int to, Duration length) {
+    final end = DateTime(now.year, now.month, now.day - daysAgo, 18, 30);
+    return FinishedTrip(
+      station: mockStations[from],
+      returnStation: mockStations[to],
+      startedAt: end.subtract(length),
+      endedAt: end,
+    );
+  }
+
+  return [
+    trip(1, 0, 1, const Duration(hours: 1, minutes: 12)),
+    trip(3, 1, 1, const Duration(minutes: 48)),
+    trip(5, 3, 0, const Duration(hours: 2)),
+  ];
+}
+
 /// idle → unlocking → released (bay open, unit not taken yet) → active
 /// (unit taken, time and cost running) → returned.
 enum RentalState { idle, unlocking, released, active, returned }
@@ -94,7 +137,9 @@ class RentalSession extends ChangeNotifier {
     this.balance = 0,
     this.unlockDelay = const Duration(milliseconds: 700),
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+    List<FinishedTrip> history = const [],
+  })  : _clock = clock ?? DateTime.now,
+        _history = List.of(history);
 
   /// Simulated time for the bay to release the power bank.
   final Duration unlockDelay;
@@ -102,6 +147,11 @@ class RentalSession extends ChangeNotifier {
 
   /// Wallet balance in EGP.
   double balance;
+
+  final List<FinishedTrip> _history;
+
+  /// Finished trips, newest first; [finish] adds one.
+  List<FinishedTrip> get history => List.unmodifiable(_history);
 
   RentalState _state = RentalState.idle;
   Station? _station;
@@ -201,6 +251,15 @@ class RentalSession extends ChangeNotifier {
     }
     balance -= cost;
     _endedAt = _clock();
+    _history.insert(
+      0,
+      FinishedTrip(
+        station: _station!,
+        returnStation: _returnStation!,
+        startedAt: _startedAt!,
+        endedAt: _endedAt!,
+      ),
+    );
     _setState(RentalState.returned);
   }
 
@@ -232,4 +291,4 @@ class RentalSession extends ChangeNotifier {
 }
 
 /// The one session the screens read.
-final rentalSession = RentalSession(balance: 50);
+final rentalSession = RentalSession(balance: 50, history: _seedTrips());

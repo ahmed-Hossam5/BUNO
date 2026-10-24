@@ -15,9 +15,12 @@ import 'active_rental_screen.dart' show spokenDuration;
 
 /// /receipt (reference 12_receipt): what was paid, where from and to, how
 /// long, a 1–5 star rating, and a PDF button (not built yet). "تمام" ends
-/// the session and goes home.
+/// the session and goes home. Given a past [trip] (from /history) it shows
+/// that trip instead and "تمام" just goes back.
 class ReceiptScreen extends StatefulWidget {
-  const ReceiptScreen({super.key});
+  const ReceiptScreen({super.key, this.trip});
+
+  final FinishedTrip? trip;
 
   @override
   State<ReceiptScreen> createState() => _ReceiptScreenState();
@@ -29,6 +32,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
   int _rating = 0;
 
   void _done() {
+    if (widget.trip != null) {
+      Navigator.of(context).pop();
+      return;
+    }
     if (rentalSession.state != RentalState.active) rentalSession.reset();
     AppRoutes.enterApp(context);
   }
@@ -45,7 +52,10 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final duration = rentalSession.duration;
+    final trip = widget.trip;
+    final duration = trip?.duration ?? rentalSession.duration;
+    final from = trip?.station ?? rentalSession.station;
+    final to = trip?.returnStation ?? rentalSession.returnStation;
     final secondary = BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600);
     return Scaffold(
       backgroundColor: BunoDark.background,
@@ -66,8 +76,8 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       Text('[السعر]', textAlign: TextAlign.center, style: BunoType.display),
                       Text('من المحفظة', textAlign: TextAlign.center, style: secondary),
                       const SizedBox(height: BunoSpace.s4),
-                      BunoInfoRow('خدته من', rentalSession.station?.name ?? '[اسم المكان]', divider: true),
-                      BunoInfoRow('رجّعته في', rentalSession.returnStation?.name ?? '[اسم المكان]', divider: true),
+                      BunoInfoRow('خدته من', from?.name ?? '[اسم المكان]', divider: true),
+                      BunoInfoRow('رجّعته في', to?.name ?? '[اسم المكان]', divider: true),
                       BunoInfoRow(
                         'المدة',
                         duration == null ? '[المدة]' : spokenDuration(duration, zero: 'أقل من دقيقة'),

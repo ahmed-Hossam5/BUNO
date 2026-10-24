@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
+import 'buno_bay_tile.dart' show chargeColor;
 
 /// Availability state of a station, which drives the marker ring colour.
 enum StationAvailability { available, low, none }
@@ -147,6 +148,75 @@ class UserLocationMarker extends StatelessWidget {
           // Pure white in the reference (#FFFFFF), brighter than text-primary.
           color: const Color(0xFFFFFFFF),
           border: Border.all(color: BunoDark.background, width: borderWidth),
+        ),
+      ),
+    );
+  }
+}
+
+/// Station pin on /stations: a pill with the best ready [charge], ringed in
+/// [chargeColor]; a grey "—" when nothing is ready. [selected] fills it.
+class StationChargePin extends StatelessWidget {
+  const StationChargePin({
+    super.key,
+    required this.charge,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final int? charge;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = charge == null ? BunoDark.text_disabled : chargeColor(charge);
+    final ink = selected ? BunoDark.on_primary : colour;
+    return Semantics(
+      button: onTap != null,
+      selected: selected,
+      label: charge == null ? 'محطة بونو، مفيش وحدات' : 'محطة بونو، أعلى شحن $charge%',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        // 44pt tall hit area around the pill.
+        child: SizedBox(
+          height: BunoSize.touchMin,
+          child: Center(
+            child: AnimatedContainer(
+              duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : BunoMotion.fast,
+              height: selected ? 34 : 28,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: selected ? colour : BunoDark.background,
+                borderRadius: BorderRadius.circular(BunoRadius.pill),
+                border: Border.all(color: colour, width: BunoStroke.hairline),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: TextDirection.ltr,
+                children: [
+                  Text(
+                    charge == null ? '—' : '$charge%',
+                    style: TextStyle(
+                      fontFamily: BunoFonts.sora,
+                      fontWeight: FontWeight.w700,
+                      fontSize: selected ? 14 : 12,
+                      height: 1,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: ink),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
