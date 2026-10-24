@@ -1,24 +1,83 @@
-# Buno: screen visual tests
+# Buno
 
-Flutter implementations of single Brand Board screens, built to check how
-closely the supplied design translates to Flutter. Only these screens exist;
-the flows between them are deliberately left out.
+Flutter app for Buno, an 8-bay power bank rental station for university
+campuses. Arabic first, right-to-left, dark theme. Everything runs on local
+mocks (`lib/data/`): nothing is sent anywhere, any 4-digit code passes, and
+prices stay as placeholders (`[السعر]`, `[الرصيد]`, `[المدة]`).
 
-| Screen | Board page | Route |
+## Screens
+
+Reference numbers are the PNGs in `docs/reference/` (or Brand Board pages
+for the first screens).
+
+| Screen | Reference | Route |
 |---|---|---|
-| Onboarding (3 slides) | 1–3 | `/onboarding` |
-| Login (e-mail or Sign in with Apple) | 4 | `/login` |
-| Sign-up (e-mail or Sign in with Apple) | 5 | `/signup` |
-| Code verification (sent to e-mail) | 6 | `/verify` |
-| Home | 7 | `/` |
-| Active rental timer | 10 | `/rental` |
-| Wallet | 12 | `/wallet` |
-| Profile | — (not on the board) | `/profile` |
+| Home (map, nearest station, scan CTA) | Board 7 | `/` |
+| Onboarding (3 slides) | Board 1–3 | `/onboarding` |
+| Login (e-mail or Sign in with Apple) | Board 4 | `/login` |
+| Sign-up | Board 5 | `/signup` |
+| Code verification | Board 6 | `/verify` |
+| Scan QR (scan-failed state on a non-Buno QR) | 01, 28 | `/scan` |
+| Type the station code | 02 | `/scan/code` |
+| Station: bays and best unit | 03 | `/station` |
+| Confirm unlock (low-balance sheet) | 04, 05 | `/confirm` |
+| Unlocking stages (bay-stuck state) | 06, 29 | `/unlocking` |
+| Bay open, take the unit | 07 | `/release` |
+| Active rental timer (hour-warning sheet) | Board 10, 08 | `/rental` |
+| Report a problem | 09 | `/report` |
+| How to return (station-full state) | 10, 30 | `/return` |
+| Returned | 11 | `/return/done` |
+| Receipt | 12 | `/receipt` |
+| Stations map / list (loading skeleton) | 13, 14, 32 | `/stations` |
+| Trip history, رحلاتي tab (skeleton, empty state) | 15, 32, 33 | `/history` |
+| Top-up amount and method | 16 | `/topup` |
+| Transfer details and receipt photo | 17 | `/topup/transfer` |
+| Top-up under review (declined state) | 18, 31 | `/topup/pending` |
+| Top-up done | 19 | `/topup/done` |
+| Wallet | Board 12 | `/wallet` |
+| Profile | — | `/profile` |
+| Notifications | 20 | `/notifications` |
+| Settings | 21 | `/settings` |
+| Edit profile | 22 | `/profile/edit` |
+| Help | 23 | `/help` |
+| Plans | 24 | `/plans` |
+| Referral | 25 | `/referral` |
+| No internet | 26 | `/offline` |
+| Offline unlock code | 27 | `/offline-code` |
 
-Flow: onboarding → sign-up → code → Home, or onboarding → login → Home.
-The bottom nav switches Home / Wallet / Profile. Auth is mocked
-(`lib/data/mock_auth.dart`): nothing is sent anywhere and any 4-digit code
-passes.
+The bottom nav switches Home / رحلاتي / Wallet / Profile.
+
+## Demo path
+
+Run a debug build (`flutter run`): the "تجربة: …" links and the
+"محاكاة مسح (ديباج)" button only exist in debug, never in release.
+
+**Full loop** (the mock wallet starts with enough balance):
+
+1. Home: tap **امسح وخد بونو** → /scan.
+2. /scan: tap **محاكاة مسح (ديباج)** (or point at a QR containing `BUN-01`,
+   or "مش راضي يمسح؟ اكتب الكود" and type `BUN-01`) → /station.
+3. /station: tap **خد الـ …%** (best unit) → /confirm.
+4. /confirm: tap **تمام، افتح الخانة** → /unlocking runs its four stages by
+   itself → /release.
+5. /release: tap **خدتها** → /rental (timer running).
+6. /rental: tap **رجّعه** → /return.
+7. /return: tap **تجربة: حطيته في الخانة** → /return/done.
+8. /return/done: tap **شوف الإيصال** → /receipt.
+9. /receipt: tap **تمام** → back to Home. The trip now shows in رحلاتي.
+
+**Hard states:**
+
+| State | How to show it |
+|---|---|
+| Scan failed (28) | On /scan, show the camera any QR without a `BUN-xx` code. |
+| Bay didn't open (29) | On /unlocking, tap **تجربة: الخانة علقت** (step 4 above). |
+| Station full (30) | On /return, tap **تجربة: المحطة مليانة** (step 7 above). |
+| Top-up declined (31) | Wallet → **اشحن** → **كمّل** → type any reference number (رقم العملية) → **ابعت للمراجعة**; on /topup/pending tap **تجربة: التحويل اترفض**. |
+| No internet (26) → offline code (27) | Profile → Settings → turn on **تجربة: من غير نت**, then tap Home's scan button (or **تمام، افتح الخانة** on /confirm). On /offline tap **افتح بكود من غير نت**. Turn the switch off afterwards. |
+| Loading skeleton (32) | Open /stations (Home → **وريني كل المحطات القريبة**) or the رحلاتي tab; it shows for 600 ms. |
+| No history (33) | Pumped in tests with an empty session; the mock always has seed trips, so use `flutter test test/stations_history_test.dart` or a screenshot. |
+| Hour warning (08) | On /rental, tap **تجربة: تنبيه الساعة**. |
 
 ```bash
 flutter pub get
