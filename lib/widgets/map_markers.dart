@@ -154,8 +154,9 @@ class UserLocationMarker extends StatelessWidget {
   }
 }
 
-/// Station pin on /stations: a pill with the best ready [charge], ringed in
-/// [chargeColor]; a grey "—" when nothing is ready. [selected] fills it.
+/// Station pin on /stations: a pill with the station's top [charge]
+/// ([Station.topCharge]), ringed in [chargeColor]; a grey "—" when the
+/// station is empty. [selected] fills it.
 class StationChargePin extends StatelessWidget {
   const StationChargePin({
     super.key,
@@ -175,7 +176,7 @@ class StationChargePin extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       selected: selected,
-      label: charge == null ? 'محطة بونو، مفيش وحدات' : 'محطة بونو، أعلى شحن $charge%',
+      label: charge == null ? 'محطة بونو، فاضية' : 'محطة بونو، أعلى شحن $charge%',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

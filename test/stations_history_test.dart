@@ -5,7 +5,9 @@ import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/rental/receipt_screen.dart';
 import 'package:buno/screens/station/station_screen.dart';
 import 'package:buno/screens/stations/stations_screen.dart';
+import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_bottom_nav.dart';
+import 'package:buno/widgets/buno_text.dart';
 import 'package:buno/widgets/map_markers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,10 @@ Future<void> _pumpRoute(WidgetTester tester, String route, {Size size = const Si
   tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route, arguments: arguments);
   await tester.pumpAndSettle();
 }
+
+/// Colour of the list's charge text [text] ("92%", "—").
+Color? _chargeColour(WidgetTester tester, String text) =>
+    tester.widget<BunoText>(find.byWidgetPredicate((w) => w is BunoText && w.text == text)).style.color;
 
 /// Station names in the order the list shows them (top to bottom).
 List<String> _listedNames(WidgetTester tester) {
@@ -80,13 +86,18 @@ void main() {
     });
   }
 
-  testWidgets('/stations pins show the best ready charge, grey dash when none', (tester) async {
+  testWidgets('/stations pins and rows: green, amber, red for only-low units, grey dash when empty', (tester) async {
     await _pumpRoute(tester, AppRoutes.stations);
-    for (final s in mockStations) {
-      final pin = tester.widgetList<StationChargePin>(find.byType(StationChargePin)).where((p) => p.charge == s.bestCharge);
-      expect(pin, isNotEmpty, reason: s.name);
-    }
-    expect(find.text('—'), findsWidgets);
+    final pins = tester.widgetList<StationChargePin>(find.byType(StationChargePin)).map((p) => p.charge);
+    expect(pins.toSet(), {92, 41, 15, null});
+
+
+    await tester.tap(find.text('قايمة'));
+    await tester.pumpAndSettle();
+    expect(_chargeColour(tester, '92%'), BunoColors.success);
+    expect(_chargeColour(tester, '41%'), BunoColors.warning);
+    expect(_chargeColour(tester, '15%'), BunoColors.error);
+    expect(_chargeColour(tester, '—'), BunoDark.text_disabled);
   });
 
   testWidgets('/stations list sorts by walk, filters, and opens a station', (tester) async {
@@ -118,7 +129,7 @@ void main() {
     final target = mockStations[1];
     await _pumpRoute(tester, AppRoutes.stations, arguments: target.code);
     final pin = find.byWidgetPredicate((w) => w is StationChargePin && w.selected);
-    expect(tester.widget<StationChargePin>(pin).charge, target.bestCharge);
+    expect(tester.widget<StationChargePin>(pin).charge, target.topCharge);
     await tester.tap(pin);
     await tester.pumpAndSettle();
     expect(tester.widget<StationScreen>(find.byType(StationScreen)).code, target.code);

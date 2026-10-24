@@ -43,6 +43,16 @@ class Station {
     return i == null ? null : bays[i];
   }
 
+  /// Charge shown for the station on /stations: the best ready unit, else
+  /// the best low one (below [minReadyCharge]); null when every bay is empty.
+  int? get topCharge {
+    int? top;
+    for (final c in bays) {
+      if (c != null && (top == null || c > top)) top = c;
+    }
+    return top;
+  }
+
   /// Ready bay holding the most-charged unit (first one on a tie); null if
   /// none is ready.
   int? get bestBayIndex {
@@ -54,12 +64,14 @@ class Station {
   }
 }
 
-/// Stand-in station list until the real backend exists.
+/// Stand-in station list until the real backend exists. One of each case on
+/// /stations: best ready 92% (green), 41% (amber), only low units (red),
+/// empty (grey).
 final mockStations = [
   Station(id: 'st-01', code: 'BUN-01', name: 'محطة التحرير', walkMinutes: 4, bays: [92, 88, 15, 71, null, 64, 9, null]),
-  Station(id: 'st-02', code: 'BUN-02', name: 'محطة الزمالك', walkMinutes: 9, bays: [64, null, null, 91, 33, null, 100, 48]),
+  Station(id: 'st-02', code: 'BUN-02', name: 'محطة الزمالك', walkMinutes: 9, bays: [15, null, null, 9, null, null, null, null]),
   Station(id: 'st-03', code: 'BUN-03', name: 'محطة مدينة نصر', walkMinutes: 15, bays: [null, null, null, null, null, null, null, null]),
-  Station(id: 'st-04', code: 'BUN-04', name: 'محطة المعادي', walkMinutes: 22, bays: [100, 100, 83, 57, 45, 20, 12, null]),
+  Station(id: 'st-04', code: 'BUN-04', name: 'محطة المعادي', walkMinutes: 22, bays: [41, 33, 27, null, 25, 22, 12, null]),
 ];
 
 /// The station whose code appears in [raw] (a typed `BUN-01`, or QR text that

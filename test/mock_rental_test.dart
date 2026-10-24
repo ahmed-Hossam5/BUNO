@@ -11,7 +11,8 @@ void main() {
     // BUN-01: 15% and 9% are below minReadyCharge, so not ready.
     expect(mockStations[0].readyCount, 4);
     expect(mockStations[0].emptyCount, 2);
-    expect(mockStations[3].readyCount, 6);
+    expect(mockStations[1].readyCount, 0, reason: 'only 15% and 9% units');
+    expect(mockStations[3].readyCount, 5);
     expect(mockStations[2].readyCount, 0);
     expect(mockStations.every((s) => s.bays.length == 8), isTrue);
   });
@@ -26,6 +27,11 @@ void main() {
     expect(mockStations[0].bestBayIndex, 0);
     expect(mockStations[3].bestBayIndex, 0);
     expect(mockStations[2].bestBayIndex, isNull);
+  });
+
+  test('top charge: best ready, else best low, null when empty', () {
+    expect(mockStations.map((s) => s.topCharge), [92, 15, null, 41]);
+    expect(mockStations[1].bestCharge, isNull);
   });
 
   test('units below minReadyCharge are not ready, never the best bay', () {

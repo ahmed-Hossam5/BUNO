@@ -154,7 +154,7 @@ class _StationsScreenState extends State<StationsScreen> {
               markerBuilder: (pin) {
                 final s = mockStations.firstWhere((s) => s.id == pin.id);
                 return StationChargePin(
-                  charge: s.bestCharge,
+                  charge: s.topCharge,
                   selected: s == selected,
                   onTap: () => s == selected ? _open(s) : setState(() => _selectedId = s.id),
                 );
@@ -274,7 +274,7 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-/// Best ready charge in its threshold colour, or a grey "—".
+/// [Station.topCharge] in its threshold colour, or a grey "—".
 class _BestCharge extends StatelessWidget {
   const _BestCharge(this.charge, {this.size = 18});
 
@@ -345,7 +345,7 @@ class _StationCard extends StatelessWidget {
           children: [
             Expanded(child: _NameAndMeta(station)),
             const SizedBox(width: BunoSpace.s3),
-            _BestCharge(station.bestCharge, size: 24),
+            _BestCharge(station.topCharge, size: 24),
             const SizedBox(width: BunoSpace.s3),
             Container(
               width: BunoSize.buttonLg,
@@ -384,7 +384,7 @@ class _StationRow extends StatelessWidget {
           children: [
             Expanded(child: _NameAndMeta(station)),
             const SizedBox(width: BunoSpace.s3),
-            _BestCharge(station.bestCharge),
+            _BestCharge(station.topCharge),
           ],
         ),
       ),
