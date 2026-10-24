@@ -1,0 +1,103 @@
+import 'package:flutter/widgets.dart';
+import 'package:lottie/lottie.dart';
+
+import '../theme/buno_tokens_ext.dart';
+
+/// Renders one of the animated Buno icons in assets/lottie/.
+///
+/// At rest the icon shows its last frame. It plays once each time [playKey]
+/// changes, or loops while [loop] is true. When the platform asks for reduced
+/// motion (MediaQuery.disableAnimations) it always shows the last frame.
+class BunoLottieIcon extends StatefulWidget {
+  const BunoLottieIcon({
+    super.key,
+    required this.name,
+    this.size = BunoSize.iconMd,
+    this.loop = false,
+    this.playKey,
+  });
+
+  /// File name in assets/lottie/, without the `.json` extension.
+  final String name;
+  final double size;
+  final bool loop;
+
+  /// Any value; the icon plays once whenever it changes.
+  final Object? playKey;
+
+  String get asset => 'assets/lottie/$name.json';
+
+  @override
+  State<BunoLottieIcon> createState() => _BunoLottieIconState();
+}
+
+class _BunoLottieIconState extends State<BunoLottieIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  bool _loaded = false;
+  bool _reduceMotion = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion != _reduceMotion) {
+      _reduceMotion = reduceMotion;
+      _sync();
+    }
+  }
+
+  @override
+  void didUpdateWidget(BunoLottieIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.loop != oldWidget.loop) {
+      _sync();
+    } else if (widget.playKey != oldWidget.playKey) {
+      _playOnce();
+    }
+  }
+
+  void _onLoaded(LottieComposition composition) {
+    _controller.duration = composition.duration;
+    _loaded = true;
+    _sync();
+  }
+
+  /// Puts the controller in the resting or looping state for the current
+  /// [BunoLottieIcon.loop] and reduced-motion settings.
+  void _sync() {
+    if (!_loaded || _reduceMotion || !widget.loop) {
+      _controller.value = 1;
+    } else {
+      _controller.repeat();
+    }
+  }
+
+  void _playOnce() {
+    if (!_loaded || _reduceMotion || widget.loop) return;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Lottie.asset(
+      widget.asset,
+      controller: _controller,
+      width: widget.size,
+      height: widget.size,
+      fit: BoxFit.contain,
+      onLoaded: _onLoaded,
+      errorBuilder: (context, error, stackTrace) =>
+          SizedBox.square(dimension: widget.size),
+    );
+  }
+}
