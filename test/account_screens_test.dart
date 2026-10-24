@@ -137,7 +137,8 @@ void main() {
   testWidgets('settings: toggles, delete confirm, logout', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), AppRoutes.settings);
     expect(MockSettings.reduceMotion.value, isFalse);
-    await tester.tap(find.byType(Switch).last);
+    final reduceMotionRow = find.ancestor(of: find.text('تقليل الحركة'), matching: find.byType(MergeSemantics));
+    await tester.tap(find.descendant(of: reduceMotionRow, matching: find.byType(Switch)));
     await tester.pumpAndSettle();
     expect(MockSettings.reduceMotion.value, isTrue);
 

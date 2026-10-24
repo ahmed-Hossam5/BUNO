@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/mock_settings.dart';
 import '../../data/phone_battery.dart';
 import '../../theme/buno_tokens.dart';
 import '../../widgets/buno_bottom_nav.dart';
@@ -42,7 +43,8 @@ class _HomeScreenState extends State<HomeScreen> {
     BunoNavItem(icon: BunoIcons.profile, label: 'حسابي'),
   ];
 
-  void _onScan() => Navigator.of(context).pushNamed(AppRoutes.scan);
+  void _onScan() => Navigator.of(context)
+      .pushNamed(MockSettings.simulateOffline.value ? AppRoutes.offline : AppRoutes.scan);
 
   @override
   Widget build(BuildContext context) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_rental.dart';
+import '../../data/mock_settings.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_amount_chip.dart';
@@ -22,6 +23,10 @@ class ConfirmScreen extends StatelessWidget {
   final int bayIndex;
 
   void _unlock(BuildContext context) {
+    if (MockSettings.simulateOffline.value) {
+      Navigator.of(context).pushNamed(AppRoutes.offline);
+      return;
+    }
     if (rentalSession.balance < mockMinBalance) {
       showLowBalanceSheet(context);
       return;

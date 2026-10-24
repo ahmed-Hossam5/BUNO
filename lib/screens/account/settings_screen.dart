@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -56,6 +57,10 @@ class SettingsScreen extends StatelessWidget {
         accountDivider,
         _ToggleRow(lottie: 'moon', label: 'تقليل الحركة', value: MockSettings.reduceMotion),
         accountDivider,
+        if (kDebugMode) ...[
+          _ToggleRow(lottie: 'offline', label: 'تجربة: من غير نت', value: MockSettings.simulateOffline),
+          accountDivider,
+        ],
         _SettingsRow(
           lottie: 'globe',
           label: 'اللغة',

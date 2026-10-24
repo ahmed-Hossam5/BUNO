@@ -11,10 +11,15 @@ class MockSettings {
   /// this is true, on top of the platform's reduced-motion setting.
   static final reduceMotion = ValueNotifier<bool>(false);
 
+  /// Debug-only "تجربة: من غير نت": the home scan button and /confirm's
+  /// unlock open /offline instead.
+  static final simulateOffline = ValueNotifier<bool>(false);
+
   static void reset() {
     hourReminder.value = true;
     lowBatteryAlert.value = true;
     reduceMotion.value = false;
+    simulateOffline.value = false;
   }
 }
 

@@ -2,13 +2,16 @@ import 'package:buno/app_routes.dart';
 import 'package:buno/data/mock_loading.dart';
 import 'package:buno/data/mock_offline_code.dart';
 import 'package:buno/data/mock_rental.dart';
+import 'package:buno/data/mock_settings.dart';
 import 'package:buno/data/mock_topup.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/history/history_screen.dart';
+import 'package:buno/screens/offline/no_internet_screen.dart';
 import 'package:buno/screens/offline/offline_code_screen.dart';
 import 'package:buno/screens/rental/report_screen.dart';
 import 'package:buno/screens/rental/unlocking_screen.dart';
 import 'package:buno/screens/scan/scan_code_screen.dart';
+import 'package:buno/screens/scan/scan_screen.dart';
 import 'package:buno/screens/stations/stations_screen.dart';
 import 'package:buno/screens/topup/transfer_screen.dart';
 import 'package:buno/widgets/buno_buttons.dart';
@@ -80,6 +83,7 @@ void main() {
   setUp(useFakeScanCamera);
 
   tearDown(rentalSession.reset);
+  tearDown(MockSettings.reset);
 
   // Same phone sizes as home_screen_test.dart.
   const sizes = [
@@ -244,5 +248,34 @@ void main() {
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();
     expect(find.byType(TransferScreen), findsOneWidget);
+  });
+
+  testWidgets('debug "من غير نت" in /settings: home scan and /confirm open /offline', (tester) async {
+    await _pumpRoute(tester, AppRoutes.settings);
+    await _tapLink(tester, 'تجربة: من غير نت');
+    expect(MockSettings.simulateOffline.value, isTrue);
+
+    await _pumpRoute(tester, AppRoutes.home);
+    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoInternetScreen), findsOneWidget);
+    expect(find.byType(ScanScreen), findsNothing);
+
+    await _pumpRoute(tester, AppRoutes.confirm);
+    await tester.tap(find.text('تمام، افتح الخانة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoInternetScreen), findsOneWidget);
+    expect(find.byType(UnlockingScreen), findsNothing);
+    expect(rentalSession.state, RentalState.idle);
+
+    await _tapLink(tester, 'افتح بكود من غير نت');
+    expect(find.byType(OfflineCodeScreen), findsOneWidget);
+  });
+
+  testWidgets('with "من غير نت" off, home scan opens /scan as usual', (tester) async {
+    await _pumpRoute(tester, AppRoutes.home);
+    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(ScanScreen), findsOneWidget);
   });
 }
