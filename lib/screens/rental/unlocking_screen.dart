@@ -8,8 +8,8 @@ import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_empty_state.dart';
-import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
+import '../../widgets/buno_step_row.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
@@ -188,13 +188,15 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                           ),
                           const SizedBox(height: BunoSpace.s5),
                           for (var i = 0; i < stages.length; i++)
-                            _StageRow(
-                              stage: stages[i],
+                            BunoStepRow(
+                              title: stages[i].title,
+                              detail: stages[i].detail,
+                              lottie: stages[i].lottie,
                               status: i < _current
-                                  ? _Status.done
+                                  ? BunoStepStatus.done
                                   : i == _current
-                                      ? _Status.current
-                                      : _Status.next,
+                                      ? BunoStepStatus.current
+                                      : BunoStepStatus.next,
                               last: i == stages.length - 1,
                             ),
                         ],
@@ -212,110 +214,6 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-enum _Status { done, current, next }
-
-class _StageRow extends StatelessWidget {
-  const _StageRow({required this.stage, required this.status, required this.last});
-
-  final _Stage stage;
-  final _Status status;
-  final bool last;
-
-  static const _dot = 32.0;
-  static const _gap = 34.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = MediaQuery.of(context).disableAnimations ? Duration.zero : BunoMotion.base;
-    final pending = status == _Status.next;
-    final lottie = stage.lottie;
-    return Semantics(
-      label: '${stage.title}، ${switch (status) {
-        _Status.done => 'تم',
-        _Status.current => 'جاري',
-        _Status.next => 'لسه',
-      }}',
-      excludeSemantics: true,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Column(
-              children: [
-                AnimatedContainer(
-                  duration: duration,
-                  width: _dot,
-                  height: _dot,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: status == _Status.done ? BunoColors.primary : null,
-                    borderRadius: BorderRadius.circular(BunoRadius.circle),
-                    border: Border.all(
-                      color: switch (status) {
-                        _Status.done => BunoColors.primary,
-                        _Status.current => BunoColors.warning,
-                        _Status.next => BunoDark.border,
-                      },
-                      width: BunoStroke.emphasis,
-                    ),
-                  ),
-                  child: switch (status) {
-                    _Status.done => const BunoIcon(
-                        BunoIcons.check,
-                        size: BunoSize.iconSm,
-                        color: BunoDark.on_primary,
-                      ),
-                    _Status.current when lottie != null => BunoLottieIcon(
-                        name: lottie,
-                        size: BunoSize.iconSm,
-                        color: BunoColors.warning,
-                        playKey: lottie,
-                      ),
-                    _ => null,
-                  },
-                ),
-                if (!last)
-                  Expanded(
-                    child: AnimatedContainer(
-                      duration: duration,
-                      width: BunoStroke.emphasis,
-                      constraints: const BoxConstraints(minHeight: BunoSpace.s4),
-                      color: status == _Status.done ? BunoColors.primary : BunoDark.border,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: BunoSpace.s3),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: last ? 0 : _gap - BunoSpace.s4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      stage.title,
-                      style: BunoType.title.copyWith(
-                        color: pending ? BunoDark.text_secondary : BunoDark.text_primary,
-                      ),
-                    ),
-                    BunoText(
-                      stage.detail,
-                      maxLines: 1,
-                      style: BunoType.caption.copyWith(
-                        color: pending ? BunoDark.text_disabled : BunoDark.text_secondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );

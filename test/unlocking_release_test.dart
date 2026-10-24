@@ -3,6 +3,7 @@ import 'package:buno/main.dart';
 import 'package:buno/screens/rental/active_rental_screen.dart';
 import 'package:buno/screens/rental/release_screen.dart';
 import 'package:buno/screens/rental/unlocking_screen.dart';
+import 'package:buno/screens/rental/verifying_screen.dart';
 import 'package:buno/screens/station/confirm_screen.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,14 @@ Future<void> _finishUnlocking(WidgetTester tester) async {
     await tester.pump(UnlockingScreen.stageDuration);
   }
   await tester.pumpAndSettle();
+}
+
+/// /confirm opens /verifying first; runs its four checks to /unlocking.
+Future<void> _passChecks(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(VerifyingScreen.checkDuration);
+  }
 }
 
 Finder _stage(String title, String status) => find.bySemanticsLabel('$title، $status');
@@ -76,7 +85,7 @@ void main() {
     final station = mockStations[3];
     await _pumpRoute(tester, const Size(390, 844), '/confirm', (station, 4));
     await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
+    await _passChecks(tester);
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(UnlockingScreen), findsOneWidget);
@@ -112,7 +121,7 @@ void main() {
   testWidgets('/release: خدتها starts the rental and replaces the flow', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), '/confirm', (mockStations.first, 0));
     await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
+    await _passChecks(tester);
     await _finishUnlocking(tester);
 
     expect(find.text('الكابل جوه الوحدة. وصّله بموبايلك وامشي.'), findsOneWidget);
@@ -139,7 +148,7 @@ void main() {
   testWidgets('/release: back cancels the open bay', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), '/confirm', (mockStations.first, 1));
     await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
+    await _passChecks(tester);
     await _finishUnlocking(tester);
     expect(rentalSession.state, RentalState.released);
 

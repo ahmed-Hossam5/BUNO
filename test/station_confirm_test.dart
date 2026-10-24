@@ -1,6 +1,7 @@
 import 'package:buno/data/mock_rental.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/rental/unlocking_screen.dart';
+import 'package:buno/screens/rental/verifying_screen.dart';
 import 'package:buno/screens/scan/scan_screen.dart';
 import 'package:buno/screens/station/confirm_screen.dart';
 import 'package:buno/screens/station/station_screen.dart';
@@ -153,7 +154,7 @@ void main() {
     expect(find.byType(ScanScreen), findsOneWidget);
   });
 
-  testWidgets('/confirm: CTA unlocks and opens /unlocking', (tester) async {
+  testWidgets('/confirm: CTA verifies, then unlocks and opens /unlocking', (tester) async {
     rentalSession.balance = 50;
     final station = mockStations[3];
     await _pumpRoute(tester, const Size(390, 844), '/confirm', (station, 2));
@@ -161,7 +162,12 @@ void main() {
     expect(_cta(tester), 'تمام، افتح الخانة');
 
     await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byType(VerifyingScreen), findsOneWidget);
+    expect(rentalSession.state, RentalState.idle, reason: 'nothing unlocks before the checks pass');
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(VerifyingScreen.checkDuration);
+    }
     expect(rentalSession.state, RentalState.unlocking);
     expect(rentalSession.station, same(station));
     expect(rentalSession.bayIndex, 2);

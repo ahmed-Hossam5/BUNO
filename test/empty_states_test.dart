@@ -49,7 +49,12 @@ final Map<String, _Reach> _states = {
   '26 no internet': (t, size) => _pumpRoute(t, AppRoutes.offline, size: size),
   '28 scan failed': (t, size) async {
     await _pumpRoute(t, AppRoutes.scan, size: size);
-    FakeScanCamera.last!.detect('https://example.com/not-buno');
+    FakeScanCamera.last!.detect('not-a-buno-code');
+    await t.pumpAndSettle();
+  },
+  '42 fake QR': (t, size) async {
+    await _pumpRoute(t, AppRoutes.scan, size: size);
+    FakeScanCamera.last!.detect('https://example.com/pay?BUN-01');
     await t.pumpAndSettle();
   },
   '29 bay stuck': (t, size) async {
@@ -203,6 +208,35 @@ void main() {
     await tester.pumpAndSettle();
     await _tapLink(tester, 'اكتب كود المحطة');
     expect(find.byType(ScanCodeScreen), findsOneWidget);
+  });
+
+  testWidgets('fake QR: a foreign link warns, report opens /report, scan another resumes', (tester) async {
+    expect(ScanScreen.isForeignLink('https://evil.example/BUN-01'), isTrue);
+    expect(ScanScreen.isForeignLink('https://buno.app/s/BUN-01'), isFalse);
+    expect(ScanScreen.isForeignLink('https://s.buno.app/BUN-01'), isFalse);
+    expect(ScanScreen.isForeignLink('BUN-01'), isFalse);
+    expect(ScanScreen.isForeignLink('hello'), isFalse);
+
+    await _pumpRoute(tester, AppRoutes.scan);
+    FakeScanCamera.last!.detect('https://example.com/pay?BUN-01');
+    await tester.pumpAndSettle();
+    expect(find.text('الكود ده مش بتاع بونو'), findsOneWidget);
+    expect(find.text('الكود مش واضح'), findsNothing);
+
+    await tester.tap(find.text('بلّغ عن الكود'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportScreen), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+
+    await _tapLink(tester, 'امسح كود تاني');
+    expect(find.byType(BunoEmptyState), findsNothing);
+    expect(FakeScanCamera.last!.paused, isFalse);
+
+    // A plain non-Buno QR still gets the ordinary scan-failed state.
+    FakeScanCamera.last!.detect('hello');
+    await tester.pumpAndSettle();
+    expect(find.text('الكود مش واضح'), findsOneWidget);
   });
 
   testWidgets('bay stuck: report link, retry restarts, back cancels the rental', (tester) async {

@@ -26,7 +26,10 @@ import 'screens/rental/report_screen.dart';
 import 'screens/rental/return_done_screen.dart';
 import 'screens/rental/return_screen.dart';
 import 'screens/rental/unlocking_screen.dart';
+import 'screens/rental/verifying_screen.dart';
 import 'screens/scan/scan_code_screen.dart';
+import 'screens/scan/scan_methods_screen.dart';
+import 'screens/scan/scan_nfc_screen.dart';
 import 'screens/scan/scan_screen.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/station/confirm_screen.dart';
@@ -63,12 +66,22 @@ class AppRoutes {
   static const scan = '/scan';
   static const scanCode = '/scan/code';
 
+  /// QR, NFC or code; opened from the "other ways" link on [scan].
+  static const scanMethods = '/scan/methods';
+
+  /// Hold the phone on the NFC mark; the debug tap opens [station].
+  static const scanNfc = '/scan/nfc';
+
   /// Takes the scanned or typed station code as `arguments` (String).
   static const station = '/station';
 
   /// Takes `(Station, int bayIndex)` as `arguments`; without them, the best
   /// bay of the first mock station.
   static const confirm = '/confirm';
+
+  /// Server checks before the bay opens. Takes `(Station, int bayIndex)`
+  /// like [confirm]; replaces itself with [unlocking].
+  static const verifying = '/verifying';
 
   /// Follows [rentalSession] while the bay unlocks, then replaces itself
   /// with [release].
@@ -147,10 +160,19 @@ class AppRoutes {
       profile => const ProfileScreen(),
       scan => const ScanScreen(),
       scanCode => const ScanCodeScreen(),
+      scanMethods => const ScanMethodsScreen(),
+      scanNfc => const ScanNfcScreen(),
       station => StationScreen(code: settings.arguments as String?),
       confirm => switch (settings.arguments) {
           (Station s, int bay) => ConfirmScreen(station: s, bayIndex: bay),
           _ => ConfirmScreen(
+              station: mockStations.first,
+              bayIndex: mockStations.first.bestBayIndex!,
+            ),
+        },
+      verifying => switch (settings.arguments) {
+          (Station s, int bay) => VerifyingScreen(station: s, bayIndex: bay),
+          _ => VerifyingScreen(
               station: mockStations.first,
               bayIndex: mockStations.first.bestBayIndex!,
             ),

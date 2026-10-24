@@ -12,17 +12,29 @@ import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
+import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
 import 'scan_camera.dart';
 
 /// Scan — reference 01_scan. Full-screen camera, glowing frame, torch and
-/// close buttons, "type the code" link. A Buno station QR opens /station;
-/// any other QR shows the scan-failed state (reference 28_state_scan_fail).
+/// close buttons, "type the code" and "other ways" links. A Buno station QR
+/// opens /station; a web link that isn't Buno's shows the fake-QR warning
+/// (reference 42_fake_qr); any other QR shows the scan-failed state
+/// (reference 28_state_scan_fail).
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
 
   /// Code the debug "simulate scan" button pretends to read.
   static const debugCode = 'BUN-01';
+
+  /// True when [code] is a web link off buno.app: likely a sticker over the
+  /// station's real QR.
+  static bool isForeignLink(String code) {
+    final uri = Uri.tryParse(code.trim());
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return false;
+    final host = uri.host.toLowerCase();
+    return host != 'buno.app' && !host.endsWith('.buno.app');
+  }
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -40,6 +52,9 @@ class _ScanScreenState extends State<ScanScreen> {
   /// The last QR wasn't a Buno station; the camera stays paused.
   bool _failed = false;
 
+  /// The failed QR was someone else's link (fake-QR warning).
+  bool _foreign = false;
+
   @override
   void dispose() {
     _camera.dispose();
@@ -51,8 +66,12 @@ class _ScanScreenState extends State<ScanScreen> {
     _busy = true;
     await _camera.pause();
     if (!mounted) return;
-    if (stationByCode(code) == null) {
-      setState(() => _failed = true);
+    final foreign = ScanScreen.isForeignLink(code);
+    if (foreign || stationByCode(code) == null) {
+      setState(() {
+        _failed = true;
+        _foreign = foreign;
+      });
       return;
     }
     await Navigator.of(context).pushNamed(AppRoutes.station, arguments: code);
@@ -82,7 +101,38 @@ class _ScanScreenState extends State<ScanScreen> {
     // The camera stays mounted under the failed state so retry just resumes it.
     return Stack(
       fit: StackFit.expand,
-      children: [_buildCamera(context), if (_failed) _buildFailed()],
+      children: [
+        _buildCamera(context),
+        if (_failed) _foreign ? _buildForeign() : _buildFailed(),
+      ],
+    );
+  }
+
+  Widget _buildForeign() {
+    return Scaffold(
+      backgroundColor: BunoDark.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_gutter, 18, _gutter, 16),
+          child: BunoEmptyState(
+            header: const BunoTitleBar('المسح'),
+            icon: const BunoLottieIcon(
+              name: 'warning',
+              size: 40,
+              color: BunoColors.error,
+              playKey: 0,
+            ),
+            title: 'الكود ده مش بتاع بونو',
+            body:
+                'ممكن يكون ملزوق فوق الكود الأصلي. '
+                'متدفعش من أي لينك، وبلّغنا عشان نشيله.',
+            actionLabel: 'بلّغ عن الكود',
+            onAction: () => Navigator.of(context).pushNamed(AppRoutes.report),
+            linkLabel: 'امسح كود تاني',
+            onLink: _retry,
+          ),
+        ),
+      ),
     );
   }
 
@@ -218,6 +268,11 @@ class _ScanScreenState extends State<ScanScreen> {
                         ),
                       ),
                     ),
+                  ),
+                  BunoTextLink(
+                    'طرق تانية للفتح',
+                    onTap: () =>
+                        Navigator.of(context).pushNamed(AppRoutes.scanMethods),
                   ),
                 ],
               ),

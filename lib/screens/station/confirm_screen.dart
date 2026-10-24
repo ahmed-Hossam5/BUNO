@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -14,7 +12,7 @@ import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_text.dart';
 
 /// /confirm (reference 04_confirm): the chosen unit's charge and the price
-/// rows. The CTA unlocks the bay and opens /unlocking, or shows the
+/// rows. The CTA opens /verifying (which unlocks the bay), or shows the
 /// low-balance sheet (05) when the wallet is below [mockMinBalance].
 class ConfirmScreen extends StatelessWidget {
   const ConfirmScreen({super.key, required this.station, required this.bayIndex});
@@ -41,8 +39,7 @@ class ConfirmScreen extends StatelessWidget {
         ));
       return;
     }
-    unawaited(rentalSession.unlock(station, bayIndex));
-    Navigator.of(context).pushNamed(AppRoutes.unlocking);
+    Navigator.of(context).pushNamed(AppRoutes.verifying, arguments: (station, bayIndex));
   }
 
   @override
