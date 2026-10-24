@@ -12,11 +12,14 @@ void main() {
     statusBarColor: const Color(0x00000000),
     systemNavigationBarColor: BunoDark.background,
   ));
-  runApp(const BunoApp());
+  runApp(const BunoApp(initialRoute: AppRoutes.splash));
 }
 
 class BunoApp extends StatelessWidget {
-  const BunoApp({super.key});
+  const BunoApp({super.key, this.initialRoute = AppRoutes.home});
+
+  /// The app itself starts on /splash; tests pump straight to Home.
+  final String initialRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +53,7 @@ class BunoApp extends StatelessWidget {
       ),
       // `flutter run --route /login` etc. opens a screen directly
       // (on web: `/#/login`). See AppRoutes for the list.
-      initialRoute: AppRoutes.home,
+      initialRoute: initialRoute,
       onGenerateRoute: AppRoutes.onGenerateRoute,
     );
   }

@@ -11,11 +11,13 @@ import 'screens/account/settings_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
+import 'screens/auth/verify_uni_screen.dart';
 import 'screens/history/history_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/offline/no_internet_screen.dart';
 import 'screens/offline/offline_code_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/permissions/permissions_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
 import 'screens/rental/receipt_screen.dart';
@@ -26,6 +28,7 @@ import 'screens/rental/return_screen.dart';
 import 'screens/rental/unlocking_screen.dart';
 import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_screen.dart';
+import 'screens/splash/splash_screen.dart';
 import 'screens/station/confirm_screen.dart';
 import 'screens/station/station_screen.dart';
 import 'screens/stations/stations_screen.dart';
@@ -45,6 +48,15 @@ class AppRoutes {
   static const login = '/login';
   static const signup = '/signup';
   static const verify = '/verify';
+
+  /// App start: logo intro, then [onboarding] the first time, [home] after.
+  static const splash = '/splash';
+
+  /// Sign-up after [verify]: permission switches, then [verifyUni].
+  static const permissions = '/permissions';
+
+  /// Optional university e-mail; sending or skipping enters the app.
+  static const verifyUni = '/verify-uni';
   static const rental = '/rental';
   static const wallet = '/wallet';
   static const profile = '/profile';
@@ -127,6 +139,9 @@ class AppRoutes {
       login => const LoginScreen(),
       signup => const SignupScreen(),
       verify => const VerifyCodeScreen(),
+      splash => const SplashScreen(),
+      permissions => const PermissionsScreen(),
+      verifyUni => const VerifyUniScreen(),
       rental => const ActiveRentalScreen(),
       wallet => const WalletScreen(),
       profile => const ProfileScreen(),

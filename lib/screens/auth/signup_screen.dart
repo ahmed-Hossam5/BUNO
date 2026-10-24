@@ -62,9 +62,11 @@ class _SignupScreenState extends State<SignupScreen> {
     Navigator.of(context).pushNamed(AppRoutes.verify);
   }
 
+  /// Apple has already confirmed the e-mail, so there's no code step: on
+  /// to /permissions, clearing the auth screens behind it.
   Future<void> _apple() async {
     await MockAuth.signInWithApple();
-    if (mounted) AppRoutes.enterApp(context);
+    if (mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.permissions, (_) => false);
   }
 
   @override

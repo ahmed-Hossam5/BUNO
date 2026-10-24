@@ -12,7 +12,8 @@ import '../../widgets/buno_text_field.dart';
 import 'auth_scaffold.dart';
 
 /// Code verification — Brand Board page 6, sending the code to the e-mail
-/// used at sign-up instead of a phone number.
+/// used at sign-up instead of a phone number. A good code continues to
+/// /permissions, clearing the auth screens behind it.
 class VerifyCodeScreen extends StatefulWidget {
   const VerifyCodeScreen({super.key, this.resendAfter = const Duration(seconds: 42)});
 
@@ -63,7 +64,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
       _busy = false;
       _error = !ok;
     });
-    if (ok) AppRoutes.enterApp(context);
+    if (ok) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.permissions, (_) => false);
   }
 
   Future<void> _resend() async {

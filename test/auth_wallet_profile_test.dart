@@ -4,6 +4,7 @@ import 'package:buno/screens/auth/apple_sign_in_button.dart';
 import 'package:buno/screens/auth/verify_code_screen.dart';
 import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/home/home_screen.dart';
+import 'package:buno/screens/permissions/permissions_screen.dart';
 import 'package:buno/screens/profile/profile_screen.dart';
 import 'package:buno/screens/wallet/wallet_screen.dart';
 import 'package:buno/theme/buno_tokens.dart';
@@ -135,11 +136,11 @@ void main() {
     expect(find.text('sara@example.com'), findsOneWidget);
     expect(MockAuth.pendingEmail, 'sara@example.com');
 
-    // Typing 4 digits auto-confirms and enters the app.
+    // Typing 4 digits auto-confirms and moves on to /permissions.
     await tester.enterText(find.byType(TextField), '4817');
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(PermissionsScreen), findsOneWidget);
   });
 
   testWidgets('verify: timer counts down, then offers to resend', (tester) async {
