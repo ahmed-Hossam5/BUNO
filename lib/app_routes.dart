@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'data/mock_rental.dart';
 import 'data/mock_topup.dart';
+import 'screens/account/edit_profile_screen.dart';
+import 'screens/account/help_screen.dart';
+import 'screens/account/notifications_screen.dart';
+import 'screens/account/plans_screen.dart';
+import 'screens/account/referral_screen.dart';
+import 'screens/account/settings_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
@@ -92,6 +98,14 @@ class AppRoutes {
   /// Balance counts up. Takes a [TopupReceipt] as `arguments`.
   static const topupDone = '/topup/done';
 
+  /// Account screens, opened from /profile (and /plans from /wallet).
+  static const notifications = '/notifications';
+  static const settings = '/settings';
+  static const editProfile = '/profile/edit';
+  static const help = '/help';
+  static const plans = '/plans';
+  static const referral = '/referral';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
 
@@ -137,6 +151,12 @@ class AppRoutes {
                 after: rentalSession.balance + _defaultTopup.amount,
               ),
         ),
+      notifications => const NotificationsScreen(),
+      AppRoutes.settings => const SettingsScreen(),
+      editProfile => const EditProfileScreen(),
+      help => const HelpScreen(),
+      plans => const PlansScreen(),
+      referral => const ReferralScreen(),
       _ => null,
     };
     if (page == null) return null;

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:lottie/lottie.dart';
 
+import '../data/mock_settings.dart';
 import '../theme/buno_tokens_ext.dart';
 
 /// Renders one of the animated Buno icons in assets/lottie/.
@@ -8,7 +9,8 @@ import '../theme/buno_tokens_ext.dart';
 /// At rest the icon shows its last frame. It plays once when it first loads
 /// with a non-null [playKey] and each time [playKey] changes after that, or
 /// loops while [loop] is true. When the platform asks for reduced
-/// motion (MediaQuery.disableAnimations) it always shows the last frame.
+/// motion (MediaQuery.disableAnimations), or the in-app setting
+/// [MockSettings.reduceMotion] is on, it always shows the last frame.
 class BunoLottieIcon extends StatefulWidget {
   const BunoLottieIcon({
     super.key,
@@ -44,12 +46,24 @@ class _BunoLottieIconState extends State<BunoLottieIcon>
     value: 1,
   );
   bool _loaded = false;
+  bool _platformReduceMotion = false;
   bool _reduceMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MockSettings.reduceMotion.addListener(_updateReduceMotion);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _platformReduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _updateReduceMotion();
+  }
+
+  void _updateReduceMotion() {
+    final reduceMotion = _platformReduceMotion || MockSettings.reduceMotion.value;
     if (reduceMotion != _reduceMotion) {
       _reduceMotion = reduceMotion;
       _sync();
@@ -90,6 +104,7 @@ class _BunoLottieIconState extends State<BunoLottieIcon>
 
   @override
   void dispose() {
+    MockSettings.reduceMotion.removeListener(_updateReduceMotion);
     _controller.dispose();
     super.dispose();
   }

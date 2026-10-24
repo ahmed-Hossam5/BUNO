@@ -79,12 +79,12 @@ class WalletScreen extends StatelessWidget {
                 _QuickAction(
                   label: 'اشتراكي',
                   icon: const BunoLottieIcon(name: 'star', color: BunoDark.text_primary),
-                  onTap: () => showBunoToast(context, 'الاشتراك هييجي في الخطوة الجاية'),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.plans),
                 ),
                 _QuickAction(
                   label: 'الإيصالات',
                   icon: const BunoIcon(BunoIcons.receipt, color: BunoDark.text_primary),
-                  onTap: () => showBunoToast(context, 'الإيصالات هتيجي في الخطوة الجاية'),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
                 ),
               ],
             ),

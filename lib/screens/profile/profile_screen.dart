@@ -24,6 +24,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void soon(String what) => showBunoToast(context, '$what هتكون جاهزة قريب');
+    void open(String route) => Navigator.of(context).pushNamed(route);
     final email = MockAuth.pendingEmail.isEmpty ? 'name@email.com' : MockAuth.pendingEmail;
 
     return Scaffold(
@@ -40,7 +41,7 @@ class ProfileScreen extends StatelessWidget {
           children: [
             const BunoTabHeader(title: 'حسابي'),
             const SizedBox(height: 19.3),
-            _UserCard(name: '[الاسم]', email: email, onEdit: () => soon('تعديل البيانات')),
+            _UserCard(name: '[الاسم]', email: email, onEdit: () => open(AppRoutes.editProfile)),
             const SizedBox(height: 22),
             const BunoSectionTitle('الحساب'),
             const SizedBox(height: 9),
@@ -48,14 +49,17 @@ class ProfileScreen extends StatelessWidget {
               _MenuRow(icon: BunoIcons.creditCard, label: 'طرق الدفع',
                   onTap: () => AppRoutes.goToTab(context, 2, _navIndex)),
               _MenuRow(icon: BunoIcons.history, label: 'رحلاتي', onTap: () => soon('رحلاتي')),
-              _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: 'الإشعارات', onTap: () => soon('الإشعارات')),
-              _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: 'اللغة', value: 'العربية', onTap: () => soon('تغيير اللغة')),
+              _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: 'الإشعارات', onTap: () => open(AppRoutes.notifications)),
+              _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: 'اللغة', value: 'العربية', onTap: () => open(AppRoutes.settings)),
+              _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: 'الباقات', onTap: () => open(AppRoutes.plans)),
+              _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: 'ادعي صاحبك', onTap: () => open(AppRoutes.referral)),
+              _MenuRow(icon: BunoIcons.edit, lottie: 'settings', label: 'الإعدادات', onTap: () => open(AppRoutes.settings)),
             ]),
             const SizedBox(height: 22),
             const BunoSectionTitle('المساعدة'),
             const SizedBox(height: 9),
             _MenuCard(rows: [
-              _MenuRow(icon: BunoIcons.help, lottie: 'help', label: 'المساعدة والدعم', onTap: () => soon('المساعدة')),
+              _MenuRow(icon: BunoIcons.help, lottie: 'help', label: 'المساعدة والدعم', onTap: () => open(AppRoutes.help)),
               _MenuRow(icon: BunoIcons.terms, label: 'الشروط والأحكام', onTap: () => soon('الشروط')),
               _MenuRow(icon: BunoIcons.privacy, label: 'سياسة الخصوصية', onTap: () => soon('سياسة الخصوصية')),
             ]),
