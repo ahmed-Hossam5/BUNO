@@ -1,17 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/mock_rental.dart';
 import '../../data/mock_topup.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
+import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
+import '../../widgets/buno_text_link.dart';
 import 'topup_screen.dart';
 
 /// /topup/pending (reference 18_topup_pending): the transfer is under
 /// review. The mock review ([reviewTopup]) takes [topupReviewDelay], then
-/// this screen replaces itself with /topup/done. Back is disabled.
+/// this screen replaces itself with /topup/done. Back is disabled. A
+/// debug-only link simulates a declined transfer (reference
+/// 31_state_topup_declined).
 class TopupPendingScreen extends StatefulWidget {
   const TopupPendingScreen({super.key, required this.request});
 
@@ -22,11 +28,16 @@ class TopupPendingScreen extends StatefulWidget {
 }
 
 class _TopupPendingScreenState extends State<TopupPendingScreen> {
+  /// The transfer was declined (simulated).
+  bool _declined = false;
+
   @override
   void initState() {
     super.initState();
     reviewTopup(widget.request).then((receipt) {
-      if (!mounted) return;
+      // The mock review can't be stopped, so undo what it added.
+      if (_declined) rentalSession.balance = receipt.before;
+      if (!mounted || _declined) return;
       Navigator.of(context).pushReplacementNamed(AppRoutes.topupDone, arguments: receipt);
     });
   }
@@ -34,6 +45,27 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
   @override
   Widget build(BuildContext context) {
     final request = widget.request;
+    if (_declined) {
+      return Scaffold(
+        backgroundColor: BunoDark.background,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+            child: BunoEmptyState(
+              header: const TopupHeader('الشحن'),
+              icon: const BunoLottieIcon(name: 'nav_wallet', size: 40, color: BunoColors.error, playKey: 0),
+              title: 'التحويل اترفض',
+              body: 'رقم العملية مش موجود في كشف الحساب، ومفيش فلوس اتخصمت من محفظتك. '
+                  'اتأكد من الرقم وارفع الإيصال تاني.',
+              actionLabel: 'ارفع إيصال تاني',
+              onAction: () => Navigator.of(context).pushReplacementNamed(AppRoutes.topupTransfer, arguments: request),
+              linkLabel: 'كلّمنا',
+              onLink: () => Navigator.of(context).pushNamed(AppRoutes.help),
+            ),
+          ),
+        ),
+      );
+    }
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -85,6 +117,12 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
                     ),
                   ),
                 ),
+                if (kDebugMode)
+                  BunoTextLink(
+                    'تجربة: التحويل اترفض',
+                    onTap: () => setState(() => _declined = true),
+                    color: BunoColors.info,
+                  ),
                 BunoText(
                   'هنبعتلك إشعار أول ما الرصيد يوصل.',
                   textAlign: TextAlign.center,

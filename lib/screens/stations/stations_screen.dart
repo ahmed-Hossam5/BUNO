@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/mock_loading.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -8,6 +9,7 @@ import '../../widgets/buno_bay_tile.dart' show chargeColor;
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_search_field.dart';
+import '../../widgets/buno_skeleton.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
 import '../../widgets/map_markers.dart';
@@ -43,6 +45,8 @@ String stationMeta(Station s) =>
 /// /stations (references 13_map, 14_stations_list): every station on a map
 /// or in a list sorted by walk, with search and filter chips. A station
 /// opens /station with its code. [selectCode] preselects a pin on the map.
+/// The map or list shows a loading skeleton (32_state_loading) for
+/// [mockLoadDelay] first.
 class StationsScreen extends StatefulWidget {
   const StationsScreen({super.key, this.selectCode});
 
@@ -114,7 +118,14 @@ class _StationsScreenState extends State<StationsScreen> {
             ),
             const SizedBox(height: BunoSpace.s3),
             Expanded(
-              child: _showMap ? _buildMap(stations) : _buildList(stations),
+              child: BunoLoadingGate(
+                delay: mockLoadDelay,
+                skeleton: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: _gutter),
+                  child: BunoSkeletonList(),
+                ),
+                child: _showMap ? _buildMap(stations) : _buildList(stations),
+              ),
             ),
           ],
         ),

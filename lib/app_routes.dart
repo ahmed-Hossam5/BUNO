@@ -13,6 +13,8 @@ import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
 import 'screens/history/history_screen.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/offline/no_internet_screen.dart';
+import 'screens/offline/offline_code_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
@@ -106,6 +108,12 @@ class AppRoutes {
   static const plans = '/plans';
   static const referral = '/referral';
 
+  /// No connection (empty state); its link opens [offlineCode].
+  static const offline = '/offline';
+
+  /// Six-digit code for unlocking a bay without internet.
+  static const offlineCode = '/offline-code';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
 
@@ -157,6 +165,8 @@ class AppRoutes {
       help => const HelpScreen(),
       plans => const PlansScreen(),
       referral => const ReferralScreen(),
+      offline => const NoInternetScreen(),
+      offlineCode => const OfflineCodeScreen(),
       _ => null,
     };
     if (page == null) return null;

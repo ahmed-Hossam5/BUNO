@@ -6,14 +6,16 @@ import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
 
 /// /return (reference 10_return_how): how to put the unit back, with the
 /// station's 2×4 bays and one empty bay lit. A debug-only link simulates the
-/// return into the nearest station and opens /return/done.
-class ReturnScreen extends StatelessWidget {
+/// return into the nearest station and opens /return/done; another shows
+/// the station-full state (reference 30_state_station_full).
+class ReturnScreen extends StatefulWidget {
   const ReturnScreen({super.key});
 
   static const _cellWidth = 52.0;
@@ -23,7 +25,22 @@ class ReturnScreen extends StatelessWidget {
   /// The bay lit in the diagram: the nearest station's first empty bay.
   static int get litBay => nearestReturnStation()?.firstEmptyBay ?? 0;
 
-  void _toast(BuildContext context, String text) {
+  @override
+  State<ReturnScreen> createState() => _ReturnScreenState();
+}
+
+class _ReturnScreenState extends State<ReturnScreen> {
+  static const _gap = ReturnScreen._gap;
+
+  /// The station has no empty bay (simulated).
+  bool _full = false;
+
+  void _openNearest() => Navigator.of(context).pushNamed(
+        AppRoutes.stations,
+        arguments: nearestReturnStation()?.code,
+      );
+
+  void _toast(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -33,10 +50,10 @@ class ReturnScreen extends StatelessWidget {
       ));
   }
 
-  void _simulateReturn(BuildContext context) {
+  void _simulateReturn() {
     final station = nearestReturnStation();
     if (rentalSession.state != RentalState.active || station == null) {
-      _toast(context, 'مفيش إيجار شغّال');
+      _toast('مفيش إيجار شغّال');
       return;
     }
     rentalSession.returnTo(station, station.firstEmptyBay!);
@@ -46,7 +63,26 @@ class ReturnScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lit = litBay;
+    if (_full) {
+      return Scaffold(
+        backgroundColor: BunoDark.background,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+            child: BunoEmptyState(
+              header: const BunoTitleBar('الإرجاع'),
+              icon: const BunoLottieIcon(name: 'warning', size: 40, color: BunoColors.warning, playKey: 0),
+              title: 'المحطة مليانة',
+              body: 'مفيش خانة فاضية هنا. وقّفنا العدّاد [المدة] لحد ما توصل لمحطة تانية، '
+                  'فمش هتدفع عن وقت المشي.',
+              actionLabel: 'ودّيني لأقرب محطة فيها مكان',
+              onAction: _openNearest,
+            ),
+          ),
+        ),
+      );
+    }
+    final lit = ReturnScreen.litBay;
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -98,7 +134,12 @@ class ReturnScreen extends StatelessWidget {
                           const SizedBox(height: BunoSpace.s3),
                           BunoTextLink(
                             'تجربة: حطيته في الخانة',
-                            onTap: () => _simulateReturn(context),
+                            onTap: _simulateReturn,
+                            color: BunoColors.info,
+                          ),
+                          BunoTextLink(
+                            'تجربة: المحطة مليانة',
+                            onTap: () => setState(() => _full = true),
                             color: BunoColors.info,
                           ),
                         ],
@@ -110,10 +151,7 @@ class ReturnScreen extends StatelessWidget {
               BunoPrimaryButton(
                 label: 'ودّيني لأقرب محطة',
                 leading: const BunoLottieIcon(name: 'navigate', color: BunoDark.on_primary),
-                onPressed: () => Navigator.of(context).pushNamed(
-                  AppRoutes.stations,
-                  arguments: nearestReturnStation()?.code,
-                ),
+                onPressed: _openNearest,
               ),
               const SizedBox(height: BunoSpace.s2),
               BunoTextLink(

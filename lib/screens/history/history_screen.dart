@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/mock_loading.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bottom_nav.dart';
-import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
+import '../../widgets/buno_skeleton.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
 import '../rental/active_rental_screen.dart' show spokenDuration;
@@ -30,7 +32,8 @@ String tripDay(DateTime ended, {DateTime? now}) {
 
 /// رحلاتي (references 15_history, 33_state_no_history): totals, then the
 /// finished trips from [RentalSession.history], newest first; a trip opens
-/// its /receipt. Empty state when there are none. Costs stay placeholders.
+/// its /receipt. Empty state when there are none, and a loading skeleton
+/// (32_state_loading) for [mockLoadDelay] first. Costs stay placeholders.
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key, this.session});
 
@@ -52,36 +55,40 @@ class HistoryScreen extends StatelessWidget {
       ),
       body: SafeArea(
         bottom: false,
-        child: ListenableBuilder(
-          listenable: session,
-          builder: (context, _) {
-            final trips = session.history;
-            if (trips.isEmpty) return const _Empty(gutter: _gutter);
-            final hours = trips.fold(Duration.zero, (sum, t) => sum + t.duration).inHours;
-            final stations = {for (final t in trips) ...[t.station.id, t.returnStation.id]}.length;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
-              children: [
-                const BunoTabHeader(title: 'رحلاتي'),
-                const SizedBox(height: 19),
-                Row(
-                  children: [
-                    Expanded(child: _Stat(value: hours, label: 'ساعة شحن', highlight: true)),
-                    const SizedBox(width: 10),
-                    Expanded(child: _Stat(value: trips.length, label: 'إيجار')),
-                    const SizedBox(width: 10),
-                    Expanded(child: _Stat(value: stations, label: 'محطات')),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                for (final t in trips)
-                  _TripRow(
-                    trip: t,
-                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.receipt, arguments: t),
+        child: BunoLoadingGate(
+          delay: mockLoadDelay,
+          skeleton: const _Skeleton(gutter: _gutter),
+          child: ListenableBuilder(
+            listenable: session,
+            builder: (context, _) {
+              final trips = session.history;
+              if (trips.isEmpty) return const _Empty(gutter: _gutter);
+              final hours = trips.fold(Duration.zero, (sum, t) => sum + t.duration).inHours;
+              final stations = {for (final t in trips) ...[t.station.id, t.returnStation.id]}.length;
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
+                children: [
+                  const BunoTabHeader(title: 'رحلاتي'),
+                  const SizedBox(height: 19),
+                  Row(
+                    children: [
+                      Expanded(child: _Stat(value: hours, label: 'ساعة شحن', highlight: true)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _Stat(value: trips.length, label: 'إيجار')),
+                      const SizedBox(width: 10),
+                      Expanded(child: _Stat(value: stations, label: 'محطات')),
+                    ],
                   ),
-              ],
-            );
-          },
+                  const SizedBox(height: 8),
+                  for (final t in trips)
+                    _TripRow(
+                      trip: t,
+                      onTap: () => Navigator.of(context).pushNamed(AppRoutes.receipt, arguments: t),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -176,6 +183,42 @@ class _TripRow extends StatelessWidget {
   }
 }
 
+/// Header, stat cards and rows in grey while the trips "load".
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.gutter});
+
+  final double gutter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(gutter, 21, gutter, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const BunoTabHeader(title: 'رحلاتي'),
+          const SizedBox(height: 19),
+          Expanded(
+            child: BunoSkeletonList(
+              leading: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      const Expanded(child: BunoSkeletonBox(height: 94, radius: BunoRadius.xl)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// No trips yet: clock badge, a line of copy, and a way to find a station.
 class _Empty extends StatelessWidget {
   const _Empty({required this.gutter});
@@ -186,40 +229,13 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(gutter, 21, gutter, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const BunoTabHeader(title: 'رحلاتي'),
-          Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 110,
-                      height: 110,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BunoDark.card),
-                      child: const BunoLottieIcon(name: 'clock', size: 40, color: BunoDark.text_secondary),
-                    ),
-                    const SizedBox(height: BunoSpace.s5),
-                    Text('لسه مأجرتش', textAlign: TextAlign.center, style: BunoType.h2),
-                    const SizedBox(height: BunoSpace.s2),
-                    Text(
-                      'أول ما تاخد بونو، رحلاتك وإيصالاتك هتظهر هنا.',
-                      textAlign: TextAlign.center,
-                      style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          BunoPrimaryButton(
-            label: 'دوّر على محطة',
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.stations),
-          ),
-        ],
+      child: BunoEmptyState(
+        header: const BunoTabHeader(title: 'رحلاتي'),
+        icon: const BunoLottieIcon(name: 'clock', size: 40, color: BunoDark.text_secondary),
+        title: 'لسه مأجرتش',
+        body: 'مفيش رحلات لسه، ومتخصمش منك أي فلوس. أول ما تاخد بونو، رحلاتك وإيصالاتك هتظهر هنا.',
+        actionLabel: 'دوّر على محطة',
+        onAction: () => Navigator.of(context).pushNamed(AppRoutes.stations),
       ),
     );
   }

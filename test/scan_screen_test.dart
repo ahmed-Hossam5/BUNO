@@ -79,15 +79,15 @@ void main() {
     expect(find.byType(ScanScreen), findsOneWidget);
   });
 
-  testWidgets('any QR opens /station once, with the code', (tester) async {
+  testWidgets('a station QR opens /station once, with the code', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), '/scan');
     final camera = FakeScanCamera.last!;
-    camera.detect('https://buno.app/s/42');
-    camera.detect('https://buno.app/s/42');
+    camera.detect('https://buno.app/s/BUN-02');
+    camera.detect('https://buno.app/s/BUN-02');
     await tester.pumpAndSettle();
     expect(find.byType(StationScreen), findsOneWidget);
     expect(tester.widget<StationScreen>(find.byType(StationScreen)).code,
-        'https://buno.app/s/42');
+        'https://buno.app/s/BUN-02');
     expect(camera.paused, isTrue);
 
     await tester.tap(find.bySemanticsLabel('رجوع'));
