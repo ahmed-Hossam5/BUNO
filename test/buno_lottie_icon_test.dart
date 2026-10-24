@@ -56,13 +56,18 @@ void main() {
     expect(tester.getSize(find.byType(Lottie)), const Size(22, 22));
   });
 
-  testWidgets('plays once each time playKey changes', (tester) async {
+  testWidgets('plays once on load with a playKey and each time it changes', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _host(const BunoLottieIcon(name: 'plus', playKey: 0)),
     );
     await _waitForLoad(tester);
     final controller = _controllerOf(tester);
+    expect(controller.isAnimating, isTrue);
+    await tester.pumpAndSettle();
     expect(controller.isAnimating, isFalse);
+    expect(controller.value, 1);
 
     // Same key: nothing happens.
     await tester.pumpWidget(

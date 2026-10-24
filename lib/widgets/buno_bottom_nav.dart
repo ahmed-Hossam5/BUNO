@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import 'buno_icon.dart';
+import 'buno_lottie_icon.dart';
 
 class BunoNavItem {
   const BunoNavItem({required this.icon, required this.label});
@@ -84,7 +85,7 @@ class _NavButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            BunoIcon(item.icon, color: color),
+            _NavIcon(icon: item.icon, selected: selected, color: color),
             const SizedBox(height: 5),
             AnimatedDefaultTextStyle(
               duration: BunoMotion.fast,
@@ -98,6 +99,54 @@ class _NavButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Animated assets in assets/lottie/ for the tab icons that have one.
+const _navLottie = {
+  BunoIcons.home: 'nav_home',
+  BunoIcons.location: 'nav_map',
+  BunoIcons.wallet: 'nav_wallet',
+  BunoIcons.profile: 'nav_user',
+};
+
+/// Static [BunoIcon] while unselected, its Lottie animation while selected.
+///
+/// The Lottie icon stays mounted (hidden, tickers off) while the tab is
+/// unselected and gets a playKey only while selected, so it plays once when
+/// the tab becomes selected, and also when a nav is first built with the tab
+/// already selected (each screen builds its own nav).
+class _NavIcon extends StatelessWidget {
+  const _NavIcon({
+    required this.icon,
+    required this.selected,
+    required this.color,
+  });
+
+  final BunoIcons icon;
+  final bool selected;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final lottie = _navLottie[icon];
+    if (lottie == null) return BunoIcon(icon, color: color);
+    return SizedBox.square(
+      dimension: BunoSize.iconMd,
+      child: Stack(
+        children: [
+          Visibility(
+            visible: selected,
+            maintainState: true,
+            child: BunoLottieIcon(
+              name: lottie,
+              playKey: selected ? true : null,
+            ),
+          ),
+          if (!selected) BunoIcon(icon, color: color),
+        ],
       ),
     );
   }

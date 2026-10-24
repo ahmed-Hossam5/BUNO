@@ -5,8 +5,9 @@ import '../theme/buno_tokens_ext.dart';
 
 /// Renders one of the animated Buno icons in assets/lottie/.
 ///
-/// At rest the icon shows its last frame. It plays once each time [playKey]
-/// changes, or loops while [loop] is true. When the platform asks for reduced
+/// At rest the icon shows its last frame. It plays once when it first loads
+/// with a non-null [playKey] and each time [playKey] changes after that, or
+/// loops while [loop] is true. When the platform asks for reduced
 /// motion (MediaQuery.disableAnimations) it always shows the last frame.
 class BunoLottieIcon extends StatefulWidget {
   const BunoLottieIcon({
@@ -22,7 +23,8 @@ class BunoLottieIcon extends StatefulWidget {
   final double size;
   final bool loop;
 
-  /// Any value; the icon plays once whenever it changes.
+  /// Any value; the icon plays once on load when this is non-null, and
+  /// whenever it changes.
   final Object? playKey;
 
   String get asset => 'assets/lottie/$name.json';
@@ -64,6 +66,7 @@ class _BunoLottieIconState extends State<BunoLottieIcon>
     _controller.duration = composition.duration;
     _loaded = true;
     _sync();
+    if (widget.playKey != null) _playOnce();
   }
 
   /// Puts the controller in the resting or looping state for the current
