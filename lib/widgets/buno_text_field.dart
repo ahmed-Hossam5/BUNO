@@ -284,6 +284,7 @@ class BunoOtpField extends StatefulWidget {
     this.autofillHints = const [AutofillHints.oneTimeCode],
     this.cellWidth = 56,
     this.cellGap = 12,
+    this.semanticLabel = 'الكود',
   });
 
   final int length;
@@ -299,6 +300,9 @@ class BunoOtpField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final double cellWidth;
   final double cellGap;
+
+  /// Read by screen readers for the tappable row of cells.
+  final String semanticLabel;
 
   @override
   State<BunoOtpField> createState() => _BunoOtpFieldState();
@@ -333,50 +337,54 @@ class _BunoOtpFieldState extends State<BunoOtpField> {
   @override
   Widget build(BuildContext context) {
     final text = _c.text;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: GestureDetector(
-        onTap: () => _focus.requestFocus(),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // The real (invisible) input: handles typing, paste and autofill.
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0,
-                child: TextField(
-                  controller: _c,
-                  focusNode: _focus,
-                  autofocus: widget.autofocus,
-                  keyboardType: widget.keyboardType,
-                  autofillHints: widget.autofillHints,
-                  maxLength: widget.length,
-                  showCursor: false,
-                  enableInteractiveSelection: false,
-                  inputFormatters: widget.inputFormatters ??
-                      [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    counterText: '',
-                    border: InputBorder.none,
+    return Semantics(
+      label: widget.semanticLabel,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: GestureDetector(
+          onTap: () => _focus.requestFocus(),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // The real (invisible) input: handles typing, paste and autofill.
+              Positioned.fill(
+                child: Opacity(
+                  opacity: 0,
+                  child: TextField(
+                    controller: _c,
+                    focusNode: _focus,
+                    autofocus: widget.autofocus,
+                    keyboardType: widget.keyboardType,
+                    autofillHints: widget.autofillHints,
+                    maxLength: widget.length,
+                    showCursor: false,
+                    enableInteractiveSelection: false,
+                    inputFormatters:
+                        widget.inputFormatters ??
+                        [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      counterText: '',
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
               ),
-            ),
-            IgnorePointer(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < widget.length; i++) ...[
-                    if (i > 0) SizedBox(width: widget.cellGap),
-                    _cell(
-                      i < text.length ? text[i] : '',
-                      active: _focus.hasFocus && i == text.length,
-                    ),
+              IgnorePointer(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < widget.length; i++) ...[
+                      if (i > 0) SizedBox(width: widget.cellGap),
+                      _cell(
+                        i < text.length ? text[i] : '',
+                        active: _focus.hasFocus && i == text.length,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

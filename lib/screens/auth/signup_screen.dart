@@ -135,6 +135,7 @@ class _SignupScreenState extends State<SignupScreen> {
               children: [
                 Semantics(
                   checked: _agreed,
+                  label: 'موافق على الشروط والأحكام وسياسة الخصوصية',
                   child: BunoCheckbox.bare(value: _agreed),
                 ),
                 const SizedBox(width: 10),

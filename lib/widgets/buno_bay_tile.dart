@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/mock_rental.dart' show minReadyCharge;
@@ -17,7 +18,8 @@ Color chargeColor(int? charge) => switch (charge) {
 /// One station bay drawn as a battery: the cell fills from the bottom to the
 /// unit's [charge], coloured by [chargeColor], with the percentage on top and
 /// the bay [number] below. A null [charge] is an empty, grey bay; a unit below
-/// [minReadyCharge] is dimmed. [onTap] null makes the tile inert.
+/// [minReadyCharge] is dimmed. [onTap] null makes the tile inert; a tap gives
+/// light haptic feedback.
 class BunoBayTile extends StatelessWidget {
   const BunoBayTile({super.key, required this.number, required this.charge, this.selected = false, this.onTap});
 
@@ -36,8 +38,14 @@ class BunoBayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = charge;
+    final tap = onTap;
     return BunoPressable(
-      onTap: onTap,
+      onTap: tap == null
+          ? null
+          : () {
+              HapticFeedback.lightImpact();
+              tap();
+            },
       semanticLabel: c == null ? 'خانة $number فاضية' : 'خانة $number، $c%',
       child: ExcludeSemantics(
         child: Opacity(

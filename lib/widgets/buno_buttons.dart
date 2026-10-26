@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
@@ -6,7 +7,8 @@ import 'buno_icon.dart';
 import 'buno_pressable.dart';
 
 /// Primary button (components.md): 56 high, radius 16, `--color-primary`
-/// fill, label always `#0A0A0B` (never white). One per screen.
+/// fill, label always `#0A0A0B` (never white). One per screen. A tap gives
+/// light haptic feedback.
 class BunoPrimaryButton extends StatelessWidget {
   const BunoPrimaryButton({
     super.key,
@@ -32,7 +34,12 @@ class BunoPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BunoPressable(
-      onTap: loading ? null : onPressed,
+      onTap: loading || onPressed == null
+          ? null
+          : () {
+              HapticFeedback.lightImpact();
+              onPressed!();
+            },
       semanticLabel: label,
       child: Container(
         height: BunoSize.buttonLg,
@@ -60,10 +67,15 @@ class BunoPrimaryButton extends StatelessWidget {
               BunoIcon(icon!, color: BunoDark.on_primary),
               const SizedBox(width: 10),
             ],
-            Text(
-              label,
-              style: BunoType.button.copyWith(
-                color: BunoDark.on_primary,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: BunoType.button.copyWith(
+                    color: BunoDark.on_primary,
+                  ),
+                ),
               ),
             ),
           ],
@@ -132,11 +144,16 @@ class BunoSecondaryButton extends StatelessWidget {
               ),
               const SizedBox(width: 10),
             ],
-            Text(
-              label,
-              style: BunoType.button.copyWith(
-                fontWeight: labelWeight,
-                fontSize: labelSize ?? (compact ? 13 : 14),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: BunoType.button.copyWith(
+                    fontWeight: labelWeight,
+                    fontSize: labelSize ?? (compact ? 13 : 14),
+                  ),
+                ),
               ),
             ),
           ],

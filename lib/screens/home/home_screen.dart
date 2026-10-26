@@ -374,7 +374,7 @@ class _StationCard extends StatelessWidget {
                     children: [
                       const BunoIcon(BunoIcons.location, size: BunoSize.iconSm, color: BunoDark.text_secondary),
                       const SizedBox(width: BunoSpace.s1),
-                      BunoText('[الوقت] مشي', style: secondary),
+                      Flexible(child: BunoText('[الوقت] مشي', style: secondary, maxLines: 1)),
                     ],
                   ),
                 ],

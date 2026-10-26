@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data/mock_rental.dart';
+import 'theme/buno_tokens_ext.dart';
 import 'data/mock_topup.dart';
 import 'screens/account/edit_profile_screen.dart';
 import 'screens/account/help_screen.dart';
@@ -156,6 +157,13 @@ class AppRoutes {
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
 
+  /// Scan to receipt: these share one fade + slight slide ([_flowRoute]).
+  static const _rentalFlow = {
+    scan, scanCode, scanMethods, scanNfc, reserve, reserved, station, confirm,
+    verifying, unlocking, release, rental, rentalUnit, report, returnUnit,
+    returnDone, receipt,
+  };
+
   /// Top-up shown when a /topup/* route is opened directly.
   static const _defaultTopup = TopupRequest(amount: 100, method: TopupMethod.vodafoneCash);
 
@@ -233,7 +241,29 @@ class AppRoutes {
         reverseTransitionDuration: Duration.zero,
       );
     }
+    if (_rentalFlow.contains(settings.name)) return _flowRoute(settings, page);
     return MaterialPageRoute<void>(settings: settings, builder: (_) => page);
+  }
+
+  /// Fade in while rising 4% of the screen; instant under reduced motion.
+  static Route<void> _flowRoute(RouteSettings settings, Widget page) {
+    return PageRouteBuilder<void>(
+      settings: settings,
+      pageBuilder: (_, _, _) => page,
+      transitionDuration: BunoMotion.slow,
+      reverseTransitionDuration: BunoMotion.base,
+      transitionsBuilder: (context, animation, _, child) {
+        if (MediaQuery.of(context).disableAnimations) return child;
+        final curved = CurvedAnimation(parent: animation, curve: BunoMotion.easing);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
   }
 
   /// Bottom-nav handler shared by the tab screens.
