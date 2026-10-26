@@ -13,17 +13,26 @@ for the first screens).
 | Screen | Reference | Route |
 |---|---|---|
 | Home (map, nearest station, scan CTA) | Board 7 | `/` |
+| Splash (logo intro) | 35 | `/splash` |
 | Onboarding (3 slides) | Board 1–3 | `/onboarding` |
 | Login (e-mail or Sign in with Apple) | Board 4 | `/login` |
 | Sign-up | Board 5 | `/signup` |
 | Code verification | Board 6 | `/verify` |
+| Permissions | 36 | `/permissions` |
+| University e-mail (optional) | 37 | `/verify-uni` |
+| Reserve a bay (phone low) | 43 | `/reserve` |
+| Reserved (countdown) | 34 | `/reserved` |
 | Scan QR (scan-failed state on a non-Buno QR) | 01, 28 | `/scan` |
 | Type the station code | 02 | `/scan/code` |
+| Scan methods (QR, NFC, code) | 38 | `/scan/methods` |
+| NFC tap | 39 | `/scan/nfc` |
 | Station: bays and best unit | 03 | `/station` |
 | Confirm unlock (low-balance sheet) | 04, 05 | `/confirm` |
+| Verifying checks | 40 | `/verifying` |
 | Unlocking stages (bay-stuck state) | 06, 29 | `/unlocking` |
 | Bay open, take the unit | 07 | `/release` |
 | Active rental timer (hour-warning sheet) | Board 10, 08 | `/rental` |
+| The unit in hand (tag, charge, temperature) | 41 | `/rental/unit` |
 | Report a problem | 09 | `/report` |
 | How to return (station-full state) | 10, 30 | `/return` |
 | Returned | 11 | `/return/done` |
@@ -83,7 +92,7 @@ Run a debug build (`flutter run`): the "تجربة: …" links and the
 flutter pub get
 flutter run                    # Home
 flutter run --route /login     # any route above (web: open /#/login)
-flutter test                   # overflow + RTL checks at 6 phone sizes, interactions
+flutter test                   # overflow + RTL at 6 phone sizes (and text scale 1.3), labels, interactions
 ```
 
 ## Layout
@@ -132,6 +141,24 @@ assets/                             supplied SVGs + Sora / Readex Pro TTFs;
                                     assets/brand/apple-logo.svg is Simple Icons (CC0)
 docs/                               screenshots
 ```
+
+## Accessibility
+
+- **Contrast:** secondary text (`#8B918C`) is 6.2:1 on the background and
+  5.2:1 on the lightest card, above WCAG AA (4.5:1).
+- **Haptics:** a light tap on the primary button (including **خدتها** on
+  /release) and on a bay tile in /station.
+- **Motion:** the rental flow (/scan through /receipt) shares one page
+  transition, a fade with a slight rise; tabs switch instantly. With the
+  system's reduce-motion setting on, the transition is skipped and
+  animations show their last frame.
+- **Screen readers:** every tappable control, icon-only ones included, has
+  an Arabic label.
+- **Large text:** every screen fits at text scale 1.3 on all six test sizes;
+  button labels shrink rather than overflow.
+
+`test/accessibility_test.dart` opens every route at the 6 phone sizes with
+text scale 1.3 and fails on any overflow or unlabelled tap target.
 
 ## App icon
 
