@@ -28,6 +28,21 @@ class BatteryReading {
   int get hashCode => Object.hash(percent, charging);
 }
 
+/// Debug-only "تجربة: البطارية" on /settings: a fixed reading that replaces
+/// the real one everywhere [PhoneBattery.reading] is shown. Memory only.
+enum BatteryDebug {
+  real(null, 'حقيقي'),
+  percent31(BatteryReading(percent: 31, charging: false), '31%'),
+  percent12(BatteryReading(percent: 12, charging: false), '12%'),
+  charging(BatteryReading(percent: 47, charging: true), 'بيشحن');
+
+  const BatteryDebug(this.reading, this.label);
+
+  /// Reported instead of the real reading; null for [real].
+  final BatteryReading? reading;
+  final String label;
+}
+
 /// Where readings come from. The real implementation uses `battery_plus`;
 /// tests pass a fake.
 abstract class BatteryReader {
@@ -66,8 +81,12 @@ class PhoneBattery extends ChangeNotifier with WidgetsBindingObserver {
   final BatteryReader _reader;
   final Duration pollEvery;
 
+  /// App-wide debug override, shared by every instance (tests replace
+  /// [shared]). Not [BatteryDebug.real]: [reading] reports its value.
+  static final debugOverride = ValueNotifier<BatteryDebug>(BatteryDebug.real);
+
   BatteryReading _reading = const BatteryReading.unknown();
-  BatteryReading get reading => _reading;
+  BatteryReading get reading => debugOverride.value.reading ?? _reading;
 
   StreamSubscription<BatteryState>? _stateSub;
   Timer? _poll;
@@ -87,6 +106,7 @@ class PhoneBattery extends ChangeNotifier with WidgetsBindingObserver {
 
   void _start() {
     WidgetsBinding.instance.addObserver(this);
+    debugOverride.addListener(notifyListeners);
     _stateSub = _reader.stateChanges.listen(
       (_) => refresh(),
       onError: (Object _) => _set(const BatteryReading.unknown()),
@@ -97,6 +117,7 @@ class PhoneBattery extends ChangeNotifier with WidgetsBindingObserver {
 
   void _stop() {
     WidgetsBinding.instance.removeObserver(this);
+    debugOverride.removeListener(notifyListeners);
     _stateSub?.cancel();
     _stateSub = null;
     _poll?.cancel();

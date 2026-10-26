@@ -285,6 +285,8 @@ void main() {
   });
 
   testWidgets('debug "من غير نت" in /settings: home scan and /confirm open /offline', (tester) async {
+    // Charged phone: home's main button scans (below 20% it reserves).
+    useFakeBattery(level: 80);
     await _pumpRoute(tester, AppRoutes.settings);
     await _tapLink(tester, 'تجربة: من غير نت');
     expect(MockSettings.simulateOffline.value, isTrue);
@@ -307,6 +309,8 @@ void main() {
   });
 
   testWidgets('with "من غير نت" off, home scan opens /scan as usual', (tester) async {
+    // Charged phone: home's main button scans (below 20% it reserves).
+    useFakeBattery(level: 80);
     await _pumpRoute(tester, AppRoutes.home);
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();

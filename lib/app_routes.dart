@@ -25,8 +25,11 @@ import 'screens/rental/release_screen.dart';
 import 'screens/rental/report_screen.dart';
 import 'screens/rental/return_done_screen.dart';
 import 'screens/rental/return_screen.dart';
+import 'screens/rental/unit_screen.dart';
 import 'screens/rental/unlocking_screen.dart';
 import 'screens/rental/verifying_screen.dart';
+import 'screens/reserve/reserve_screen.dart';
+import 'screens/reserve/reserved_screen.dart';
 import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_methods_screen.dart';
 import 'screens/scan/scan_nfc_screen.dart';
@@ -61,6 +64,9 @@ class AppRoutes {
   /// Optional university e-mail; sending or skipping enters the app.
   static const verifyUni = '/verify-uni';
   static const rental = '/rental';
+
+  /// The unit in hand (RFID id, charge, temperature), from [rental].
+  static const rentalUnit = '/rental/unit';
   static const wallet = '/wallet';
   static const profile = '/profile';
   static const scan = '/scan';
@@ -71,6 +77,14 @@ class AppRoutes {
 
   /// Hold the phone on the NFC mark; the debug tap opens [station].
   static const scanNfc = '/scan/nfc';
+
+  /// Hold a bay when the phone is low; home's main button opens it below
+  /// 20%. Takes a [Station] as `arguments` (default: nearest with a ready
+  /// unit); replaces itself with [reserved].
+  static const reserve = '/reserve';
+
+  /// Countdown on the held bay; "وصلت؟ امسح" opens [scan], cancel goes home.
+  static const reserved = '/reserved';
 
   /// Takes the scanned or typed station code as `arguments` (String).
   static const station = '/station';
@@ -156,12 +170,15 @@ class AppRoutes {
       permissions => const PermissionsScreen(),
       verifyUni => const VerifyUniScreen(),
       rental => const ActiveRentalScreen(),
+      rentalUnit => const UnitScreen(),
       wallet => const WalletScreen(),
       profile => const ProfileScreen(),
       scan => const ScanScreen(),
       scanCode => const ScanCodeScreen(),
       scanMethods => const ScanMethodsScreen(),
       scanNfc => const ScanNfcScreen(),
+      reserve => ReserveScreen(station: settings.arguments as Station?),
+      reserved => const ReservedScreen(),
       station => StationScreen(code: settings.arguments as String?),
       confirm => switch (settings.arguments) {
           (Station s, int bay) => ConfirmScreen(station: s, bayIndex: bay),

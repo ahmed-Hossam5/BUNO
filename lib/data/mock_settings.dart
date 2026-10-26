@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'phone_battery.dart';
+
 /// In-memory app settings (/settings). Nothing is persisted yet.
 class MockSettings {
   MockSettings._();
@@ -20,6 +22,7 @@ class MockSettings {
     lowBatteryAlert.value = true;
     reduceMotion.value = false;
     simulateOffline.value = false;
+    PhoneBattery.debugOverride.value = BatteryDebug.real;
   }
 }
 

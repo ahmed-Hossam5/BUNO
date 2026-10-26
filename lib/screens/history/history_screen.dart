@@ -64,7 +64,7 @@ class HistoryScreen extends StatelessWidget {
               final trips = session.history;
               if (trips.isEmpty) return const _Empty(gutter: _gutter);
               final hours = trips.fold(Duration.zero, (sum, t) => sum + t.duration).inHours;
-              final stations = {for (final t in trips) ...[t.station.id, t.returnStation.id]}.length;
+              final stations = {for (final t in trips) ...[t.station.id, if (t.returnStation != null) t.returnStation!.id]}.length;
               return ListView(
                 padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
                 children: [
@@ -144,7 +144,9 @@ class _TripRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final meta = '${tripDay(trip.endedAt)} · ${spokenDuration(trip.duration, zero: 'أقل من دقيقة')}';
+    final meta = trip.kept
+        ? '${tripDay(trip.endedAt)} · الوحدة بقت معاك'
+        : '${tripDay(trip.endedAt)} · ${spokenDuration(trip.duration, zero: 'أقل من دقيقة')}';
     return BunoPressable(
       onTap: onTap,
       semanticLabel: '${trip.station.name}، $meta',
@@ -175,7 +177,14 @@ class _TripRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: BunoSpace.s3),
-            Text('[السعر]', style: BunoType.body.copyWith(fontWeight: FontWeight.w700, height: 1.3)),
+            Text(
+              trip.kept ? '[المبلغ]' : '[السعر]',
+              style: BunoType.body.copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1.3,
+                color: trip.kept ? BunoColors.error : null,
+              ),
+            ),
           ],
         ),
       ),

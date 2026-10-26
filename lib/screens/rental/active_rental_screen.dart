@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_rental.dart';
@@ -16,6 +17,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_status_pill.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
+import 'late_return_banner.dart';
 
 /// "ساعة و12 دقيقة" for [d] (whole minutes); [zero] under a minute.
 String spokenDuration(Duration d, {String zero = 'لسه بادئ'}) {
@@ -33,18 +35,22 @@ String spokenDuration(Duration d, {String zero = 'لسه بادئ'}) {
 
 /// Active rental — Brand Board page 10. The timer counts from
 /// [rentalSession]'s startedAt; without an active rental it shows
-/// [initialElapsed]. Other values are mock data.
+/// [initialElapsed]. Past 23 h a late-return banner shows (references
+/// 44–47); at 24 h the rental closes and the unit is the user's. Other
+/// values are mock data.
 class ActiveRentalScreen extends StatefulWidget {
   const ActiveRentalScreen({
     super.key,
     this.initialElapsed = const Duration(hours: 1, minutes: 12),
-    this.unitId = 7,
+    this.unitId = 'PB-0417',
     this.ringProgress = 0.655,
     this.bankCharge = 0.64,
   });
 
   final Duration initialElapsed;
-  final int unitId;
+
+  /// Shown without a rental; otherwise the rented unit's tag.
+  final String unitId;
 
   /// Share of the ring filled (the reference shows ~65%).
   final double ringProgress;
@@ -63,18 +69,26 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
   late Duration _elapsed = _sessionElapsed ?? widget.initialElapsed;
   Timer? _ticker;
 
-  /// Time since [RentalSession.startedAt]; null without an active rental.
-  static Duration? get _sessionElapsed =>
-      rentalSession.startedAt == null ? null : rentalSession.elapsed;
+  /// Length of [rentalSession]'s rental; null before pickup.
+  static Duration? get _sessionElapsed => rentalSession.duration;
+
+  /// Late stage of the session's rental, or of the mock timer without one.
+  LateStage? get _stage =>
+      rentalSession.startedAt == null ? LateStage.reachedAt(_elapsed) : rentalSession.lateStage;
+
+  bool get _kept => _stage == LateStage.kept;
 
   @override
   void initState() {
     super.initState();
+    rentalSession.addListener(_onSession);
     // Ticks every second so the minute turns over on time; rebuilds only
     // when the shown minute changes.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_kept) return;
+      rentalSession.closeIfOverdue();
       final next = _sessionElapsed ?? _elapsed + const Duration(seconds: 1);
-      if (_elapsed < _warnAt && next >= _warnAt) _showHourWarning();
+      if (_elapsed < _warnAt && next >= _warnAt && next < const Duration(hours: 1)) _showHourWarning();
       if (next.inMinutes != _elapsed.inMinutes) {
         setState(() => _elapsed = next);
       } else {
@@ -85,8 +99,38 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
 
   @override
   void dispose() {
+    rentalSession.removeListener(_onSession);
     _ticker?.cancel();
     super.dispose();
+  }
+
+  void _onSession() {
+    if (!mounted) return;
+    // Another screen may change the session while building (e.g. the
+    // receipt resets it); rebuild after that frame.
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      binding.addPostFrameCallback((_) => _onSession());
+      return;
+    }
+    setState(() => _elapsed = _sessionElapsed ?? _elapsed);
+  }
+
+  /// Debug: jumps the rental's clock to the next late stage.
+  void _jumpToNextLateStage() {
+    final stage = _stage;
+    final next = stage == null ? LateStage.reminder : LateStage.values[stage.index + 1];
+    if (rentalSession.state == RentalState.active) {
+      rentalSession.debugJumpTo(next.at);
+    } else {
+      setState(() => _elapsed = next.at);
+    }
+  }
+
+  /// After the kept-unit banner: clears the closed rental and goes home.
+  void _done() {
+    if (rentalSession.state == RentalState.kept) rentalSession.reset();
+    AppRoutes.enterApp(context);
   }
 
   void _showHourWarning() {
@@ -106,6 +150,8 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final stage = _stage;
+    final kept = stage == LateStage.kept;
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -119,8 +165,13 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(_gutter, 20, _gutter, 0),
-                      child: _Header(unitId: widget.unitId),
+                      child: _Header(unitId: rentalSession.unit?.id ?? widget.unitId, closed: kept),
                     ),
+                    if (stage != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(_gutter, BunoSpace.s5, _gutter, 0),
+                        child: LateReturnBanner(stage: stage, remaining: LateStage.kept.at - _elapsed),
+                      ),
                     const SizedBox(height: 38),
                     Center(
                       child: BunoChargeRing(
@@ -139,11 +190,14 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          BunoPrimaryButton(
-                            label: 'رجّعه',
-                            icon: BunoIcons.powerBank,
-                            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.returnUnit),
-                          ),
+                          if (kept)
+                            BunoPrimaryButton(label: 'تمام', onPressed: _done)
+                          else
+                            BunoPrimaryButton(
+                              label: 'رجّعه',
+                              icon: BunoIcons.powerBank,
+                              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.returnUnit),
+                            ),
                           const SizedBox(height: 10),
                           Row(
                             children: [
@@ -169,9 +223,18 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: BunoSpace.s2),
+                          BunoTextLink(
+                            'الوحدة اللي معاك',
+                            onTap: () => Navigator.of(context).pushNamed(AppRoutes.rentalUnit),
+                          ),
                           if (kDebugMode) ...[
                             const SizedBox(height: BunoSpace.s2),
                             BunoTextLink('تجربة: تنبيه الساعة', onTap: _showHourWarning, color: BunoColors.info),
+                            if (!kept) ...[
+                              const SizedBox(height: BunoSpace.s2),
+                              BunoTextLink('تجربة: تأخير', onTap: _jumpToNextLateStage, color: BunoColors.info),
+                            ],
                           ],
                         ],
                       ),
@@ -188,9 +251,12 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.unitId});
+  const _Header({required this.unitId, this.closed = false});
 
-  final int unitId;
+  final String unitId;
+
+  /// The rental closed at 24 h ([LateStage.kept]).
+  final bool closed;
 
   static const _logoHeight = 24.4;
 
@@ -205,7 +271,7 @@ class _Header extends StatelessWidget {
           child: const BunoLogo(height: _logoHeight),
         ),
         const Spacer(),
-        BunoStatusPill('إيجار شغّال · بونو #${unitId.toString().padLeft(2, '0')}'),
+        BunoStatusPill('${closed ? 'الإيجار اتقفل' : 'إيجار شغّال'} · $unitId'),
       ],
     );
   }

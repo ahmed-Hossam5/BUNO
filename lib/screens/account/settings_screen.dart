@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_settings.dart';
+import '../../data/phone_battery.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
+import '../../widgets/buno_pressable.dart';
+import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'account_scaffold.dart';
 
@@ -59,6 +62,8 @@ class SettingsScreen extends StatelessWidget {
         accountDivider,
         if (kDebugMode) ...[
           _ToggleRow(lottie: 'offline', label: 'تجربة: من غير نت', value: MockSettings.simulateOffline),
+          accountDivider,
+          const _BatteryDebugRow(),
           accountDivider,
         ],
         _SettingsRow(
@@ -145,6 +150,81 @@ class _SettingsRow extends StatelessWidget {
                 Text(value!, style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoDark.text_secondary)),
               ?trailing,
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Debug-only "تجربة: البطارية": pick a fixed phone battery reading
+/// ([PhoneBattery.debugOverride]) or the real one.
+class _BatteryDebugRow extends StatelessWidget {
+  const _BatteryDebugRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<BatteryDebug>(
+      valueListenable: PhoneBattery.debugOverride,
+      builder: (context, current, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SettingsRow(lottie: 'battery_fill', label: 'تجربة: البطارية', value: current.label),
+          Padding(
+            padding: const EdgeInsets.only(bottom: BunoSpace.s4),
+            child: Wrap(
+              spacing: BunoSpace.s2,
+              runSpacing: BunoSpace.s2,
+              children: [
+                for (final option in BatteryDebug.values)
+                  _Choice(
+                    label: option.label,
+                    selected: option == current,
+                    onTap: () => PhoneBattery.debugOverride.value = option,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One option pill: green when [selected].
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: BunoPressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: BunoSize.touchMin),
+          padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4),
+          decoration: BoxDecoration(
+            color: selected ? BunoColors.primary : null,
+            borderRadius: BorderRadius.circular(BunoRadius.pill),
+            border: Border.all(color: selected ? BunoColors.primary : BunoDark.border),
+          ),
+          // Hugs the label; centred in the 44pt height.
+          child: Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: BunoText(
+              label,
+              style: BunoType.bodySm.copyWith(
+                fontWeight: FontWeight.w600,
+                color: selected ? BunoDark.on_primary : BunoDark.text_secondary,
+              ),
+            ),
           ),
         ),
       ),

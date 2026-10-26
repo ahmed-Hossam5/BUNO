@@ -160,7 +160,7 @@ void main() {
     await tester.tap(find.text(trip.station.name).first);
     await tester.pumpAndSettle();
     expect(tester.widget<ReceiptScreen>(find.byType(ReceiptScreen)).trip, trip);
-    expect(find.text(trip.returnStation.name), findsOneWidget);
+    expect(find.text(trip.returnStation!.name), findsOneWidget);
 
     // "تمام" goes back to the list and leaves the session alone.
     await tester.tap(find.text('تمام'));

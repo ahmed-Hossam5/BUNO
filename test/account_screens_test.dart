@@ -142,6 +142,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(MockSettings.reduceMotion.value, isTrue);
 
+    // The list is lazy; the debug rows push delete below the fold.
+    await tester.scrollUntilVisible(find.text('حذف الحساب'), 200);
     await _tapText(tester, 'حذف الحساب');
     expect(find.byType(AlertDialog), findsOneWidget);
     await _tapText(tester, 'لأ');

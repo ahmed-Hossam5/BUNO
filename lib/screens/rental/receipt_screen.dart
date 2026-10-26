@@ -16,7 +16,8 @@ import 'active_rental_screen.dart' show spokenDuration;
 /// /receipt (reference 12_receipt): what was paid, where from and to, how
 /// long, a 1–5 star rating, and a PDF button (not built yet). "تمام" ends
 /// the session and goes home. Given a past [trip] (from /history) it shows
-/// that trip instead and "تمام" just goes back.
+/// that trip instead and "تمام" just goes back. A kept unit (not returned
+/// within 24 h) shows the no-return fee instead of the hourly lines.
 class ReceiptScreen extends StatefulWidget {
   const ReceiptScreen({super.key, this.trip});
 
@@ -56,6 +57,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     final duration = trip?.duration ?? rentalSession.duration;
     final from = trip?.station ?? rentalSession.station;
     final to = trip?.returnStation ?? rentalSession.returnStation;
+    final kept = trip?.kept ?? rentalSession.state == RentalState.kept;
     final secondary = BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600);
     return Scaffold(
       backgroundColor: BunoDark.background,
@@ -77,14 +79,22 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                       Text('من المحفظة', textAlign: TextAlign.center, style: secondary),
                       const SizedBox(height: BunoSpace.s4),
                       BunoInfoRow('خدته من', from?.name ?? '[اسم المكان]', divider: true),
-                      BunoInfoRow('رجّعته في', to?.name ?? '[اسم المكان]', divider: true),
+                      BunoInfoRow('رجّعته في', kept ? 'الوحدة بقت معاك' : to?.name ?? '[اسم المكان]', divider: true),
                       BunoInfoRow(
                         'المدة',
-                        duration == null ? '[المدة]' : spokenDuration(duration, zero: 'أقل من دقيقة'),
+                        kept
+                            ? '24 ساعة'
+                            : duration == null
+                                ? '[المدة]'
+                                : spokenDuration(duration, zero: 'أقل من دقيقة'),
                         divider: true,
                       ),
-                      const BunoInfoRow('أول ساعة', '[السعر]', divider: true),
-                      const BunoInfoRow('الدقايق الزيادة', '[السعر]'),
+                      if (kept)
+                        const BunoInfoRow('رسوم عدم الإرجاع', '[المبلغ]')
+                      else ...[
+                        const BunoInfoRow('أول ساعة', '[السعر]', divider: true),
+                        const BunoInfoRow('الدقايق الزيادة', '[السعر]'),
+                      ],
                       const SizedBox(height: BunoSpace.s5),
                       Text('قيّم الرحلة', textAlign: TextAlign.center, style: secondary),
                       const SizedBox(height: BunoSpace.s2),

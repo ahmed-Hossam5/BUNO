@@ -6,13 +6,14 @@ import '../theme/buno_tokens.dart';
 
 /// The charge ring (components.md "Progress → Circular"): starts at
 /// 12 o'clock and runs clockwise with round caps, on a `--color-card` track,
-/// with a soft Buno-green glow around the whole ring.
+/// with a soft glow of [color] (Buno green by default) around the whole ring.
 class BunoChargeRing extends StatelessWidget {
   const BunoChargeRing({
     super.key,
     required this.progress,
     required this.size,
     this.strokeWidth = 14,
+    this.color = BunoColors.primary,
     this.child,
   });
 
@@ -20,6 +21,9 @@ class BunoChargeRing extends StatelessWidget {
   final double progress;
   final double size;
   final double strokeWidth;
+
+  /// Arc and glow colour.
+  final Color color;
   final Widget? child;
 
   @override
@@ -27,7 +31,7 @@ class BunoChargeRing extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _RingPainter(progress: progress.clamp(0, 1), stroke: strokeWidth),
+        painter: _RingPainter(progress: progress.clamp(0, 1), stroke: strokeWidth, color: color),
         child: Center(child: child),
       ),
     );
@@ -35,10 +39,11 @@ class BunoChargeRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter({required this.progress, required this.stroke});
+  _RingPainter({required this.progress, required this.stroke, required this.color});
 
   final double progress;
   final double stroke;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -53,7 +58,7 @@ class _RingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
-        ..color = BunoColors.primary.withValues(alpha: 0.5)
+        ..color = color.withValues(alpha: 0.5)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
     );
     canvas.drawOval(
@@ -73,12 +78,12 @@ class _RingPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
-          ..color = BunoColors.primary,
+          ..color = color,
       );
     }
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.progress != progress || old.stroke != stroke;
+      old.progress != progress || old.stroke != stroke || old.color != color;
 }
