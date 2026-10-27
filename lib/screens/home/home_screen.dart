@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../app_routes.dart';
+import '../../data/mock_exam.dart';
 import '../../data/mock_rental.dart';
 import '../../data/mock_settings.dart';
 import '../../data/mock_sos.dart';
@@ -18,6 +19,7 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
+import '../exam/exam_cards.dart';
 import '../sos/sos_screen.dart' show openSos;
 import 'home_top_bar.dart';
 
@@ -35,8 +37,13 @@ enum HomeMode {
 
 /// Home (references 57, 58): the phone's charge in a big ring, then the
 /// nearest station (or the running rental) and the main button. Mock data.
+/// In exam week ([MockSettings.examMode], or [exam] on /exam) the next
+/// exam and the study-night pack lead (reference 55).
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.exam = false});
+
+  /// Shows the exam-week cards whatever [MockSettings.examMode] says.
+  final bool exam;
 
   /// Below this charge (and not charging) home turns red and the main
   /// button reserves a unit instead of scanning.
@@ -110,6 +117,11 @@ class _HomeScreenState extends State<HomeScreen> {
   void _onScan() => Navigator.of(context)
       .pushNamed(MockSettings.simulateOffline.value ? AppRoutes.offline : AppRoutes.scan);
 
+  void _onStudyNight() {
+    studyNight.start();
+    Navigator.of(context).pushNamed(AppRoutes.examNight);
+  }
+
   void _onReserve() => Navigator.of(context)
       .pushNamed(reservationSession.current == null ? AppRoutes.reserve : AppRoutes.reserved);
 
@@ -139,10 +151,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: ListenableBuilder(
-              listenable: Listenable.merge([PhoneBattery.shared, reservationSession, sosSession]),
+              listenable: Listenable.merge(
+                [PhoneBattery.shared, reservationSession, sosSession, MockSettings.examMode, studyNight],
+              ),
               builder: (context, _) {
                 final reading = PhoneBattery.shared.reading;
                 final mode = HomeScreen.modeFor(reading, renting: _renting);
+                final exam = widget.exam || MockSettings.examMode.value;
                 return Column(
                   children: [
                     Expanded(
@@ -153,11 +168,24 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Center(
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: _gutter, vertical: BunoSpace.s4),
-                                child: _BatteryHero(
-                                  reading: reading,
-                                  mode: mode,
-                                  gain: _gain,
-                                  ringSize: (c.maxHeight * 0.58).clamp(140.0, 220.0),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (exam) ...[
+                                      ExamHomeCards(onNight: _onStudyNight),
+                                      const SizedBox(height: BunoSpace.s6),
+                                    ],
+                                    _BatteryHero(
+                                      reading: reading,
+                                      mode: mode,
+                                      gain: _gain,
+                                      // The exam cards take the room; the ring shrinks.
+                                      ringSize: exam
+                                          ? (c.maxHeight * 0.3).clamp(120.0, 160.0)
+                                          : (c.maxHeight * 0.58).clamp(140.0, 220.0),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

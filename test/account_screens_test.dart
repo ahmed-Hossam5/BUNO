@@ -94,7 +94,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ProfileScreen), findsOneWidget);
     }
-    await tester.ensureVisible(_pressable('تعديل'));
+    // The list may have scrolled the user card out (and away): scroll back up.
+    await tester.scrollUntilVisible(_pressable('تعديل'), -80, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(_pressable('تعديل'));
     await tester.pumpAndSettle();

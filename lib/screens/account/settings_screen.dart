@@ -63,6 +63,8 @@ class SettingsScreen extends StatelessWidget {
         if (kDebugMode) ...[
           _ToggleRow(lottie: 'offline', label: 'تجربة: من غير نت', value: MockSettings.simulateOffline),
           accountDivider,
+          _ToggleRow(lottie: 'calendar', label: 'تجربة: أسبوع الامتحانات', value: MockSettings.examMode),
+          accountDivider,
           const _BatteryDebugRow(),
           accountDivider,
         ],

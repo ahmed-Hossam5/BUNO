@@ -17,11 +17,16 @@ class MockSettings {
   /// unlock open /offline instead.
   static final simulateOffline = ValueNotifier<bool>(false);
 
+  /// Debug-only "تجربة: أسبوع الامتحانات": home leads with the next exam
+  /// and the study-night pack (as on /exam).
+  static final examMode = ValueNotifier<bool>(false);
+
   static void reset() {
     hourReminder.value = true;
     lowBatteryAlert.value = true;
     reduceMotion.value = false;
     simulateOffline.value = false;
+    examMode.value = false;
     PhoneBattery.debugOverride.value = BatteryDebug.real;
   }
 }

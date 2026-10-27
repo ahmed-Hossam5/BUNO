@@ -13,10 +13,13 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
 import 'screens/auth/verify_uni_screen.dart';
+import 'screens/exam/exam_night_screen.dart';
 import 'screens/history/history_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/offline/no_internet_screen.dart';
 import 'screens/offline/offline_code_screen.dart';
+import 'screens/league/league_screen.dart';
+import 'screens/league/league_win_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/permissions/permissions_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -167,6 +170,18 @@ class AppRoutes {
   /// The friend paid; "امسح وخد" opens [scan] and [confirm] says who paid.
   static const sosGot = '/sos/got';
 
+  /// «دوري الكليات», from /profile; its link opens [leagueWin].
+  static const league = '/league';
+
+  /// Last month's winning faculty; "شوف الترتيب كامل" goes to [league].
+  static const leagueWin = '/league/win';
+
+  /// Home in exam week, whatever the debug toggle in /settings says.
+  static const exam = '/exam';
+
+  /// The running study-night pack, from the card on [exam] home.
+  static const examNight = '/exam/night';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
 
@@ -245,6 +260,10 @@ class AppRoutes {
       sos => const SosScreen(),
       sosHelp => const SosHelpScreen(),
       sosGot => const SosGotScreen(),
+      league => const LeagueScreen(),
+      leagueWin => const LeagueWinScreen(),
+      exam => const HomeScreen(exam: true),
+      examNight => const ExamNightScreen(),
       _ => null,
     };
     if (page == null) return null;

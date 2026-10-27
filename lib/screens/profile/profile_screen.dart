@@ -53,6 +53,7 @@ class ProfileScreen extends StatelessWidget {
               _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: 'اللغة', value: 'العربية', onTap: () => open(AppRoutes.settings)),
               _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: 'الباقات', onTap: () => open(AppRoutes.plans)),
               _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: 'ادعي صاحبك', onTap: () => open(AppRoutes.referral)),
+              _MenuRow(icon: BunoIcons.receipt, lottie: 'trophy', label: 'دوري الكليات', onTap: () => open(AppRoutes.league)),
               _MenuRow(icon: BunoIcons.edit, lottie: 'settings', label: 'الإعدادات', onTap: () => open(AppRoutes.settings)),
             ]),
             const SizedBox(height: 22),
