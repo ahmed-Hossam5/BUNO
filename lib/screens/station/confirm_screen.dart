@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_routes.dart';
 import '../../data/mock_rental.dart';
 import '../../data/mock_settings.dart';
+import '../../data/mock_sos.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_amount_chip.dart';
@@ -10,10 +11,13 @@ import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_text.dart';
+import '../../widgets/buno_text_link.dart';
+import '../sos/sos_screen.dart' show openSos;
 
 /// /confirm (reference 04_confirm): the chosen unit's charge and the price
 /// rows. The CTA opens /verifying (which unlocks the bay), or shows the
-/// low-balance sheet (05) when the wallet is below [mockMinBalance].
+/// low-balance sheet (05) when the wallet is below [mockMinBalance], unless
+/// a friend paid the first hour («إلحقني», [SosSession.firstHourPaidBy]).
 class ConfirmScreen extends StatelessWidget {
   const ConfirmScreen({super.key, required this.station, required this.bayIndex});
 
@@ -25,7 +29,8 @@ class ConfirmScreen extends StatelessWidget {
       Navigator.of(context).pushNamed(AppRoutes.offline);
       return;
     }
-    if (rentalSession.balance < mockMinBalance) {
+    final paidBy = sosSession.firstHourPaidBy;
+    if (paidBy == null && rentalSession.balance < mockMinBalance) {
       showLowBalanceSheet(context);
       return;
     }
@@ -39,12 +44,14 @@ class ConfirmScreen extends StatelessWidget {
         ));
       return;
     }
+    sosSession.useFirstHour();
     Navigator.of(context).pushNamed(AppRoutes.verifying, arguments: (station, bayIndex));
   }
 
   @override
   Widget build(BuildContext context) {
     final charge = station.bays[bayIndex];
+    final paidBy = sosSession.firstHourPaidBy;
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -97,6 +104,26 @@ class ConfirmScreen extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (paidBy != null) ...[
+                        const SizedBox(height: BunoSpace.s3),
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4, vertical: BunoSpace.s2),
+                            decoration: BoxDecoration(
+                              color: BunoColors.primary_soft,
+                              borderRadius: BorderRadius.circular(BunoRadius.pill),
+                            ),
+                            child: BunoText(
+                              'الساعة الأولى مدفوعة من ${paidBy.name}',
+                              textAlign: TextAlign.center,
+                              style: BunoType.bodySm.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: BunoColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: BunoSpace.s6),
                       const BunoInfoRow('أول ساعة', '[السعر]', divider: true),
                       const BunoInfoRow('بعدها', '[السعر] / دقيقة', divider: true),
@@ -119,8 +146,9 @@ class ConfirmScreen extends StatelessWidget {
 }
 
 /// Low-balance bottom sheet (reference 05): balance vs first hour, 50/100/200
-/// chips, and a top-up CTA that opens /topup with the chosen amount.
-Future<void> showLowBalanceSheet(BuildContext context) {
+/// chips, and a top-up CTA that opens /topup with the chosen amount. With
+/// [askFriend], also "اطلب من صاحبك" («إلحقني») while today's is unused.
+Future<void> showLowBalanceSheet(BuildContext context, {bool askFriend = true}) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: BunoDark.surface,
@@ -128,12 +156,14 @@ Future<void> showLowBalanceSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(BunoRadius.xxl)),
     ),
-    builder: (_) => const LowBalanceSheet(),
+    builder: (_) => LowBalanceSheet(askFriend: askFriend),
   );
 }
 
 class LowBalanceSheet extends StatefulWidget {
-  const LowBalanceSheet({super.key});
+  const LowBalanceSheet({super.key, this.askFriend = true});
+
+  final bool askFriend;
 
   static const amounts = [50, 100, 200];
 
@@ -148,6 +178,12 @@ class _LowBalanceSheetState extends State<LowBalanceSheet> {
     final nav = Navigator.of(context);
     nav.pop();
     nav.pushNamed(AppRoutes.topup, arguments: _amount);
+  }
+
+  void _askFriend() {
+    final nav = Navigator.of(context);
+    nav.pop();
+    openSos(nav.context);
   }
 
   @override
@@ -196,7 +232,10 @@ class _LowBalanceSheetState extends State<LowBalanceSheet> {
             ),
             const SizedBox(height: BunoSpace.s4),
             BunoPrimaryButton(label: 'اشحن $_amount', onPressed: _topUp),
-            const SizedBox(height: BunoSpace.s3),
+            if (widget.askFriend && (sosSession.canSendToday || sosSession.state != SosState.idle))
+              BunoTextLink('اطلب من صاحبك', onTap: _askFriend, color: BunoColors.primary)
+            else
+              const SizedBox(height: BunoSpace.s3),
             Text(
               'مشترك؟ مش محتاج رصيد.',
               textAlign: TextAlign.center,

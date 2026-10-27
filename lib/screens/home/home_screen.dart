@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import '../../app_routes.dart';
 import '../../data/mock_rental.dart';
 import '../../data/mock_settings.dart';
+import '../../data/mock_sos.dart';
 import '../../data/phone_battery.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -16,6 +17,8 @@ import '../../widgets/buno_charge_ring.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
+import '../../widgets/buno_text_link.dart';
+import '../sos/sos_screen.dart' show openSos;
 import 'home_top_bar.dart';
 
 /// What home leads with, from the phone battery and the rental.
@@ -136,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: ListenableBuilder(
-              listenable: Listenable.merge([PhoneBattery.shared, reservationSession]),
+              listenable: Listenable.merge([PhoneBattery.shared, reservationSession, sosSession]),
               builder: (context, _) {
                 final reading = PhoneBattery.shared.reading;
                 final mode = HomeScreen.modeFor(reading, renting: _renting);
@@ -172,8 +175,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           : _StationCard(
                               station: nearestReadyStation() ?? mockStations.first,
                               reserve: mode == HomeMode.low || reservationSession.current != null,
+                              // «إلحقني» under the low-battery button; hidden
+                              // once today's is used and answered.
+                              askFriend: mode == HomeMode.low &&
+                                  (sosSession.canSendToday || sosSession.state != SosState.idle),
                               onScan: _onScan,
                               onReserve: _onReserve,
+                              onAskFriend: () => openSos(context),
                               onShowAll: () => Navigator.of(context).pushNamed(AppRoutes.stations),
                             ),
                     ),
@@ -336,19 +344,24 @@ class _BottomCard extends StatelessWidget {
 
 /// Nearest station (name, walk, best charge, its eight bays) with the main
 /// button: reserve when the phone is low (or a bay is held), else scan.
+/// With [askFriend], "اطلب من صاحبك" sits under the button.
 class _StationCard extends StatelessWidget {
   const _StationCard({
     required this.station,
     required this.reserve,
+    required this.askFriend,
     required this.onScan,
     required this.onReserve,
+    required this.onAskFriend,
     required this.onShowAll,
   });
 
   final Station station;
   final bool reserve;
+  final bool askFriend;
   final VoidCallback onScan;
   final VoidCallback onReserve;
+  final VoidCallback onAskFriend;
   final VoidCallback onShowAll;
 
   @override
@@ -404,7 +417,10 @@ class _StationCard extends StatelessWidget {
             leading: const BunoLottieIcon(name: 'scan', loop: true, color: BunoDark.on_primary),
             onPressed: onScan,
           ),
-        const SizedBox(height: BunoSpace.s2),
+        if (askFriend)
+          BunoTextLink('اطلب من صاحبك', onTap: onAskFriend, color: BunoColors.primary)
+        else
+          const SizedBox(height: BunoSpace.s2),
         // The reference draws this action 44pt high (the touch minimum),
         // not the 52pt default of the secondary-button spec.
         BunoSecondaryButton(label: 'وريني كل المحطات القريبة', height: 44, onPressed: onShowAll),

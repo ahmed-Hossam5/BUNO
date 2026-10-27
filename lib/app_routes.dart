@@ -35,6 +35,9 @@ import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_methods_screen.dart';
 import 'screens/scan/scan_nfc_screen.dart';
 import 'screens/scan/scan_screen.dart';
+import 'screens/sos/sos_got_screen.dart';
+import 'screens/sos/sos_help_screen.dart';
+import 'screens/sos/sos_screen.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/station/confirm_screen.dart';
 import 'screens/station/station_screen.dart';
@@ -154,6 +157,16 @@ class AppRoutes {
   /// Six-digit code for unlocking a bay without internet.
   static const offlineCode = '/offline-code';
 
+  /// «إلحقني»: ask a friend to pay the first hour, from home's low-battery
+  /// card and the low-balance sheet (open it with `openSos`). One a day.
+  static const sos = '/sos';
+
+  /// The friend's side: pay the first hour from the wallet, or not now.
+  static const sosHelp = '/sos/help';
+
+  /// The friend paid; "امسح وخد" opens [scan] and [confirm] says who paid.
+  static const sosGot = '/sos/got';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
 
@@ -229,6 +242,9 @@ class AppRoutes {
       referral => const ReferralScreen(),
       offline => const NoInternetScreen(),
       offlineCode => const OfflineCodeScreen(),
+      sos => const SosScreen(),
+      sosHelp => const SosHelpScreen(),
+      sosGot => const SosGotScreen(),
       _ => null,
     };
     if (page == null) return null;
