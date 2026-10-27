@@ -89,10 +89,10 @@ void main() {
   testWidgets('/sos: real %, first friend pre-selected, picking another renames the button', (tester) async {
     await _pumpApp(tester, AppRoutes.sos);
     expect(find.bySemanticsLabel('بطارية موبايلك 2%'), findsOneWidget);
-    expect(_cta(tester), 'ابعت لـأحمد');
+    expect(_cta(tester), 'ابعت لأحمد');
     await tester.tap(find.text('سارة'));
     await tester.pumpAndSettle();
-    expect(_cta(tester), 'ابعت لـسارة');
+    expect(_cta(tester), 'ابعت لسارة');
   });
 
   testWidgets('WhatsApp link shows a snackbar', (tester) async {
@@ -180,7 +180,7 @@ void main() {
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pump();
     expect(rentalSession.balance, 50 - mockMinBalance);
-    expect(find.textContaining('دفعت لـمحمد أول ساعة'), findsWidgets);
+    expect(find.textContaining('دفعت لمحمد أول ساعة'), findsWidgets);
   });
 
   testWidgets('/sos/help: not enough balance opens the sheet without "اطلب من صاحبك"', (tester) async {

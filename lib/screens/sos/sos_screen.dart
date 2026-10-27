@@ -22,7 +22,7 @@ void openSos(BuildContext context) => Navigator.of(context)
     .pushNamed(sosSession.state == SosState.paid ? AppRoutes.sosGot : AppRoutes.sos);
 
 /// /sos (reference 50): the phone's charge, three friends (the first
-/// pre-selected) and "ابعت لـ`name`". Once sent it waits for the answer
+/// pre-selected) and "ابعت ل`name`". Once sent it waits for the answer
 /// with the sos animation; cancelling gives today's request back.
 class SosScreen extends StatefulWidget {
   const SosScreen({super.key});
@@ -99,7 +99,7 @@ class _SosScreenState extends State<SosScreen> {
                       BunoTextLink('تجربة: صاحبك دفع', onTap: _simulatePaid, color: BunoColors.info),
                   ] else ...[
                     BunoPrimaryButton(
-                      label: 'ابعت لـ${_friend.name}',
+                      label: 'ابعت ل${_friend.name}',
                       leading: BunoLottieIcon(name: 'send', playKey: _sendKey, color: BunoDark.on_primary),
                       onPressed: sosSession.canSendToday ? _send : null,
                     ),

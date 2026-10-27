@@ -38,7 +38,7 @@ class SosHelpScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(
-        content: Text('دفعت لـ$mockSosAsker أول ساعة. هيوصله إشعار.'),
+        content: Text('دفعت ل$mockSosAsker أول ساعة. هيوصله إشعار.'),
         behavior: SnackBarBehavior.floating,
       ));
     _leave(context);
