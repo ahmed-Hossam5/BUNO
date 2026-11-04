@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'mock_rental.dart';
+import '../l10n/buno_locale.dart';
 
 /// Stations the user hearted on /station, listed on /favorites. Nothing is
 /// sent anywhere.
@@ -11,7 +12,7 @@ class FavoriteStations extends ChangeNotifier {
   static const _seed = ['st-04', 'st-01', 'st-02'];
 
   /// The user's own name for a favourite, shown as a tag on its card.
-  static const _labels = {'st-04': 'الجامعة', 'st-01': 'الشغل'};
+  static Map<String, String> get _labels => {'st-04': tr('الجامعة', 'University'), 'st-01': tr('الشغل', 'Work')};
 
   final Set<String> _ids;
 

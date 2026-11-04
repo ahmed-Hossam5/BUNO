@@ -6,6 +6,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
+import '../../l10n/buno_locale.dart';
 
 /// "What went wrong?" sheet (reference 64_rate), shown by /receipt when the
 /// trip gets [rating] 3 stars or less. Completes with true once sent.
@@ -26,16 +27,16 @@ class RateSheet extends StatefulWidget {
 
   final int rating;
 
-  static const reasons = [
-    'الوحدة شحنها ضعيف',
-    'الشحن بطيء',
-    'الوحدة كانت سخنة',
-    'الكابل مش شغال',
-    'الخانة ماكانتش بتفتح',
-    'الإرجاع كان صعب',
-    'المحطة بعيدة',
-    'التطبيق بطيء',
-    'حاجة تانية',
+  static List<String> get reasons => [
+    tr('الوحدة شحنها ضعيف', 'Low unit charge'),
+    tr('الشحن بطيء', 'Slow charging'),
+    tr('الوحدة كانت سخنة', 'The unit was hot'),
+    tr('الكابل مش شغال', "The cable didn't work"),
+    tr('الخانة ماكانتش بتفتح', "The bay wouldn't open"),
+    tr('الإرجاع كان صعب', 'Returning was hard'),
+    tr('المحطة بعيدة', 'Station too far'),
+    tr('التطبيق بطيء', 'Slow app'),
+    tr('حاجة تانية', 'Something else'),
   ];
 
   @override
@@ -68,9 +69,9 @@ class _RateSheetState extends State<RateSheet> {
               ),
             ),
             const SizedBox(height: BunoSpace.s5),
-            Text('إيه اللي ماعجبكش؟', style: BunoType.h2),
+            Text(tr('إيه اللي ماعجبكش؟', "What didn't you like?"), style: BunoType.h2),
             BunoText(
-              'قيّمتها ${widget.rating} من 5. اختار سبب أو أكتر وهنشتغل عليه.',
+              tr('قيّمتها ${widget.rating} من 5. اختار سبب أو أكتر وهنشتغل عليه.', "You rated it ${widget.rating} of 5. Pick one or more reasons and we'll work on it."),
               style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
             ),
             const SizedBox(height: BunoSpace.s4),
@@ -84,10 +85,10 @@ class _RateSheetState extends State<RateSheet> {
             ),
             const SizedBox(height: BunoSpace.s5),
             BunoPrimaryButton(
-              label: 'ابعت',
+              label: tr('ابعت', 'Send'),
               onPressed: _picked.isEmpty ? null : () => Navigator.of(context).pop(true),
             ),
-            BunoTextLink('مش دلوقتي', onTap: () => Navigator.of(context).pop(false)),
+            BunoTextLink(tr('مش دلوقتي', 'Not now'), onTap: () => Navigator.of(context).pop(false)),
           ],
         ),
       ),

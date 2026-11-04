@@ -22,7 +22,8 @@ Buno is an 8-bay power bank rental station for university campuses (graduation p
 
 ## App rules
 - Match the look of the screens already built (home, wallet, profile, active rental). Reference PNGs show layout and content, not exact styling.
-- RTL everywhere. Numbers and prices through `BunoText` so they stay LTR.
+- Arabic (RTL, default) and English (LTR), switched in Settings. Every user-facing string is `tr('عربي', 'English')` from `lib/l10n/buno_locale.dart`; `const` data (enums, mock lists) uses `Tr('عربي', 'English')` and a getter. Use directional layout (`EdgeInsetsDirectional`, `AlignmentDirectional`), never hard-coded left/right. `test/english_test.dart` fails on any Arabic left on an English screen.
+- Numbers and prices through `BunoText` so they stay LTR.
 - Prices stay as placeholders exactly like the existing screens: `[السعر]`, `[الرصيد]`, `[المدة]`. Never invent prices.
 - One primary button per screen, at the bottom.
 - Respect reduced motion: if `MediaQuery.of(context).disableAnimations` is true, show the last frame of an animation instead of playing it.

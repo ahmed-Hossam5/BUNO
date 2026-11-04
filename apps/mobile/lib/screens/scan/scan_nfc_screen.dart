@@ -11,6 +11,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
 import 'scan_methods_screen.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /scan/nfc (reference 39_nfc_tap): hold the phone on the station's NFC
 /// mark. There is no NFC package yet, so a debug-only "simulate tap" stands
@@ -31,7 +32,7 @@ class ScanNfcScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('قرّب موبايلك'),
+              BunoTitleBar(tr('قرّب موبايلك', 'Tap your phone')),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, c) {
@@ -45,13 +46,13 @@ class ScanNfcScreen extends StatelessWidget {
                             _Rings(size: math.max(size, 96)),
                             const SizedBox(height: BunoSpace.s7),
                             Text(
-                              'ضهر الموبايل على علامة NFC',
+                              tr('ضهر الموبايل على علامة NFC', 'Back of the phone on the NFC mark'),
                               textAlign: TextAlign.center,
                               style: BunoType.h3,
                             ),
                             const SizedBox(height: BunoSpace.s1),
                             Text(
-                              'على المحطة تحت الشاشة. خليه ثابت ثانية.',
+                              tr('على المحطة تحت الشاشة. خليه ثابت ثانية.', 'On the station under the screen. Hold it still for a second.'),
                               textAlign: TextAlign.center,
                               style: BunoType.bodySm.copyWith(
                                 color: BunoDark.text_secondary,
@@ -67,14 +68,14 @@ class ScanNfcScreen extends StatelessWidget {
               ),
               if (kDebugMode) ...[
                 BunoSecondaryButton(
-                  label: 'محاكاة لمس NFC (ديباج)',
+                  label: tr('محاكاة لمس NFC (ديباج)', 'Simulate NFC tap (debug)'),
                   height: BunoSize.touchMin,
                   compact: true,
                   onPressed: () => Navigator.of(context).pushNamed(AppRoutes.station, arguments: debugCode),
                 ),
                 const SizedBox(height: BunoSpace.s2),
               ],
-              BunoTextLink('امسح الـ QR بدل كده', onTap: () => ScanMethodsScreen.openScan(context)),
+              BunoTextLink(tr('امسح الـ QR بدل كده', 'Scan the QR instead'), onTap: () => ScanMethodsScreen.openScan(context)),
             ],
           ),
         ),

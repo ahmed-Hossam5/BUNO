@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'phone_battery.dart';
+import '../l10n/buno_locale.dart';
 
 /// Lowest charge (percent) a unit needs to be rented out.
 const minReadyCharge = 20;
@@ -21,7 +22,8 @@ class Station {
   Station({
     required this.id,
     required this.code,
-    required this.name,
+    required this._name,
+    this._nameEn,
     required this.walkMinutes,
     required List<int?> bays,
     List<UnitTag?>? units,
@@ -37,7 +39,11 @@ class Station {
 
   /// Printed on the station and in its QR, e.g. `BUN-01`.
   final String code;
-  final String name;
+  final String _name;
+  final String? _nameEn;
+
+  /// In the app language; [_name] alone when there is no English name.
+  String get name => _nameEn == null ? _name : tr(_name, _nameEn);
   final int walkMinutes;
   final List<int?> bays;
 
@@ -90,15 +96,15 @@ class Station {
 /// /stations: best ready 92% (green), 41% (amber), only low units (red),
 /// empty (grey).
 final mockStations = [
-  Station(id: 'st-01', code: 'BUN-01', name: 'محطة التحرير', walkMinutes: 4, bays: [92, 88, 15, 71, null, 64, 9, null], units: [
+  Station(id: 'st-01', code: 'BUN-01', name: 'محطة التحرير', nameEn: 'Tahrir Station', walkMinutes: 4, bays: [92, 88, 15, 71, null, 64, 9, null], units: [
     UnitTag('PB-0417', 31), UnitTag('PB-0398', 30), UnitTag('PB-0405', 27), UnitTag('PB-0421', 29), //
     null, UnitTag('PB-0433', 30), UnitTag('PB-0388', 26), null,
   ]),
-  Station(id: 'st-02', code: 'BUN-02', name: 'محطة الزمالك', walkMinutes: 9, bays: [15, null, null, 9, null, null, null, null], units: [
+  Station(id: 'st-02', code: 'BUN-02', name: 'محطة الزمالك', nameEn: 'Zamalek Station', walkMinutes: 9, bays: [15, null, null, 9, null, null, null, null], units: [
     UnitTag('PB-0512', 28), null, null, UnitTag('PB-0507', 27), null, null, null, null,
   ]),
-  Station(id: 'st-03', code: 'BUN-03', name: 'محطة مدينة نصر', walkMinutes: 15, bays: [null, null, null, null, null, null, null, null]),
-  Station(id: 'st-04', code: 'BUN-04', name: 'محطة المعادي', walkMinutes: 22, bays: [41, 33, 27, null, 25, 22, 12, null], units: [
+  Station(id: 'st-03', code: 'BUN-03', name: 'محطة مدينة نصر', nameEn: 'Nasr City Station', walkMinutes: 15, bays: [null, null, null, null, null, null, null, null]),
+  Station(id: 'st-04', code: 'BUN-04', name: 'محطة المعادي', nameEn: 'Maadi Station', walkMinutes: 22, bays: [41, 33, 27, null, 25, 22, 12, null], units: [
     UnitTag('PB-0611', 32), UnitTag('PB-0604', 31), UnitTag('PB-0619', 30), null, //
     UnitTag('PB-0608', 33), UnitTag('PB-0615', 29), UnitTag('PB-0602', 28), null,
   ]),

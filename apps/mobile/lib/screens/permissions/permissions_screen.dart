@@ -8,6 +8,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /permissions (reference 36_permissions), after sign-up's code check:
 /// location, notifications and camera switches with a one-line reason each
@@ -40,40 +41,40 @@ class PermissionsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('إذنين بس', style: BunoType.h1),
+                      Text(tr('إذنين بس', 'Just two permissions'), style: BunoType.h1),
                       const SizedBox(height: BunoSpace.s1),
                       Text(
-                        'وتقدر تغيّرهم في أي وقت.',
+                        tr('وتقدر تغيّرهم في أي وقت.', 'You can change them any time.'),
                         style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: BunoSpace.s6),
                       _PermissionCard(
                         lottie: 'pin',
-                        title: 'الموقع',
-                        reason: 'عشان نوريك أقرب محطة',
+                        title: tr('الموقع', 'Location'),
+                        reason: tr('عشان نوريك أقرب محطة', 'To show you the nearest station'),
                         value: MockPermissions.location,
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       _PermissionCard(
                         lottie: 'bell',
-                        title: 'الإشعارات',
-                        reason: 'تذكير قبل الساعة الجاية',
+                        title: tr('الإشعارات', 'Notifications'),
+                        reason: tr('تذكير قبل الساعة الجاية', 'A reminder before the next hour'),
                         value: MockPermissions.notifications,
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       _PermissionCard(
                         lottie: 'camera',
-                        title: 'الكاميرا',
-                        reason: 'لمسح الـ QR بس',
+                        title: tr('الكاميرا', 'Camera'),
+                        reason: tr('لمسح الـ QR بس', 'Only for scanning QR codes'),
                         value: MockPermissions.camera,
                       ),
                     ],
                   ),
                 ),
               ),
-              BunoPrimaryButton(label: 'كمّل', onPressed: () => _next(context)),
+              BunoPrimaryButton(label: tr('كمّل', 'Continue'), onPressed: () => _next(context)),
               const SizedBox(height: BunoSpace.s2),
-              BunoTextLink('بعدين', onTap: () => _next(context)),
+              BunoTextLink(tr('بعدين', 'Later'), onTap: () => _next(context)),
             ],
           ),
         ),

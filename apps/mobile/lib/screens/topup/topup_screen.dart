@@ -10,6 +10,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /topup (reference 16_topup): the amount, 50/100/200/500 chips and the
 /// payment method. "كمّل" opens /topup/transfer with a [TopupRequest].
@@ -42,7 +43,7 @@ class _TopupScreenState extends State<TopupScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const TopupHeader('اشحن المحفظة'),
+              TopupHeader(tr('اشحن المحفظة', 'Top up wallet')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
@@ -66,7 +67,7 @@ class _TopupScreenState extends State<TopupScreen> {
                         ],
                       ),
                       const SizedBox(height: BunoSpace.s6),
-                      const BunoSectionTitle('هتدفع إزاي'),
+                      BunoSectionTitle(tr('هتدفع إزاي', 'How will you pay')),
                       const SizedBox(height: BunoSpace.s3),
                       for (final m in TopupMethod.values) ...[
                         if (m != TopupMethod.values.first) const SizedBox(height: BunoSpace.s3),
@@ -80,7 +81,7 @@ class _TopupScreenState extends State<TopupScreen> {
                   ),
                 ),
               ),
-              BunoPrimaryButton(label: 'كمّل', onPressed: _continue),
+              BunoPrimaryButton(label: tr('كمّل', 'Continue'), onPressed: _continue),
             ],
           ),
         ),
@@ -126,7 +127,7 @@ class TopupAmount extends StatelessWidget {
   Widget build(BuildContext context) {
     final number = BunoType.number(BunoType.display).copyWith(fontSize: 72, height: 1.15, color: color);
     return Semantics(
-      label: '${amount.round()} جنيه',
+      label: tr('${amount.round()} جنيه', '${amount.round()} EGP'),
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,

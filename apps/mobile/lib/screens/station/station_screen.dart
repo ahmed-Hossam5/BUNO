@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_routes.dart';
-import '../../data/mock_favorites.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -12,10 +12,11 @@ import '../../widgets/buno_bay_tile.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_logo.dart';
-import '../../widgets/buno_lottie_icon.dart';
+import '../../widgets/buno_heart.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../../l10n/buno_locale.dart';
 
 /// /station (reference 03_station): the station's 8 bays and prices, with a
 /// CTA that takes the most-charged ready unit, or the ready bay the user taps. Unknown code → "station not found".
@@ -27,7 +28,7 @@ class StationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final station = stationByCode(code);
+    final station = Repos.stations.byCode(code);
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -91,8 +92,8 @@ class _StationBodyState extends State<_StationBody> {
                 ),
                 const SizedBox(height: BunoSpace.s1),
                 BunoText(
-                  '${station.readyCount} جاهزين · ${station.emptyCount} خانة فاضية للإرجاع'
-                  ' · ${station.walkMinutes} دقايق مشي',
+                  tr('${station.readyCount} جاهزين · ${station.emptyCount} خانة فاضية للإرجاع', '${station.readyCount} ready · ${station.emptyCount} free bays to return') +
+                  tr(' · ${station.walkMinutes} دقايق مشي', ' · ${station.walkMinutes} min walk'),
                   maxLines: 2,
                   style: BunoType.bodySm.copyWith(
                     color: BunoDark.text_secondary,
@@ -106,14 +107,14 @@ class _StationBodyState extends State<_StationBody> {
                   onSelect: (i) => setState(() => _selected = i),
                 ),
                 const SizedBox(height: BunoSpace.s5),
-                const BunoInfoRow('أول ساعة', '[السعر]', verticalPadding: BunoSpace.s1),
-                const BunoInfoRow('بعدها', '[السعر] / دقيقة', verticalPadding: BunoSpace.s1),
+                BunoInfoRow(tr('أول ساعة', 'First hour'), tr('[السعر]', '[Price]'), verticalPadding: BunoSpace.s1),
+                BunoInfoRow(tr('بعدها', 'After that'), tr('[السعر] / دقيقة', '[Price] / min'), verticalPadding: BunoSpace.s1),
               ],
             ),
           ),
         ),
         BunoPrimaryButton(
-          label: best == null ? 'مفيش وحدات جاهزة' : 'خد الـ ${station.bays[best]}%',
+          label: best == null ? tr('مفيش وحدات جاهزة', 'No units ready') : tr('خد الـ ${station.bays[best]}%', 'Take the ${station.bays[best]}%'),
           icon: BunoIcons.scan,
           onPressed: best == null
               ? null
@@ -137,7 +138,7 @@ class _InfoButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return BunoPressable(
       onTap: () => Navigator.of(context).pushNamed(AppRoutes.stationInfo, arguments: station.code),
-      semanticLabel: 'معلومات المحطة',
+      semanticLabel: tr('معلومات المحطة', 'Station info'),
       child: SizedBox.square(
         dimension: BunoSize.touchMin,
         child: Center(
@@ -180,30 +181,27 @@ class _HeartButtonState extends State<_HeartButton> {
   /// play on open.
   int? _plays;
 
-  void _toggle() {
-    final added = favoriteStations.toggle(widget.station);
+  Future<void> _toggle() async {
     HapticFeedback.selectionClick();
+    final added = await Repos.favorites.toggle(widget.station);
+    if (!mounted) return;
     if (added) setState(() => _plays = (_plays ?? 0) + 1);
-    showBunoToast(context, added ? 'اتضافت للمفضلة' : 'اتشالت من المفضلة');
+    showBunoToast(context, added ? tr('اتضافت للمفضلة', 'Added to favorites') : tr('اتشالت من المفضلة', 'Removed from favorites'));
   }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: favoriteStations,
+      listenable: Repos.favorites,
       builder: (context, _) {
-        final on = favoriteStations.contains(widget.station);
+        final on = Repos.favorites.contains(widget.station);
         return BunoPressable(
           onTap: _toggle,
-          semanticLabel: on ? 'شيلها من المفضلة' : 'ضيفها للمفضلة',
+          semanticLabel: on ? tr('شيلها من المفضلة', 'Remove from favorites') : tr('ضيفها للمفضلة', 'Add to favorites'),
           child: SizedBox.square(
             dimension: BunoSize.touchMin,
             child: Center(
-              child: BunoLottieIcon(
-                name: 'heart',
-                playKey: _plays,
-                color: on ? BunoColors.primary : BunoDark.text_secondary,
-              ),
+              child: BunoHeart(on: on, playKey: _plays),
             ),
           ),
         );
@@ -273,7 +271,7 @@ class _NotFound extends StatelessWidget {
               children: [
                 const BunoIcon(BunoIcons.warning, color: BunoColors.warning, size: BunoSize.iconLg),
                 const SizedBox(height: BunoSpace.s4),
-                Text('مش لاقيين المحطة دي', style: BunoType.h2, textAlign: TextAlign.center),
+                Text(tr('مش لاقيين المحطة دي', "We can't find this station"), style: BunoType.h2, textAlign: TextAlign.center),
                 const SizedBox(height: BunoSpace.s2),
                 if (code != null && code!.isNotEmpty)
                   BunoText(
@@ -284,7 +282,7 @@ class _NotFound extends StatelessWidget {
                   ),
                 const SizedBox(height: BunoSpace.s2),
                 Text(
-                  'اتأكد من الكود المكتوب على المحطة وامسح تاني. مفيش أي فلوس اتخصمت.',
+                  tr('اتأكد من الكود المكتوب على المحطة وامسح تاني. مفيش أي فلوس اتخصمت.', 'Check the code printed on the station and scan again. Nothing was charged.'),
                   textAlign: TextAlign.center,
                   style: BunoType.body.copyWith(color: BunoDark.text_secondary),
                 ),
@@ -293,7 +291,7 @@ class _NotFound extends StatelessWidget {
           ),
         ),
         BunoPrimaryButton(
-          label: 'امسح تاني',
+          label: tr('امسح تاني', 'Scan again'),
           icon: BunoIcons.scan,
           onPressed: () => Navigator.of(context)
               .pushNamedAndRemoveUntil(AppRoutes.scan, (r) => r.isFirst),

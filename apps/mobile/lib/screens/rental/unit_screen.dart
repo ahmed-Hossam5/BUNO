@@ -10,6 +10,7 @@ import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
 import 'active_rental_screen.dart' show spokenDuration;
+import '../../l10n/buno_locale.dart';
 
 /// The unit in hand (reference 41): its RFID tag, charge, temperature, where
 /// it came from and its status. Reads [rentalSession]; without a rental it
@@ -37,7 +38,7 @@ class UnitScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('الوحدة اللي معاك'),
+              BunoTitleBar(tr('الوحدة اللي معاك', 'Your unit')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s5),
@@ -46,10 +47,10 @@ class UnitScreen extends StatelessWidget {
                     children: [
                       _TagCard(id: unit.id, charge: charge),
                       const SizedBox(height: BunoSpace.s3),
-                      BunoInfoRow('الشحن', '$charge%', divider: true),
-                      BunoInfoRow('الحرارة', '${unit.temperature}°', divider: true),
-                      BunoInfoRow('خدتها من', '$code · خانة $bay', divider: true),
-                      BunoInfoRow('الحالة', kept ? 'بقت بتاعتك' : 'معاك · ${spokenDuration(duration)}'),
+                      BunoInfoRow(tr('الشحن', 'Charge'), '$charge%', divider: true),
+                      BunoInfoRow(tr('الحرارة', 'Temperature'), '${unit.temperature}°', divider: true),
+                      BunoInfoRow(tr('خدتها من', 'Picked up at'), tr('$code · خانة $bay', '$code · bay $bay'), divider: true),
+                      BunoInfoRow(tr('الحالة', 'Status'), kept ? tr('بقت بتاعتك', 'Yours now') : tr('معاك · ${spokenDuration(duration)}', 'With you · ${spokenDuration(duration)}')),
                       const SizedBox(height: BunoSpace.s4),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +59,7 @@ class UnitScreen extends StatelessWidget {
                           const SizedBox(width: BunoSpace.s2),
                           Expanded(
                             child: BunoText(
-                              'المحطة بتقرا الشريحة وانت بترجّعها، فبتتسجل باسمك بالظبط.',
+                              tr('المحطة بتقرا الشريحة وانت بترجّعها، فبتتسجل باسمك بالظبط.', 'The station reads the chip when you return it, so it is logged to you exactly.'),
                               style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
                             ),
                           ),
@@ -70,7 +71,7 @@ class UnitScreen extends StatelessWidget {
               ),
               if (!kept)
                 BunoPrimaryButton(
-                  label: 'رجّعها',
+                  label: tr('رجّعها', 'Return it'),
                   onPressed: () => Navigator.of(context).pushNamed(AppRoutes.returnUnit),
                 ),
             ],
@@ -103,7 +104,7 @@ class _TagCard extends StatelessWidget {
       child: Row(
         children: [
           Semantics(
-            label: 'الشحن $charge%',
+            label: tr('الشحن $charge%', 'Charge $charge%'),
             child: Container(
               width: _cellWidth,
               height: _cellHeight,
@@ -132,7 +133,7 @@ class _TagCard extends StatelessWidget {
               children: [
                 BunoText(id, style: BunoType.number(BunoType.h2)),
                 BunoText(
-                  'اتعرفت بشريحة RFID جوه الوحدة',
+                  tr('اتعرفت بشريحة RFID جوه الوحدة', 'Identified by an RFID chip inside the unit'),
                   style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                 ),
               ],

@@ -12,13 +12,14 @@ import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_wallet_card.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../../l10n/buno_locale.dart';
 
 /// Bottom-nav items shared by the tab screens.
-const bunoNavItems = [
-  BunoNavItem(icon: BunoIcons.home, label: 'الرئيسية'),
-  BunoNavItem(icon: BunoIcons.history, label: 'رحلاتي'),
-  BunoNavItem(icon: BunoIcons.wallet, label: 'المحفظة'),
-  BunoNavItem(icon: BunoIcons.profile, label: 'حسابي'),
+List<BunoNavItem> get bunoNavItems => [
+  BunoNavItem(icon: BunoIcons.home, label: tr('الرئيسية', 'Home')),
+  BunoNavItem(icon: BunoIcons.history, label: tr('رحلاتي', 'Trips')),
+  BunoNavItem(icon: BunoIcons.wallet, label: tr('المحفظة', 'Wallet')),
+  BunoNavItem(icon: BunoIcons.profile, label: tr('حسابي', 'Profile')),
 ];
 
 class WalletTransaction {
@@ -38,10 +39,10 @@ class WalletScreen extends StatelessWidget {
   static const _gutter = 24.0;
   static const _navIndex = 2;
 
-  static const _transactions = [
-    WalletTransaction('إيجار بونو', '[اسم المكان] · امبارح', '-[السعر]'),
-    WalletTransaction('شحن المحفظة', 'فيزا 4417 · السبت', '+[المبلغ]', credit: true),
-    WalletTransaction('إيجار بونو', '[اسم المكان] · الخميس', '-[السعر]'),
+  static List<WalletTransaction> get _transactions => [
+    WalletTransaction(tr('إيجار بونو', 'Buno rental'), tr('[اسم المكان] · امبارح', '[Place name] · yesterday'), tr('-[السعر]', '-[Price]')),
+    WalletTransaction(tr('شحن المحفظة', 'Wallet top-up'), tr('فيزا 4417 · السبت', 'Visa 4417 · Saturday'), tr('+[المبلغ]', '+[Amount]'), credit: true),
+    WalletTransaction(tr('إيجار بونو', 'Buno rental'), tr('[اسم المكان] · الخميس', '[Place name] · Thursday'), tr('-[السعر]', '-[Price]')),
   ];
 
   @override
@@ -58,47 +59,47 @@ class WalletScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
           children: [
-            const BunoTabHeader(title: 'المحفظة'),
+            BunoTabHeader(title: tr('المحفظة', 'Wallet')),
             const SizedBox(height: 19.3),
-            const BunoWalletCard(balance: '[الرصيد]', holder: '[اسم المستخدم]', idLast4: '4417'),
+            BunoWalletCard(balance: tr('[الرصيد]', '[Balance]'), holder: tr('[اسم المستخدم]', '[User name]'), idLast4: '4417'),
             const SizedBox(height: BunoSpace.s5),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _QuickAction(
-                  label: 'اشحن',
+                  label: tr('اشحن', 'Top up'),
                   icon: const BunoIcon(BunoIcons.plus, color: BunoDark.on_primary),
                   primary: true,
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.topup),
                 ),
                 _QuickAction(
-                  label: 'كود خصم',
+                  label: tr('كود خصم', 'Promo code'),
                   icon: const BunoLottieIcon(name: 'gift', color: BunoDark.text_primary),
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.promo),
                 ),
                 _QuickAction(
-                  label: 'اشتراكي',
+                  label: tr('اشتراكي', 'My plan'),
                   icon: const BunoLottieIcon(name: 'star', color: BunoDark.text_primary),
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.plans),
                 ),
                 _QuickAction(
-                  label: 'الإيصالات',
+                  label: tr('الإيصالات', 'Receipts'),
                   icon: const BunoIcon(BunoIcons.receipt, color: BunoDark.text_primary),
                   onTap: () => Navigator.of(context).pushNamed(AppRoutes.history),
                 ),
               ],
             ),
             const SizedBox(height: 19.6),
-            const BunoSectionTitle('طرق الدفع'),
+            BunoSectionTitle(tr('طرق الدفع', 'Payment methods')),
             const SizedBox(height: 10.6),
-            const _PaymentMethodRow(label: 'فيزا تنتهي بـ 4417', primary: true),
+            _PaymentMethodRow(label: tr('فيزا تنتهي بـ 4417', 'Visa ending in 4417'), primary: true),
             const SizedBox(height: 12),
             BunoDashedButton(
-              label: 'ضيف طريقة دفع',
-              onPressed: () => showBunoToast(context, 'إضافة كارت هتيجي في الخطوة الجاية'),
+              label: tr('ضيف طريقة دفع', 'Add payment method'),
+              onPressed: () => showBunoToast(context, tr('إضافة كارت هتيجي في الخطوة الجاية', 'Adding a card comes in the next step')),
             ),
             const SizedBox(height: 18),
-            const BunoSectionTitle('آخر العمليات'),
+            BunoSectionTitle(tr('آخر العمليات', 'Recent activity')),
             for (final t in _transactions) _TransactionRow(t),
           ],
         ),
@@ -181,7 +182,7 @@ class _PaymentMethodRow extends StatelessWidget {
           ),
           if (primary)
             Text(
-              'الأساسية',
+              tr('الأساسية', 'Primary'),
               style: BunoType.caption.copyWith(color: BunoColors.secondary),
             ),
         ],

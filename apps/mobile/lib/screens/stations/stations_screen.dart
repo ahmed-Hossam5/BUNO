@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_loading.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -14,16 +15,18 @@ import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
 import '../../widgets/map_markers.dart';
 import '../home/mock_map.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Filter chips on /stations.
 enum StationFilter {
-  hasUnits('فيها وحدات'),
-  nearest('الأقرب'),
-  highCharge('شحن عالي');
+  hasUnits(Tr('فيها وحدات', 'Has units')),
+  nearest(Tr('الأقرب', 'Nearest')),
+  highCharge(Tr('شحن عالي', 'High charge'));
 
-  const StationFilter(this.label);
+  const StationFilter(this._label);
 
-  final String label;
+  final Tr _label;
+  String get label => _label.text;
 
   /// Walk (minutes) that still counts as "nearest".
   static const nearbyMinutes = 10;
@@ -40,7 +43,8 @@ enum StationFilter {
 
 /// "مشي 4 د · 3 جاهزين", or "مفيش وحدات" when nothing is ready.
 String stationMeta(Station s) =>
-    'مشي ${s.walkMinutes} د · ${s.readyCount == 0 ? 'مفيش وحدات' : '${s.readyCount} جاهزين'}';
+    '${tr('مشي ${s.walkMinutes} د', '${s.walkMinutes} min walk')} · '
+        '${s.readyCount == 0 ? tr('مفيش وحدات', 'No units') : tr('${s.readyCount} جاهزين', '${s.readyCount} ready')}';
 
 /// /stations (references 13_map, 14_stations_list): every station on a map
 /// or in a list sorted by walk, with search and filter chips. A station
@@ -62,11 +66,11 @@ class _StationsScreenState extends State<StationsScreen> {
   bool _showMap = true;
   String _query = '';
   final _filters = <StationFilter>{};
-  late String? _selectedId = stationByCode(widget.selectCode)?.id;
+  late String? _selectedId = Repos.stations.byCode(widget.selectCode)?.id;
 
   List<Station> get _visible {
     final q = _query.trim().toLowerCase();
-    return mockStations
+    return Repos.stations.all
         .where((s) => q.isEmpty || s.name.contains(q) || s.code.toLowerCase().contains(q))
         .where((s) => _filters.every((f) => f.matches(s)))
         .toList()
@@ -93,12 +97,12 @@ class _StationsScreenState extends State<StationsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const BunoTitleBar('المحطات'),
+                  BunoTitleBar(tr('المحطات', 'Stations')),
                   const SizedBox(height: BunoSpace.s3),
                   _ViewToggle(showMap: _showMap, onChanged: (map) => setState(() => _showMap = map)),
                   const SizedBox(height: BunoSpace.s3),
                   BunoSearchField(
-                    hint: 'دوّر على مكان أو محطة',
+                    hint: tr('دوّر على مكان أو محطة', 'Search a place or station'),
                     onChanged: (q) => setState(() => _query = q),
                   ),
                 ],
@@ -154,7 +158,7 @@ class _StationsScreenState extends State<StationsScreen> {
               stations: [
                 for (final s in stations)
                   MapStation(
-                    spot(mockStations.indexOf(s)),
+                    spot(Repos.stations.all.indexOf(s)),
                     s.readyCount == 0 ? StationAvailability.none : StationAvailability.available,
                     id: s.id,
                   ),
@@ -163,7 +167,7 @@ class _StationsScreenState extends State<StationsScreen> {
               selectedReadyCount: null,
               user: Offset(MockMap.frameWidth / 2, 30 + 0.47 * (free - 30)),
               markerBuilder: (pin) {
-                final s = mockStations.firstWhere((s) => s.id == pin.id);
+                final s = Repos.stations.all.firstWhere((s) => s.id == pin.id);
                 return StationChargePin(
                   charge: s.topCharge,
                   selected: s == selected,
@@ -240,7 +244,7 @@ class _ViewToggle extends StatelessWidget {
         borderRadius: BorderRadius.circular(BunoRadius.pill),
         border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
       ),
-      child: Row(children: [half('خريطة', true), half('قايمة', false)]),
+      child: Row(children: [half(tr('خريطة', 'Map'), true), half(tr('قايمة', 'List'), false)]),
     );
   }
 }
@@ -344,7 +348,7 @@ class _StationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: '${station.name}، ${stationMeta(station)}',
+      semanticLabel: tr('${station.name}، ${stationMeta(station)}', '${station.name}, ${stationMeta(station)}'),
       child: Container(
         padding: const EdgeInsets.all(BunoSpace.s4),
         decoration: BoxDecoration(
@@ -385,7 +389,7 @@ class _StationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: '${station.name}، ${stationMeta(station)}',
+      semanticLabel: tr('${station.name}، ${stationMeta(station)}', '${station.name}, ${stationMeta(station)}'),
       child: Container(
         height: 73,
         decoration: const BoxDecoration(
@@ -411,7 +415,7 @@ class _NoMatches extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(BunoSpace.s6),
       child: Text(
-        'مفيش محطات بالفلتر ده',
+        tr('مفيش محطات بالفلتر ده', 'No stations match this filter'),
         textAlign: TextAlign.center,
         style: BunoType.body.copyWith(color: BunoDark.text_secondary),
       ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -12,6 +13,7 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// The held bay counting down (reference 34). Reads [reservationSession];
 /// opened directly without a reservation, it reserves at the nearest ready
@@ -27,7 +29,7 @@ class ReservedScreen extends StatefulWidget {
 class _ReservedScreenState extends State<ReservedScreen> {
   Timer? _ticker;
 
-  static Station get _fallbackStation => nearestReadyStation() ?? mockStations.first;
+  static Station get _fallbackStation => Repos.stations.nearestReady() ?? Repos.stations.all.first;
 
   @override
   void initState() {
@@ -42,7 +44,7 @@ class _ReservedScreenState extends State<ReservedScreen> {
     }
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (reservationSession.expireIfDue()) {
-        _leave('خلص وقت الحجز والخانة اتفتحت لغيرك');
+        _leave(tr('خلص وقت الحجز والخانة اتفتحت لغيرك', 'Your hold expired and the bay is open to others'));
       } else {
         setState(() {});
       }
@@ -57,7 +59,7 @@ class _ReservedScreenState extends State<ReservedScreen> {
 
   void _cancel() {
     reservationSession.cancel();
-    _leave('اتلغى الحجز');
+    _leave(tr('اتلغى الحجز', 'Reservation cancelled'));
   }
 
   void _leave(String message) {
@@ -87,7 +89,7 @@ class _ReservedScreenState extends State<ReservedScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('محجوزك'),
+              BunoTitleBar(tr('محجوزك', 'Your reservation')),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
@@ -100,13 +102,13 @@ class _ReservedScreenState extends State<ReservedScreen> {
                           child: _Countdown(remaining: remaining),
                         ),
                         const SizedBox(height: BunoSpace.s7),
-                        BunoText('خانتك', style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
+                        BunoText(tr('خانتك', 'Your bay'), style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
                         BunoText(
                           '#${bay + 1}',
                           style: BunoType.display.copyWith(color: BunoColors.primary),
                         ),
                         BunoText(
-                          '${station.name} · [الوقت] مشي',
+                          tr('${station.name} · [الوقت] مشي', '${station.name} · [time] walk'),
                           textAlign: TextAlign.center,
                           style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
                         ),
@@ -116,12 +118,12 @@ class _ReservedScreenState extends State<ReservedScreen> {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'وصلت؟ امسح',
+                label: tr('وصلت؟ امسح', 'Here? Scan'),
                 icon: BunoIcons.scan,
                 onPressed: () => Navigator.of(context).pushNamed(AppRoutes.scan),
               ),
               const SizedBox(height: BunoSpace.s2),
-              BunoTextLink('ألغي الحجز', onTap: _cancel),
+              BunoTextLink(tr('ألغي الحجز', 'Cancel reservation'), onTap: _cancel),
             ],
           ),
         ),
@@ -142,7 +144,7 @@ class _Countdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = remaining.inMinutes, s = remaining.inSeconds % 60;
     return Semantics(
-      label: 'فاضل على الحجز $m دقيقة و$s ثانية',
+      label: tr('فاضل على الحجز $m دقيقة و$s ثانية', 'Reservation ends in $m minutes and $s seconds'),
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -160,7 +162,7 @@ class _Countdown extends StatelessWidget {
             ),
           ),
           const SizedBox(height: BunoSpace.s2),
-          BunoText('فاضل على الحجز', style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
+          BunoText(tr('فاضل على الحجز', 'Hold ends in'), style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
         ],
       ),
     );

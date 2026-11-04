@@ -13,6 +13,7 @@ import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../station/confirm_screen.dart' show showLowBalanceSheet;
 import 'sos_avatar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /sos/help (reference 51): the friend's side of «إلحقني». "ادفعله بونو"
 /// takes the first hour ([mockMinBalance], shown as `[سعر أول ساعة]`) from
@@ -37,8 +38,8 @@ class SosHelpScreen extends StatelessWidget {
     rentalSession.balance -= mockMinBalance;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('دفعت ل$mockSosAsker أول ساعة. هيوصله إشعار.'),
+      ..showSnackBar(SnackBar(
+        content: Text(tr('دفعت ل$mockSosAsker أول ساعة. هيوصله إشعار.', "You paid $mockSosAsker's first hour. They'll be notified.")),
         behavior: SnackBarBehavior.floating,
       ));
     _leave(context);
@@ -55,11 +56,11 @@ class SosHelpScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   BunoLogo(height: 32, glow: false),
-                  BunoStatusPill('إلحقني', color: BunoColors.error),
+                  BunoStatusPill(tr('إلحقني', 'Help me out'), color: BunoColors.error),
                 ],
               ),
               Expanded(
@@ -99,14 +100,14 @@ class SosHelpScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: BunoSpace.s4),
                       BunoText(
-                        '$mockSosAsker بيقولك\n«إلحقني»',
+                        tr('$mockSosAsker بيقولك\n«إلحقني»', '$mockSosAsker is asking you\n“Help me out”'),
                         textAlign: TextAlign.center,
                         style: BunoType.h1,
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       BunoText(
-                        'موبايله على $mockSosAskerCharge% وواقف عند [اسم المكان]. '
-                        'ادفعله أول ساعة وهو ياخد الباور بانك.',
+                        tr('موبايله على $mockSosAskerCharge% وواقف عند [اسم المكان]. ', 'Their phone is at $mockSosAskerCharge% and they are at [place name]. ') +
+                        tr('ادفعله أول ساعة وهو ياخد الباور بانك.', 'Pay their first hour and they take the power bank.'),
                         textAlign: TextAlign.center,
                         style: secondary,
                       ),
@@ -118,10 +119,10 @@ class SosHelpScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(BunoRadius.lg),
                           border: Border.all(color: BunoDark.border),
                         ),
-                        child: const Column(
+                        child: Column(
                           children: [
-                            BunoInfoRow('هتدفع', '[سعر أول ساعة]', divider: true),
-                            BunoInfoRow('بعد الساعة', 'على حسابه هو'),
+                            BunoInfoRow(tr('هتدفع', "You'll pay"), tr('[سعر أول ساعة]', '[First hour price]'), divider: true),
+                            BunoInfoRow(tr('بعد الساعة', 'After the hour'), tr('على حسابه هو', "It's on them")),
                           ],
                         ),
                       ),
@@ -129,9 +130,9 @@ class SosHelpScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              BunoPrimaryButton(label: 'ادفعله بونو', onPressed: () => _pay(context)),
+              BunoPrimaryButton(label: tr('ادفعله بونو', 'Pay for their Buno'), onPressed: () => _pay(context)),
               const SizedBox(height: BunoSpace.s2),
-              BunoTextLink('مش دلوقتي', onTap: () => _leave(context)),
+              BunoTextLink(tr('مش دلوقتي', 'Not now'), onTap: () => _leave(context)),
             ],
           ),
         ),

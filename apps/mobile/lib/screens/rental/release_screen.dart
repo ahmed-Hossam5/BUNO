@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -10,6 +11,7 @@ import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /release (reference 07_release): the open bay's number in a green square.
 /// "خدتها" confirms the pickup and opens /rental in place of the rental flow.
@@ -30,7 +32,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     // Opened directly (`--route /release`): open the mock's best bay.
     final s = rentalSession.state;
     if (s == RentalState.idle || s == RentalState.returned) {
-      final station = mockStations.first;
+      final station = Repos.stations.all.first;
       unawaited(rentalSession.unlock(station, station.bestBayIndex!));
     }
     rentalSession.addListener(_onSession);
@@ -91,11 +93,11 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
                             ),
                           ),
                           const SizedBox(height: BunoSpace.s3),
-                          Text('اسحب الباور بانك من خانة', textAlign: TextAlign.center, style: secondary),
+                          Text(tr('اسحب الباور بانك من خانة', 'Pull the power bank from bay'), textAlign: TextAlign.center, style: secondary),
                           const SizedBox(height: BunoSpace.s4),
                           Center(
                             child: Semantics(
-                              label: 'خانة $bay',
+                              label: tr('خانة $bay', 'Bay $bay'),
                               excludeSemantics: true,
                               child: Container(
                                 width: _square,
@@ -122,13 +124,13 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
                           ),
                           const SizedBox(height: BunoSpace.s6),
                           Text(
-                            'النور الأخضر بيرمش عليها',
+                            tr('النور الأخضر بيرمش عليها', 'The green light is blinking on it'),
                             textAlign: TextAlign.center,
                             style: BunoType.h2,
                           ),
                           const SizedBox(height: BunoSpace.s3),
                           Text(
-                            'الكابل جوه الوحدة. وصّله بموبايلك وامشي.',
+                            tr('الكابل جوه الوحدة. وصّله بموبايلك وامشي.', 'The cable is inside the unit. Plug it into your phone and go.'),
                             textAlign: TextAlign.center,
                             style: secondary,
                           ),
@@ -137,7 +139,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
                     ),
                   ),
                 ),
-                BunoPrimaryButton(label: 'خدتها', onPressed: released ? _took : null),
+                BunoPrimaryButton(label: tr('خدتها', 'Got it'), onPressed: released ? _took : null),
               ],
             ),
           ),

@@ -26,7 +26,8 @@ for the first screens).
 | Type the station code | 02 | `/scan/code` |
 | Scan methods (QR, NFC, code) | 38 | `/scan/methods` |
 | NFC tap | 39 | `/scan/nfc` |
-| Station: bays and best unit | 03 | `/station` |
+| Station: bays and best unit (heart, "i") | 03 | `/station` |
+| Station info (hours, return bays, directions) | 84 | `/station/info` |
 | Confirm unlock (low-balance sheet) | 04, 05 | `/confirm` |
 | Verifying checks | 40 | `/verifying` |
 | Unlocking stages (bay-stuck state) | 06, 29 | `/unlocking` |
@@ -36,7 +37,7 @@ for the first screens).
 | Report a problem | 09 | `/report` |
 | How to return (station-full state) | 10, 30 | `/return` |
 | Returned | 11 | `/return/done` |
-| Receipt | 12 | `/receipt` |
+| Receipt (rate sheet at 3 stars or less) | 12, 64 | `/receipt` |
 | Stations map / list (loading skeleton) | 13, 14, 32 | `/stations` |
 | Trip history, رحلاتي tab (skeleton, empty state) | 15, 32, 33 | `/history` |
 | Top-up amount and method | 16 | `/topup` |
@@ -53,6 +54,11 @@ for the first screens).
 | Referral | 25 | `/referral` |
 | No internet | 26 | `/offline` |
 | Offline unlock code | 27 | `/offline-code` |
+| Favorite stations (empty state) | 48, 65 | `/favorites` |
+| Discount code | 49 | `/promo` |
+| «إلحقني»: ask a friend, friend's side, paid | 50, 51, 52 | `/sos`, `/sos/help`, `/sos/got` |
+| Faculty league, last month's winner | 53, 54 | `/league`, `/league/win` |
+| Exam-week home, study night | 55, 56 | `/exam`, `/exam/night` |
 
 The bottom nav switches Home / رحلاتي / Wallet / Profile.
 

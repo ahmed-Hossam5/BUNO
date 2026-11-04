@@ -12,6 +12,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import 'topup_screen.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /topup/pending (reference 18_topup_pending): the transfer is under
 /// review. The mock review ([reviewTopup]) takes [topupReviewDelay], then
@@ -52,14 +53,14 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
             child: BunoEmptyState(
-              header: const TopupHeader('الشحن'),
+              header: TopupHeader(tr('الشحن', 'Top-up')),
               icon: const BunoLottieIcon(name: 'nav_wallet', size: 40, color: BunoColors.error, playKey: 0),
-              title: 'التحويل اترفض',
-              body: 'رقم العملية مش موجود في كشف الحساب، ومفيش فلوس اتخصمت من محفظتك. '
-                  'اتأكد من الرقم وارفع الإيصال تاني.',
-              actionLabel: 'ارفع إيصال تاني',
+              title: tr('التحويل اترفض', 'Transfer declined'),
+              body: tr('رقم العملية مش موجود في كشف الحساب، ومفيش فلوس اتخصمت من محفظتك. ', "The transaction number isn't on the statement, and nothing was taken from your wallet. ") +
+                  tr('اتأكد من الرقم وارفع الإيصال تاني.', 'Check the number and upload the receipt again.'),
+              actionLabel: tr('ارفع إيصال تاني', 'Upload another receipt'),
               onAction: () => Navigator.of(context).pushReplacementNamed(AppRoutes.topupTransfer, arguments: request),
-              linkLabel: 'كلّمنا',
+              linkLabel: tr('كلّمنا', 'Contact us'),
               onLink: () => Navigator.of(context).pushNamed(AppRoutes.help),
             ),
           ),
@@ -76,7 +77,7 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const TopupHeader('شحن تحت المراجعة', back: false),
+                TopupHeader(tr('شحن تحت المراجعة', 'Top-up under review'), back: false),
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
@@ -87,7 +88,7 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
                           const Center(child: BunoLottieIcon(name: 'buno_loader', size: 96, loop: true)),
                           const SizedBox(height: BunoSpace.s4),
                           BunoText(
-                            '${request.amount} جنيه جايين في السكة',
+                            tr('${request.amount} جنيه جايين في السكة', '${request.amount} EGP on the way'),
                             textAlign: TextAlign.center,
                             style: BunoType.h2.copyWith(color: BunoColors.warning),
                           ),
@@ -104,11 +105,11 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
                               borderRadius: BorderRadius.circular(BunoRadius.lg),
                               border: Border.all(color: BunoDark.border),
                             ),
-                            child: const Column(
+                            child: Column(
                               children: [
-                                _Step('استلمنا الطلب', 'دلوقتي', _StepStatus.done),
-                                _Step('بنراجع التحويل', 'عادةً في خلال 15 دقيقة', _StepStatus.current),
-                                _Step('اتضاف للرصيد', null, _StepStatus.next, last: true),
+                                _Step(tr('استلمنا الطلب', 'Request received'), tr('دلوقتي', 'Now'), _StepStatus.done),
+                                _Step(tr('بنراجع التحويل', 'Reviewing the transfer'), tr('عادةً في خلال 15 دقيقة', 'Usually within 15 minutes'), _StepStatus.current),
+                                _Step(tr('اتضاف للرصيد', 'Added to balance'), null, _StepStatus.next, last: true),
                               ],
                             ),
                           ),
@@ -119,12 +120,12 @@ class _TopupPendingScreenState extends State<TopupPendingScreen> {
                 ),
                 if (kDebugMode)
                   BunoTextLink(
-                    'تجربة: التحويل اترفض',
+                    tr('تجربة: التحويل اترفض', 'Test: transfer declined'),
                     onTap: () => setState(() => _declined = true),
                     color: BunoColors.info,
                   ),
                 BunoText(
-                  'هنبعتلك إشعار أول ما الرصيد يوصل.',
+                  tr('هنبعتلك إشعار أول ما الرصيد يوصل.', "We'll notify you as soon as the balance arrives."),
                   textAlign: TextAlign.center,
                   style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                 ),

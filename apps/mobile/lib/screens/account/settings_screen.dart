@@ -12,6 +12,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'account_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Settings (reference 21). Toggles live in [MockSettings] (memory only);
 /// "تقليل الحركة" stops every BunoLottieIcon in the app.
@@ -27,72 +28,67 @@ class SettingsScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: BunoDark.elevated,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BunoRadius.xl)),
-        title: Text('تمسح حسابك؟', style: BunoType.title),
+        title: Text(tr('تمسح حسابك؟', 'Delete your account?'), style: BunoType.title),
         content: Text(
-          'هتخسر رحلاتك ورصيدك ومش هتقدر ترجّعهم.',
+          tr('هتخسر رحلاتك ورصيدك ومش هتقدر ترجّعهم.', "You'll lose your trips and balance and can't get them back."),
           style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('لأ', style: BunoType.body.copyWith(color: BunoDark.text_primary)),
+            child: Text(tr('لأ', 'No'), style: BunoType.body.copyWith(color: BunoDark.text_primary)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('امسح', style: BunoType.body.copyWith(fontWeight: FontWeight.w700, color: BunoColors.error)),
+            child: Text(tr('امسح', 'Delete'), style: BunoType.body.copyWith(fontWeight: FontWeight.w700, color: BunoColors.error)),
           ),
         ],
       ),
     );
     if (ok != true || !context.mounted) return;
-    showBunoToast(context, 'اتمسح الحساب');
+    showBunoToast(context, tr('اتمسح الحساب', 'Account deleted'));
     _logout(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return AccountScaffold(
-      title: 'الإعدادات',
+      title: tr('الإعدادات', 'Settings'),
       children: [
-        _ToggleRow(lottie: 'bell', label: 'تذكير قبل الساعة الجاية', value: MockSettings.hourReminder),
+        _ToggleRow(lottie: 'bell', label: tr('تذكير قبل الساعة الجاية', 'Remind me before the next hour'), value: MockSettings.hourReminder),
         accountDivider,
-        _ToggleRow(lottie: 'battery_low', label: 'تنبيه لما بطاريتي تقل', value: MockSettings.lowBatteryAlert),
+        _ToggleRow(lottie: 'battery_low', label: tr('تنبيه لما بطاريتي تقل', 'Alert me when my battery is low'), value: MockSettings.lowBatteryAlert),
         accountDivider,
-        _ToggleRow(lottie: 'moon', label: 'تقليل الحركة', value: MockSettings.reduceMotion),
+        _ToggleRow(lottie: 'moon', label: tr('تقليل الحركة', 'Reduce motion'), value: MockSettings.reduceMotion),
         accountDivider,
         if (kDebugMode) ...[
-          _ToggleRow(lottie: 'offline', label: 'تجربة: من غير نت', value: MockSettings.simulateOffline),
+          _ToggleRow(lottie: 'offline', label: tr('تجربة: من غير نت', 'Test: offline'), value: MockSettings.simulateOffline),
           accountDivider,
-          _ToggleRow(lottie: 'calendar', label: 'تجربة: أسبوع الامتحانات', value: MockSettings.examMode),
+          _ToggleRow(lottie: 'calendar', label: tr('تجربة: أسبوع الامتحانات', 'Test: exam week'), value: MockSettings.examMode),
           accountDivider,
           const _BatteryDebugRow(),
           accountDivider,
         ],
-        _SettingsRow(
-          lottie: 'globe',
-          label: 'اللغة',
-          value: 'العربية',
-          onTap: () => showBunoToast(context, 'لغات تانية هتيجي قريب'),
-        ),
+        const _LanguageRow(),
         accountDivider,
         _SettingsRow(
           lottie: 'shield',
-          label: 'الخصوصية والشروط',
-          onTap: () => showBunoToast(context, 'الخصوصية والشروط هتكون جاهزة قريب'),
+          label: tr('الخصوصية والشروط', 'Privacy and terms'),
+          onTap: () => showBunoToast(context, tr('الخصوصية والشروط هتكون جاهزة قريب', 'Privacy and terms are coming soon')),
         ),
         accountDivider,
         _SettingsRow(
           lottie: 'chat_typing',
-          label: 'كلّمنا على واتساب',
-          onTap: () => showBunoToast(context, 'بنفتح واتساب الدعم…'),
+          label: tr('كلّمنا على واتساب', 'Message us on WhatsApp'),
+          onTap: () => showBunoToast(context, tr('بنفتح واتساب الدعم…', 'Opening support on WhatsApp…')),
         ),
         accountDivider,
         const SizedBox(height: BunoSpace.s7),
-        _SettingsRow(icon: BunoIcons.logout, label: 'خروج', onTap: () => _logout(context)),
+        _SettingsRow(icon: BunoIcons.logout, label: tr('خروج', 'Log out'), onTap: () => _logout(context)),
         accountDivider,
         _SettingsRow(
           lottie: 'trash',
-          label: 'حذف الحساب',
+          label: tr('حذف الحساب', 'Delete account'),
           color: BunoColors.error,
           onTap: () => _confirmDelete(context),
         ),
@@ -171,7 +167,7 @@ class _BatteryDebugRow extends StatelessWidget {
       builder: (context, current, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SettingsRow(lottie: 'battery_fill', label: 'تجربة: البطارية', value: current.label),
+          _SettingsRow(lottie: 'battery_fill', label: tr('تجربة: البطارية', 'Test: battery'), value: current.label),
           Padding(
             padding: const EdgeInsets.only(bottom: BunoSpace.s4),
             child: Wrap(
@@ -183,6 +179,40 @@ class _BatteryDebugRow extends StatelessWidget {
                     label: option.label,
                     selected: option == current,
                     onTap: () => PhoneBattery.debugOverride.value = option,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "اللغة" / "Language": Arabic (right-to-left) or English
+/// (left-to-right). Switching relays out the whole app at once.
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: BunoLocale.current,
+      builder: (context, current, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SettingsRow(lottie: 'globe', label: tr('اللغة', 'Language'), value: BunoLocale.nameOf(current)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: BunoSpace.s4),
+            child: Wrap(
+              spacing: BunoSpace.s2,
+              runSpacing: BunoSpace.s2,
+              children: [
+                for (final locale in BunoLocale.supported)
+                  _Choice(
+                    label: BunoLocale.nameOf(locale),
+                    selected: locale == current,
+                    onTap: () => BunoLocale.current.value = locale,
                   ),
               ],
             ),

@@ -1,13 +1,17 @@
 import 'package:flutter/foundation.dart';
+import '../l10n/buno_locale.dart';
 
 /// A reward on /promo: free minutes from a code, a referral, a plan discount.
 class PromoOffer {
-  const PromoOffer({required this.title, required this.source, this.expired = false});
+  const PromoOffer({required this._title, required this._source, this.expired = false});
 
-  final String title;
+  final Tr _title;
+  final Tr _source;
+
+  String get title => _title.text;
 
   /// Where it came from and until when.
-  final String source;
+  String get source => _source.text;
   final bool expired;
 }
 
@@ -20,13 +24,13 @@ class PromoSession extends ChangeNotifier {
 
   /// Codes that work in the mock, upper-case.
   static const _codes = {
-    'WELCOME30': PromoOffer(title: '[المدة] ببلاش', source: 'من كود WELCOME30 · لحد [التاريخ]'),
-    'BUNO10': PromoOffer(title: 'خصم على إيجار', source: 'من كود BUNO10 · لحد [التاريخ]'),
+    'WELCOME30': PromoOffer(title: Tr('[المدة] ببلاش', '[Duration] free'), source: Tr('من كود WELCOME30 · لحد [التاريخ]', 'From code WELCOME30 · until [date]')),
+    'BUNO10': PromoOffer(title: Tr('خصم على إيجار', 'Rental discount'), source: Tr('من كود BUNO10 · لحد [التاريخ]', 'From code BUNO10 · until [date]')),
   };
 
   static const _seed = [
-    PromoOffer(title: 'دعوة صاحب', source: 'اتضافت لما [اسم الصاحب] خد أول بونو'),
-    PromoOffer(title: 'خصم أول اشتراك', source: 'انتهى في [التاريخ]', expired: true),
+    PromoOffer(title: Tr('دعوة صاحب', 'Friend invite'), source: Tr('اتضافت لما [اسم الصاحب] خد أول بونو', 'Added when [friend name] took their first Buno')),
+    PromoOffer(title: Tr('خصم أول اشتراك', 'First plan discount'), source: Tr('انتهى في [التاريخ]', 'Expired on [date]'), expired: true),
   ];
 
   final List<PromoOffer> _offers;

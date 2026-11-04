@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'data/repositories.dart';
 import 'data/mock_rental.dart';
 import 'theme/buno_tokens_ext.dart';
 import 'data/mock_topup.dart';
@@ -53,6 +54,7 @@ import 'screens/topup/topup_pending_screen.dart';
 import 'screens/topup/topup_screen.dart';
 import 'screens/topup/transfer_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
+import 'l10n/buno_locale.dart';
 
 /// Route names. `flutter run --route <name>` (or `/#<name>` on web) opens a
 /// screen directly.
@@ -234,15 +236,15 @@ class AppRoutes {
       confirm => switch (settings.arguments) {
           (Station s, int bay) => ConfirmScreen(station: s, bayIndex: bay),
           _ => ConfirmScreen(
-              station: mockStations.first,
-              bayIndex: mockStations.first.bestBayIndex!,
+              station: Repos.stations.all.first,
+              bayIndex: Repos.stations.all.first.bestBayIndex!,
             ),
         },
       verifying => switch (settings.arguments) {
           (Station s, int bay) => VerifyingScreen(station: s, bayIndex: bay),
           _ => VerifyingScreen(
-              station: mockStations.first,
-              bayIndex: mockStations.first.bestBayIndex!,
+              station: Repos.stations.all.first,
+              bayIndex: Repos.stations.all.first.bestBayIndex!,
             ),
         },
       unlocking => const UnlockingScreen(),
@@ -324,10 +326,10 @@ class AppRoutes {
     if (name == null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('الشاشة دي هتكون جاهزة قريب'),
+        ..showSnackBar(SnackBar(
+          content: Text(tr('الشاشة دي هتكون جاهزة قريب', 'This screen is coming soon')),
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ));
       return;
     }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import 'buno_icon.dart';
+import '../l10n/buno_locale.dart';
 
 /// Input (components.md "Inputs"): 54 high, radius 16, `--color-card` fill,
 /// 1px border, 16pt inner padding, label 13 above, helper/error 12 below.
@@ -239,9 +240,10 @@ class BunoCheckbox extends StatelessWidget {
 
 /// "—— أو ——" separator.
 class BunoOrDivider extends StatelessWidget {
-  const BunoOrDivider({super.key, this.label = 'أو'});
+  const BunoOrDivider({super.key, this.label});
 
-  final String label;
+  /// Defaults to "أو" / "or".
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -254,7 +256,7 @@ class BunoOrDivider extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            label,
+            label ?? tr('أو', 'or'),
             style: BunoType.body.copyWith(color: BunoDark.text_secondary),
           ),
         ),
@@ -284,7 +286,7 @@ class BunoOtpField extends StatefulWidget {
     this.autofillHints = const [AutofillHints.oneTimeCode],
     this.cellWidth = 56,
     this.cellGap = 12,
-    this.semanticLabel = 'الكود',
+    this.semanticLabel,
   });
 
   final int length;
@@ -302,7 +304,8 @@ class BunoOtpField extends StatefulWidget {
   final double cellGap;
 
   /// Read by screen readers for the tappable row of cells.
-  final String semanticLabel;
+  /// Defaults to "الكود" / "Code".
+  final String? semanticLabel;
 
   @override
   State<BunoOtpField> createState() => _BunoOtpFieldState();
@@ -338,7 +341,7 @@ class _BunoOtpFieldState extends State<BunoOtpField> {
   Widget build(BuildContext context) {
     final text = _c.text;
     return Semantics(
-      label: widget.semanticLabel,
+      label: widget.semanticLabel ?? tr('الكود', 'Code'),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: GestureDetector(

@@ -14,8 +14,9 @@ import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
 import '../rental/active_rental_screen.dart' show spokenDuration;
 import '../wallet/wallet_screen.dart' show bunoNavItems;
+import '../../l10n/buno_locale.dart';
 
-const _weekdays = ['الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت', 'الحد'];
+List<String> get _weekdays => [tr('الاتنين', 'Monday'), tr('التلات', 'Tuesday'), tr('الأربع', 'Wednesday'), tr('الخميس', 'Thursday'), tr('الجمعة', 'Friday'), tr('السبت', 'Saturday'), tr('الحد', 'Sunday')];
 
 /// When a trip ended: "النهارده", "امبارح", a weekday within the last week,
 /// else day/month.
@@ -23,8 +24,8 @@ String tripDay(DateTime ended, {DateTime? now}) {
   final today = DateUtils.dateOnly(now ?? DateTime.now());
   final days = today.difference(DateUtils.dateOnly(ended)).inDays;
   return switch (days) {
-    0 => 'النهارده',
-    1 => 'امبارح',
+    0 => tr('النهارده', 'Today'),
+    1 => tr('امبارح', 'Yesterday'),
     < 7 => _weekdays[ended.weekday - 1],
     _ => '${ended.day}/${ended.month}',
   };
@@ -68,15 +69,15 @@ class HistoryScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
                 children: [
-                  const BunoTabHeader(title: 'رحلاتي'),
+                  BunoTabHeader(title: tr('رحلاتي', 'My trips')),
                   const SizedBox(height: 19),
                   Row(
                     children: [
-                      Expanded(child: _Stat(value: hours, label: 'ساعة شحن', highlight: true)),
+                      Expanded(child: _Stat(value: hours, label: tr('ساعة شحن', 'Hours charged'), highlight: true)),
                       const SizedBox(width: 10),
-                      Expanded(child: _Stat(value: trips.length, label: 'إيجار')),
+                      Expanded(child: _Stat(value: trips.length, label: tr('إيجار', 'Rentals'))),
                       const SizedBox(width: 10),
-                      Expanded(child: _Stat(value: stations, label: 'محطات')),
+                      Expanded(child: _Stat(value: stations, label: tr('محطات', 'Stations'))),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -145,11 +146,11 @@ class _TripRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meta = trip.kept
-        ? '${tripDay(trip.endedAt)} · الوحدة بقت معاك'
-        : '${tripDay(trip.endedAt)} · ${spokenDuration(trip.duration, zero: 'أقل من دقيقة')}';
+        ? tr('${tripDay(trip.endedAt)} · الوحدة بقت معاك', '${tripDay(trip.endedAt)} · You kept the unit')
+        : '${tripDay(trip.endedAt)} · ${spokenDuration(trip.duration, zero: tr('أقل من دقيقة', 'Under a minute'))}';
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: '${trip.station.name}، $meta',
+      semanticLabel: tr('${trip.station.name}، $meta', '${trip.station.name}, $meta'),
       child: Container(
         height: 73,
         decoration: const BoxDecoration(
@@ -178,7 +179,7 @@ class _TripRow extends StatelessWidget {
             ),
             const SizedBox(width: BunoSpace.s3),
             Text(
-              trip.kept ? '[المبلغ]' : '[السعر]',
+              trip.kept ? tr('[المبلغ]', '[Amount]') : tr('[السعر]', '[Price]'),
               style: BunoType.body.copyWith(
                 fontWeight: FontWeight.w700,
                 height: 1.3,
@@ -205,7 +206,7 @@ class _Skeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const BunoTabHeader(title: 'رحلاتي'),
+          BunoTabHeader(title: tr('رحلاتي', 'My trips')),
           const SizedBox(height: 19),
           Expanded(
             child: BunoSkeletonList(
@@ -239,11 +240,11 @@ class _Empty extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(gutter, 21, gutter, 24),
       child: BunoEmptyState(
-        header: const BunoTabHeader(title: 'رحلاتي'),
+        header: BunoTabHeader(title: tr('رحلاتي', 'My trips')),
         icon: const BunoLottieIcon(name: 'clock', size: 40, color: BunoDark.text_secondary),
-        title: 'لسه مأجرتش',
-        body: 'مفيش رحلات لسه، ومتخصمش منك أي فلوس. أول ما تاخد بونو، رحلاتك وإيصالاتك هتظهر هنا.',
-        actionLabel: 'دوّر على محطة',
+        title: tr('لسه مأجرتش', "You haven't rented yet"),
+        body: tr('مفيش رحلات لسه، ومتخصمش منك أي فلوس. أول ما تاخد بونو، رحلاتك وإيصالاتك هتظهر هنا.', "No trips yet, and you haven't been charged. Once you take a Buno, your trips and receipts will show up here."),
+        actionLabel: tr('دوّر على محطة', 'Find a station'),
         onAction: () => Navigator.of(context).pushNamed(AppRoutes.stations),
       ),
     );

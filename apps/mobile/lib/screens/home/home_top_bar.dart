@@ -7,6 +7,7 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Logo on the start side (right in RTL); battery status and profile on the
 /// end side (left in RTL).
@@ -53,7 +54,7 @@ class _ProfileButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return BunoPressable(
       onTap: onTap ?? () {},
-      semanticLabel: 'حسابي',
+      semanticLabel: tr('حسابي', 'Profile'),
       // 44pt touch target around the 40pt visual.
       child: SizedBox.square(
         dimension: BunoSize.touchMin,
@@ -101,8 +102,10 @@ class _BatteryStatus extends StatelessWidget {
                     ? BunoIcons.batteryFull
                     : BunoIcons.battery;
     final semantics = percent == null
-        ? 'شحن موبايلك مش معروف'
-        : 'شحن موبايلك $percent%${reading.charging ? '، بيشحن' : ''}';
+        ? tr('شحن موبايلك مش معروف', "Your phone's charge is unknown")
+        : reading.charging
+            ? tr('شحن موبايلك $percent%، بيشحن', "Your phone's charge is $percent%, charging")
+            : tr('شحن موبايلك $percent%', "Your phone's charge is $percent%");
     return Semantics(
       label: semantics,
       liveRegion: true,

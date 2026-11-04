@@ -9,6 +9,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'account_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Invite a friend (ادعي صاحبك, reference 25): referral code with copy,
 /// share on WhatsApp as the primary action (snackbar only for now).
@@ -30,25 +31,25 @@ class _ReferralScreenState extends State<ReferralScreen> {
     await Clipboard.setData(const ClipboardData(text: ReferralScreen.code));
     if (!mounted) return;
     setState(() => _copies++);
-    showBunoToast(context, 'اتنسخ الكود');
+    showBunoToast(context, tr('اتنسخ الكود', 'Code copied'));
   }
 
   @override
   Widget build(BuildContext context) {
     final headline = BunoType.h2.copyWith(height: 1.3);
     return AccountScaffold(
-      title: 'ادعي صاحبك',
+      title: tr('ادعي صاحبك', 'Invite a friend'),
       button: BunoPrimaryButton(
-        label: 'ابعت على واتساب',
+        label: tr('ابعت على واتساب', 'Send on WhatsApp'),
         leading: const BunoLottieIcon(name: 'share', playKey: true, color: BunoDark.on_primary),
-        onPressed: () => showBunoToast(context, 'بنفتح واتساب عشان تبعت الكود…'),
+        onPressed: () => showBunoToast(context, tr('بنفتح واتساب عشان تبعت الكود…', 'Opening WhatsApp to send the code…')),
       ),
       children: [
         const SizedBox(height: BunoSpace.s6),
         const Center(child: BunoLottieIcon(name: 'gift', size: _gift, playKey: true, color: BunoColors.primary)),
         const SizedBox(height: BunoSpace.s4),
-        BunoText('30 دقيقة ببلاش', textAlign: TextAlign.center, style: headline),
-        Text('ليك ولصاحبك', textAlign: TextAlign.center, style: headline.copyWith(color: BunoColors.primary)),
+        BunoText(tr('30 دقيقة ببلاش', '30 free minutes'), textAlign: TextAlign.center, style: headline),
+        Text(tr('ليك ولصاحبك', 'For you and your friend'), textAlign: TextAlign.center, style: headline.copyWith(color: BunoColors.primary)),
         const SizedBox(height: BunoSpace.s5),
         Container(
           height: 64,
@@ -72,7 +73,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
               ),
               BunoPressable(
                 onTap: _copy,
-                semanticLabel: 'نسخ',
+                semanticLabel: tr('نسخ', 'Copy'),
                 child: Container(
                   height: BunoSize.touchMin,
                   padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s3),
@@ -87,7 +88,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         color: BunoColors.primary,
                       ),
                       const SizedBox(width: BunoSpace.s1),
-                      Text('نسخ', style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w700, color: BunoColors.primary)),
+                      Text(tr('نسخ', 'Copy'), style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w700, color: BunoColors.primary)),
                     ],
                   ),
                 ),
@@ -97,7 +98,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
         ),
         const SizedBox(height: BunoSpace.s3),
         Text(
-          'لما صاحبك ياخد أول بونو، الاتنين بتاخدوا الهدية.',
+          tr('لما صاحبك ياخد أول بونو، الاتنين بتاخدوا الهدية.', 'When your friend takes their first Buno, you both get the gift.'),
           textAlign: TextAlign.center,
           style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
         ),

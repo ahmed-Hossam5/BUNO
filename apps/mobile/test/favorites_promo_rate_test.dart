@@ -4,6 +4,7 @@ import 'package:buno/data/mock_promo.dart';
 import 'package:buno/data/mock_rental.dart';
 import 'package:buno/data/mock_settings.dart';
 import 'package:buno/data/mock_station_info.dart';
+import 'package:buno/data/repositories.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/favorites/favorites_screen.dart';
 import 'package:buno/screens/promo/promo_screen.dart';
@@ -57,6 +58,7 @@ void main() {
   setUp(MockSettings.reset);
   setUp(favoriteStations.debugReset);
   setUp(promoSession.debugReset);
+  tearDown(Repos.reset);
 
   group('no overflow, RTL', () {
     for (final size in _sizes) {
@@ -115,6 +117,20 @@ void main() {
       expect(favoriteStations.contains(station), isFalse);
     });
 
+    testWidgets('/station header (name, i, heart) fits at 320 px, text scale 1.3', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(320, 568) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(BunoApp(initialRoute: AppRoutes.home));
+      await tester.pumpAndSettle();
+      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(AppRoutes.station, arguments: 'BUN-04');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('محطة المعادي'), findsOneWidget);
+    });
+
     testWidgets('/favorites lists them; removing the last shows the empty state', (tester) async {
       favoriteStations.debugReset(['st-01']);
       await _pumpApp(tester, AppRoutes.favorites);
@@ -140,6 +156,30 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(FavoritesScreen), findsOneWidget);
+  });
+
+  group('repositories', () {
+    testWidgets('/favorites reads from Repos.favorites', (tester) async {
+      final fake = _FakeFavorites([mockStations[2]]);
+      Repos.favorites = fake;
+      await _pumpApp(tester, AppRoutes.favorites);
+      expect(find.text('محطة مدينة نصر'), findsOneWidget);
+      expect(find.text('محطة التحرير'), findsNothing);
+
+      await _tapLabel(tester, 'شيلها من المفضلة');
+      expect(fake.toggled, [mockStations[2]]);
+      expect(find.text('لسه مفيش محطات في المفضلة'), findsOneWidget);
+    });
+
+    testWidgets('/promo redeems through Repos.promo', (tester) async {
+      final fake = _FakePromo();
+      Repos.promo = fake;
+      await _pumpApp(tester, AppRoutes.promo);
+      await tester.enterText(find.byType(TextField), 'anything');
+      await _tapLabel(tester, 'فعّل الكود');
+      expect(fake.codes, ['anything']);
+      expect(find.text('الكود ده مش صحيح'), findsOneWidget);
+    });
   });
 
   group('station info', () {
@@ -218,4 +258,45 @@ void main() {
       expect(find.byType(RateSheet), findsNothing);
     });
   });
+}
+
+class _FakeFavorites extends ChangeNotifier implements FavoritesRepository {
+  _FakeFavorites(this._stations);
+
+  final List<Station> _stations;
+  final toggled = <Station>[];
+
+  @override
+  List<Station> get stations => List.of(_stations);
+
+  @override
+  bool contains(Station station) => _stations.contains(station);
+
+  @override
+  String? labelOf(Station station) => null;
+
+  @override
+  Future<bool> toggle(Station station) async {
+    toggled.add(station);
+    final added = !_stations.remove(station);
+    if (added) _stations.add(station);
+    notifyListeners();
+    return added;
+  }
+}
+
+class _FakePromo extends ChangeNotifier implements PromoRepository {
+  final codes = <String>[];
+
+  @override
+  List<PromoOffer> get offers => const [];
+
+  @override
+  PromoOffer? get lastAdded => null;
+
+  @override
+  Future<PromoResult> redeem(String code) async {
+    codes.add(code);
+    return PromoResult.invalid;
+  }
 }

@@ -1,14 +1,18 @@
 import 'package:flutter/foundation.dart';
+import '../l10n/buno_locale.dart';
 
 /// A friend the user can ask to pay their first hour («إلحقني»).
 class SosFriend {
-  const SosFriend({required this.id, required this.name, required this.note});
+  const SosFriend({required this.id, required this._name, required this._note});
 
   final String id;
-  final String name;
+  final Tr _name;
+  final Tr _note;
+
+  String get name => _name.text;
 
   /// Under the name on /sos: how often they help, or when they last did.
-  final String note;
+  String get note => _note.text;
 
   /// First letter, shown in the avatar.
   String get initial => String.fromCharCode(name.runes.first);
@@ -16,13 +20,13 @@ class SosFriend {
 
 /// Stand-in friends until contacts exist; the first is pre-selected.
 const mockSosFriends = [
-  SosFriend(id: 'fr-01', name: 'أحمد', note: 'منتظم · قريب منك'),
-  SosFriend(id: 'fr-02', name: 'سارة', note: 'آخر مرة امبارح'),
-  SosFriend(id: 'fr-03', name: 'يوسف', note: 'آخر مرة من أسبوع'),
+  SosFriend(id: 'fr-01', name: Tr('أحمد', 'Ahmed'), note: Tr('منتظم · قريب منك', 'Regular · near you')),
+  SosFriend(id: 'fr-02', name: Tr('سارة', 'Sara'), note: Tr('آخر مرة امبارح', 'Last time yesterday')),
+  SosFriend(id: 'fr-03', name: Tr('يوسف', 'Youssef'), note: Tr('آخر مرة من أسبوع', 'Last time a week ago')),
 ];
 
 /// Who asks on the friend's side (/sos/help) and the charge they're at.
-const mockSosAsker = 'محمد';
+String get mockSosAsker => tr('محمد', 'Mohamed');
 const mockSosAskerCharge = 2;
 
 /// idle → waiting (sent, no answer yet) → paid (the friend covered the first

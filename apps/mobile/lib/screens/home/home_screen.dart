@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_exam.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../data/mock_settings.dart';
 import '../../data/mock_sos.dart';
@@ -22,6 +23,7 @@ import '../../widgets/buno_text_link.dart';
 import '../exam/exam_cards.dart';
 import '../sos/sos_screen.dart' show openSos;
 import 'home_top_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// What home leads with, from the phone battery and the rental.
 enum HomeMode {
@@ -66,11 +68,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Horizontal screen margin measured on the reference (22pt).
   static const _gutter = 22.0;
 
-  static const _navItems = [
-    BunoNavItem(icon: BunoIcons.home, label: 'الرئيسية'),
-    BunoNavItem(icon: BunoIcons.history, label: 'رحلاتي'),
-    BunoNavItem(icon: BunoIcons.wallet, label: 'المحفظة'),
-    BunoNavItem(icon: BunoIcons.profile, label: 'حسابي'),
+  static List<BunoNavItem> get _navItems => [
+    BunoNavItem(icon: BunoIcons.home, label: tr('الرئيسية', 'Home')),
+    BunoNavItem(icon: BunoIcons.history, label: tr('رحلاتي', 'Trips')),
+    BunoNavItem(icon: BunoIcons.wallet, label: tr('المحفظة', 'Wallet')),
+    BunoNavItem(icon: BunoIcons.profile, label: tr('حسابي', 'Profile')),
   ];
 
   /// Keeps the rental's elapsed time fresh; runs only while renting.
@@ -201,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               onReturn: () => Navigator.of(context).pushNamed(AppRoutes.returnUnit),
                             )
                           : _StationCard(
-                              station: nearestReadyStation() ?? mockStations.first,
+                              station: Repos.stations.nearestReady() ?? Repos.stations.all.first,
                               reserve: mode == HomeMode.low || reservationSession.current != null,
                               // «إلحقني» under the low-battery button; hidden
                               // once today's is used and answered.
@@ -250,21 +252,21 @@ class _BatteryHero extends StatelessWidget {
       HomeMode.calm => percent == null ? BunoDark.text_secondary : chargeColor(percent),
     };
     final label = switch (mode) {
-      HomeMode.buno => 'بيشحن من بونو',
-      HomeMode.calm when reading.charging => 'بيشحن',
-      _ => 'موبايلك',
+      HomeMode.buno => tr('بيشحن من بونو', 'Charging from Buno'),
+      HomeMode.calm when reading.charging => tr('بيشحن', 'charging'),
+      _ => tr('موبايلك', 'Your phone'),
     };
     final (headline, line) = switch (mode) {
-      HomeMode.low => ('موبايلك هيفصل قريب', 'احجز وحدة دلوقتي وامشي ليها، محدش هياخدها قبلك.'),
-      HomeMode.calm when reading.charging => ('موبايلك بيشحن', 'أقرب محطة على بعد [الوقت]'),
-      _ => ('بونو قريب منك لو احتجته', 'أقرب محطة على بعد [الوقت]'),
+      HomeMode.low => (tr('موبايلك هيفصل قريب', 'Your phone will die soon'), tr('احجز وحدة دلوقتي وامشي ليها، محدش هياخدها قبلك.', "Reserve a unit now and walk to it. Nobody will take it before you.")),
+      HomeMode.calm when reading.charging => (tr('موبايلك بيشحن', 'Your phone is charging'), tr('أقرب محطة على بعد [الوقت]', 'Nearest station is [time] away')),
+      _ => (tr('بونو قريب منك لو احتجته', 'Buno is close if you need it'), tr('أقرب محطة على بعد [الوقت]', 'Nearest station is [time] away')),
     };
     final big = ringSize * 0.27;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
-          label: percent == null ? 'بطارية موبايلك مش معروفة' : 'بطارية موبايلك $percent%، $label',
+          label: percent == null ? tr('بطارية موبايلك مش معروفة', "Your phone's battery is unknown") : tr('بطارية موبايلك $percent%، $label', "Your phone's battery is $percent%, $label"),
           excludeSemantics: true,
           child: BunoChargeRing(
             progress: (percent ?? 0) / 100,
@@ -337,12 +339,13 @@ class _GainPill extends StatelessWidget {
       ),
       child: Text.rich(
         TextSpan(children: [
-          // "+" inside the isolate so it stays before the number.
-          TextSpan(
-            text: '\u2066+${gain == null ? '[النسبة]' : '${gain!}'}%\u2069',
-            style: BunoType.number(style),
-          ),
-          const TextSpan(text: ' من ساعة ما خدته'),
+          // "+" inside the isolate so it stays before the number. The
+          // placeholder is Arabic, so it keeps the Arabic font.
+          if (gain == null)
+            TextSpan(text: tr('+[النسبة]%', '+[percent]%'))
+          else
+            TextSpan(text: '\u2066+$gain%\u2069', style: BunoType.number(style)),
+          TextSpan(text: tr(' من ساعة ما خدته', ' since you took it')),
         ]),
         style: style,
       ),
@@ -405,7 +408,7 @@ class _StationCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BunoText('أقرب محطة', style: secondary),
+                  BunoText(tr('أقرب محطة', 'Nearest station'), style: secondary),
                   BunoText(
                     station.name,
                     maxLines: 1,
@@ -415,7 +418,7 @@ class _StationCard extends StatelessWidget {
                     children: [
                       const BunoIcon(BunoIcons.location, size: BunoSize.iconSm, color: BunoDark.text_secondary),
                       const SizedBox(width: BunoSpace.s1),
-                      Flexible(child: BunoText('[الوقت] مشي', style: secondary, maxLines: 1)),
+                      Flexible(child: BunoText(tr('[الوقت] مشي', '[time] walk'), style: secondary, maxLines: 1)),
                     ],
                   ),
                 ],
@@ -429,7 +432,7 @@ class _StationCard extends StatelessWidget {
                   best == null ? '--%' : '$best%',
                   style: BunoType.h2.copyWith(color: chargeColor(best)),
                 ),
-                BunoText('أعلى شحن · ${station.readyCount} جاهزين', style: secondary),
+                BunoText(tr('أعلى شحن · ${station.readyCount} جاهزين', 'Top charge · ${station.readyCount} ready'), style: secondary),
                 const SizedBox(height: BunoSpace.s2),
                 _BayBars(bays: station.bays),
               ],
@@ -438,20 +441,20 @@ class _StationCard extends StatelessWidget {
         ),
         const SizedBox(height: BunoSpace.s4),
         if (reserve)
-          BunoPrimaryButton(label: 'احجزلي وودّيني', icon: BunoIcons.location, onPressed: onReserve)
+          BunoPrimaryButton(label: tr('احجزلي وودّيني', 'Reserve and take me'), icon: BunoIcons.location, onPressed: onReserve)
         else
           BunoPrimaryButton(
-            label: 'امسح وخد بونو',
+            label: tr('امسح وخد بونو', 'Scan and take a Buno'),
             leading: const BunoLottieIcon(name: 'scan', loop: true, color: BunoDark.on_primary),
             onPressed: onScan,
           ),
         if (askFriend)
-          BunoTextLink('اطلب من صاحبك', onTap: onAskFriend, color: BunoColors.primary)
+          BunoTextLink(tr('اطلب من صاحبك', 'Ask a friend'), onTap: onAskFriend, color: BunoColors.primary)
         else
           const SizedBox(height: BunoSpace.s2),
         // The reference draws this action 44pt high (the touch minimum),
         // not the 52pt default of the secondary-button spec.
-        BunoSecondaryButton(label: 'وريني كل المحطات القريبة', height: 44, onPressed: onShowAll),
+        BunoSecondaryButton(label: tr('وريني كل المحطات القريبة', 'Show all nearby stations'), height: 44, onPressed: onShowAll),
       ],
     );
   }
@@ -469,7 +472,7 @@ class _BayBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'الخانات: ${bays.where((b) => b != null).length} فيها وحدات من ${bays.length}',
+      label: tr('الخانات: ${bays.where((b) => b != null).length} فيها وحدات من ${bays.length}', 'Bays: ${bays.where((b) => b != null).length} of ${bays.length} have units'),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -517,13 +520,13 @@ class _RentalCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _Stat(value: time, label: 'من أول ساعة')),
-            const Expanded(child: _Stat(value: '[السعر]', label: 'لحد دلوقتي')),
-            const Expanded(child: _Stat(value: '[الوقت]', label: 'لأقرب محطة')),
+            Expanded(child: _Stat(value: time, label: tr('من أول ساعة', 'of the first hour'))),
+            Expanded(child: _Stat(value: tr('[السعر]', '[Price]'), label: tr('لحد دلوقتي', 'so far'))),
+            Expanded(child: _Stat(value: tr('[الوقت]', '[Time]'), label: tr('لأقرب محطة', 'to the nearest station'))),
           ],
         ),
         const SizedBox(height: BunoSpace.s4),
-        BunoPrimaryButton(label: 'رجّعه', onPressed: onReturn),
+        BunoPrimaryButton(label: tr('رجّعه', 'Return it'), onPressed: onReturn),
       ],
     );
   }

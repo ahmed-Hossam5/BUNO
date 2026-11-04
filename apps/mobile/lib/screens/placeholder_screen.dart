@@ -4,6 +4,7 @@ import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import '../widgets/buno_back_button.dart';
 import '../widgets/buno_text.dart';
+import '../l10n/buno_locale.dart';
 
 /// Stand-in for a route whose screen isn't built yet (/topup, /unlocking).
 class PlaceholderScreen extends StatelessWidget {
@@ -39,7 +40,7 @@ class PlaceholderScreen extends StatelessWidget {
               ],
               const SizedBox(height: BunoSpace.s3),
               Text(
-                'الشاشة دي هتكون جاهزة في الخطوة الجاية.',
+                tr('الشاشة دي هتكون جاهزة في الخطوة الجاية.', 'This screen will be ready in the next step.'),
                 style: BunoType.body.copyWith(color: BunoDark.text_secondary),
               ),
             ],

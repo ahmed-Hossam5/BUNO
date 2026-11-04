@@ -8,6 +8,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'account_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 class _Faq {
   const _Faq(this.q, this.a);
@@ -21,13 +22,13 @@ class _Faq {
 class HelpScreen extends StatefulWidget {
   const HelpScreen({super.key});
 
-  static const faqs = [
-    _Faq('الخانة مش بتفتح', 'اتأكد إن النت شغال وامسح الكود تاني. لو لسه قافلة، كلّمنا على واتساب وإحنا نفتحها من عندنا.'),
-    _Faq('الباور بانك مش بيشحن', 'جرّب كابل تاني من اللي فيه، ولو برضه مش بيشحن رجّعه لأقرب محطة وخد غيره من غير ما تدفع تاني.'),
-    _Faq('اتحسب عليّا غلط', 'افتح الإيصال من رحلاتي واضغط "في مشكلة"، وهنراجع المدة ونرجّعلك الفرق في المحفظة.'),
-    _Faq('الشحن بتاعي لسه مجاش', 'المراجعة بتاخد [المدة]. لو عدّت، ابعتلنا رقم العملية على واتساب.'),
-    _Faq('أرجّع فين؟', 'في أي محطة بونو في الجامعة، مش لازم نفس المحطة اللي أخدت منها. شوف الخريطة لأقرب واحدة فاضية.'),
-    _Faq('إزاي ألغي الاشتراك؟', 'من الباقات اختار باقتك واضغط إلغاء. هتفضل شغالة لحد آخر الشهر.'),
+  static List<_Faq> get _faqs => [
+    _Faq(tr('الخانة مش بتفتح', "The bay won't open"), tr('اتأكد إن النت شغال وامسح الكود تاني. لو لسه قافلة، كلّمنا على واتساب وإحنا نفتحها من عندنا.', "Check that you're online and scan the code again. If it's still locked, message us on WhatsApp and we'll open it from our side.")),
+    _Faq(tr('الباور بانك مش بيشحن', "The power bank isn't charging"), tr('جرّب كابل تاني من اللي فيه، ولو برضه مش بيشحن رجّعه لأقرب محطة وخد غيره من غير ما تدفع تاني.', "Try another of its cables. If it still won't charge, return it to the nearest station and take another one without paying again.")),
+    _Faq(tr('اتحسب عليّا غلط', 'I was charged wrongly'), tr('افتح الإيصال من رحلاتي واضغط "في مشكلة"، وهنراجع المدة ونرجّعلك الفرق في المحفظة.', 'Open the receipt from My trips and tap "Report a problem". We\'ll check the time and refund the difference to your wallet.')),
+    _Faq(tr('الشحن بتاعي لسه مجاش', "My top-up hasn't arrived"), tr('المراجعة بتاخد [المدة]. لو عدّت، ابعتلنا رقم العملية على واتساب.', 'Review takes [duration]. If that has passed, send us the transaction number on WhatsApp.')),
+    _Faq(tr('أرجّع فين؟', 'Where do I return it?'), tr('في أي محطة بونو في الجامعة، مش لازم نفس المحطة اللي أخدت منها. شوف الخريطة لأقرب واحدة فاضية.', "At any Buno station on campus, not only the one you took it from. Check the map for the nearest one with a free bay.")),
+    _Faq(tr('إزاي ألغي الاشتراك؟', 'How do I cancel my plan?'), tr('من الباقات اختار باقتك واضغط إلغاء. هتفضل شغالة لحد آخر الشهر.', 'In Plans, pick your plan and tap Cancel. It stays active until the end of the month.')),
   ];
 
   @override
@@ -42,22 +43,22 @@ class _HelpScreenState extends State<HelpScreen> {
   Widget build(BuildContext context) {
     final q = _query.trim();
     final rows = [
-      for (var i = 0; i < HelpScreen.faqs.length; i++)
-        if (q.isEmpty || HelpScreen.faqs[i].q.contains(q) || HelpScreen.faqs[i].a.contains(q)) i,
+      for (var i = 0; i < HelpScreen._faqs.length; i++)
+        if (q.isEmpty || HelpScreen._faqs[i].q.contains(q) || HelpScreen._faqs[i].a.contains(q)) i,
     ];
     return AccountScaffold(
-      title: 'مساعدة',
+      title: tr('مساعدة', 'Help'),
       button: BunoPrimaryButton(
-        label: 'كلّمنا على واتساب',
+        label: tr('كلّمنا على واتساب', 'Message us on WhatsApp'),
         leading: const BunoLottieIcon(name: 'chat_typing', loop: true, color: BunoDark.on_primary),
-        onPressed: () => showBunoToast(context, 'بنفتح واتساب الدعم…'),
+        onPressed: () => showBunoToast(context, tr('بنفتح واتساب الدعم…', 'Opening support on WhatsApp…')),
       ),
       children: [
         _SearchField(onChanged: (v) => setState(() => _query = v)),
         const SizedBox(height: BunoSpace.s3),
         for (final i in rows) ...[
           _FaqRow(
-            faq: HelpScreen.faqs[i],
+            faq: HelpScreen._faqs[i],
             open: _open == i,
             onTap: () => setState(() => _open = _open == i ? null : i),
           ),
@@ -67,7 +68,7 @@ class _HelpScreenState extends State<HelpScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
             child: Text(
-              'مالقيناش سؤال زي ده، كلّمنا على واتساب.',
+              tr('مالقيناش سؤال زي ده، كلّمنا على واتساب.', "We couldn't find that question. Message us on WhatsApp."),
               textAlign: TextAlign.center,
               style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
             ),
@@ -104,7 +105,7 @@ class _SearchField extends StatelessWidget {
               style: style,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration.collapsed(
-                hintText: 'دوّر في الأسئلة',
+                hintText: tr('دوّر في الأسئلة', 'Search questions'),
                 hintStyle: style.copyWith(color: BunoDark.text_secondary),
               ),
             ),

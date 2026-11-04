@@ -1,21 +1,25 @@
 import 'mock_rental.dart';
+import '../l10n/buno_locale.dart';
 
 /// Where a station is and when it is open (/station/info, /favorites).
 /// Hours are whole hours, 0–24; [fridayOpens] null = closed on Friday.
 class StationInfo {
   const StationInfo({
-    required this.area,
-    required this.landmark,
+    required this._area,
+    required this._landmark,
     required this.opens,
     required this.closes,
     this.fridayOpens,
     this.fridayCloses,
   });
 
-  final String area;
+  final Tr _area;
+  final Tr _landmark;
+
+  String get area => _area.text;
 
   /// How to spot it once there.
-  final String landmark;
+  String get landmark => _landmark.text;
   final int opens;
   final int closes;
   final int? fridayOpens;
@@ -31,32 +35,32 @@ class StationInfo {
   }
 
   /// e.g. "8 ص – 10 م", or "24 ساعة".
-  String get hoursLabel => allDay ? '24 ساعة' : _range(opens, closes);
+  String get hoursLabel => allDay ? tr('24 ساعة', '24 hours') : _range(opens, closes);
 
   /// Friday's hours, or "مقفولة".
   String get fridayLabel =>
-      fridayOpens == null ? 'مقفولة' : fridayOpens == 0 && fridayCloses == 24 ? '24 ساعة' : _range(fridayOpens!, fridayCloses!);
+      fridayOpens == null ? tr('مقفولة', 'Closed') : fridayOpens == 0 && fridayCloses == 24 ? tr('24 ساعة', '24 hours') : _range(fridayOpens!, fridayCloses!);
 
   static String _range(int from, int to) => '${_hour(from)} – ${_hour(to)}';
 
   static String _hour(int h) {
     final h12 = h % 12 == 0 ? 12 : h % 12;
-    return '$h12 ${h < 12 || h == 24 ? 'ص' : 'م'}';
+    return '$h12 ${h < 12 || h == 24 ? tr('ص', 'AM') : tr('م', 'PM')}';
   }
 }
 
 const _info = {
   'st-01': StationInfo(
-    area: 'وسط البلد',
-    landmark: 'جنب البوابة الرئيسية، قدام الكافتيريا',
+    area: Tr('وسط البلد', 'Downtown'),
+    landmark: Tr('جنب البوابة الرئيسية، قدام الكافتيريا', 'By the main gate, in front of the cafeteria'),
     opens: 0,
     closes: 24,
     fridayOpens: 0,
     fridayCloses: 24,
   ),
-  'st-02': StationInfo(area: 'الزمالك', landmark: 'في بهو المكتبة، الدور الأرضي', opens: 8, closes: 22, fridayOpens: 12, fridayCloses: 22),
-  'st-03': StationInfo(area: 'مدينة نصر', landmark: 'عند مدخل مبنى المحاضرات', opens: 8, closes: 18),
-  'st-04': StationInfo(area: 'المعادي', landmark: 'جوه المبنى الإداري، جنب الأمن', opens: 7, closes: 23, fridayOpens: 10, fridayCloses: 23),
+  'st-02': StationInfo(area: Tr('الزمالك', 'Zamalek'), landmark: Tr('في بهو المكتبة، الدور الأرضي', 'In the library lobby, ground floor'), opens: 8, closes: 22, fridayOpens: 12, fridayCloses: 22),
+  'st-03': StationInfo(area: Tr('مدينة نصر', 'Nasr City'), landmark: Tr('عند مدخل مبنى المحاضرات', 'At the lecture building entrance'), opens: 8, closes: 18),
+  'st-04': StationInfo(area: Tr('المعادي', 'Maadi'), landmark: Tr('جوه المبنى الإداري، جنب الأمن', 'Inside the admin building, next to security'), opens: 7, closes: 23, fridayOpens: 10, fridayCloses: 23),
 };
 
 /// Mock details for [station].

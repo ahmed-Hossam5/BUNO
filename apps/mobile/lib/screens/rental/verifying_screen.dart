@@ -7,6 +7,7 @@ import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_step_row.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /verifying (reference 40_verifying): four server checks before the bay
 /// opens — the code is Buno's, the station is online, the code is still
@@ -57,10 +58,10 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
   }
 
   List<(String, String)> get _checks => [
-        ('الكود بتاع بونو', 'موقّع من السيرفر، مش منسوخ'),
-        ('المحطة متصلة دلوقتي', '${widget.station.code} · آخر نبضة من 3 ث'),
-        ('الكود لسه صالح', 'بيتغير كل 30 ثانية'),
-        ('حسابك ورصيدك', 'رصيدك يغطي أول ساعة'),
+        (tr('الكود بتاع بونو', "It's a Buno code"), tr('موقّع من السيرفر، مش منسوخ', 'Signed by the server, not copied')),
+        (tr('المحطة متصلة دلوقتي', 'The station is online now'), tr('${widget.station.code} · آخر نبضة من 3 ث', '${widget.station.code} · last heartbeat 3 s ago')),
+        (tr('الكود لسه صالح', 'The code is still valid'), tr('بيتغير كل 30 ثانية', 'Changes every 30 seconds')),
+        (tr('حسابك ورصيدك', 'Your account and balance'), tr('رصيدك يغطي أول ساعة', 'Your balance covers the first hour')),
       ];
 
   @override
@@ -78,7 +79,7 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
               children: [
                 SizedBox(
                   height: BunoSize.touchMin,
-                  child: Center(child: Text('بنتأكد من الطلب', style: BunoType.title)),
+                  child: Center(child: Text(tr('بنتأكد من الطلب', 'Checking the request'), style: BunoType.title)),
                 ),
                 Expanded(
                   child: Center(
@@ -88,7 +89,7 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'قبل ما الخانة تفتح',
+                            tr('قبل ما الخانة تفتح', 'before the bay opens'),
                             style: BunoType.bodySm.copyWith(
                               color: BunoDark.text_secondary,
                               fontWeight: FontWeight.w600,
@@ -98,7 +99,7 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
                           for (var i = 0; i < checks.length; i++)
                             BunoStepRow(
                               title: checks[i].$1,
-                              detail: i == _current ? 'بنراجع…' : checks[i].$2,
+                              detail: i == _current ? tr('بنراجع…', 'Checking…') : checks[i].$2,
                               lottie: 'shield',
                               status: i < _current
                                   ? BunoStepStatus.done
@@ -113,7 +114,7 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
                   ),
                 ),
                 Text(
-                  'ده بيحمي من الأكواد المنسوخة والمحطات المزيفة.',
+                  tr('ده بيحمي من الأكواد المنسوخة والمحطات المزيفة.', 'This protects against copied codes and fake stations.'),
                   textAlign: TextAlign.center,
                   style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                 ),

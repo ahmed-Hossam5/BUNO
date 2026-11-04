@@ -9,6 +9,7 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import 'sos_avatar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /sos/got (reference 52): the friend paid the first hour. "امسح وخد"
 /// opens /scan; the next /confirm says who paid.
@@ -44,7 +45,7 @@ class SosGotScreen extends StatelessWidget {
                         children: [
                           Center(
                             child: Semantics(
-                              label: '$name وانت',
+                              label: tr('$name وانت', '$name and you'),
                               excludeSemantics: true,
                               child: SizedBox(
                                 width: _avatar * 2 - _overlap,
@@ -76,10 +77,10 @@ class SosGotScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: BunoSpace.s6),
-                          BunoText('$name لحقك!', textAlign: TextAlign.center, style: BunoType.h1),
+                          BunoText(tr('$name لحقك!', '$name came through!'), textAlign: TextAlign.center, style: BunoType.h1),
                           const SizedBox(height: BunoSpace.s2),
                           BunoText(
-                            'دفعلك أول ساعة. امسح الـ QR على المحطة والخانة هتفتح.',
+                            tr('دفعلك أول ساعة. امسح الـ QR على المحطة والخانة هتفتح.', 'They paid your first hour. Scan the QR on the station and the bay will open.'),
                             textAlign: TextAlign.center,
                             style: BunoType.bodySm.copyWith(
                               fontWeight: FontWeight.w600,
@@ -95,7 +96,7 @@ class SosGotScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(BunoRadius.pill),
                               ),
                               child: BunoText(
-                                'هيوصله إشعار أول ما تاخد الوحدة',
+                                tr('هيوصله إشعار أول ما تاخد الوحدة', "They'll be notified as soon as you take the unit"),
                                 textAlign: TextAlign.center,
                                 style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                               ),
@@ -108,7 +109,7 @@ class SosGotScreen extends StatelessWidget {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'امسح وخد',
+                label: tr('امسح وخد', 'Scan and take'),
                 icon: BunoIcons.scan,
                 onPressed: () => Navigator.of(context).pushNamed(AppRoutes.scan),
               ),

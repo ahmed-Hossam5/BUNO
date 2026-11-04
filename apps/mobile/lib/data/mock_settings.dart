@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'phone_battery.dart';
+import '../l10n/buno_locale.dart';
 
 /// In-memory app settings (/settings). Nothing is persisted yet.
 class MockSettings {
@@ -35,7 +36,7 @@ class MockSettings {
 class MockProfile {
   MockProfile._();
 
-  static String name = '[اسم المستخدم]';
+  static String name = tr('[اسم المستخدم]', '[User name]');
   static String phone = '+20 1X XXXX XXXX';
   static String email = 'name@[uni].edu.eg';
 }
@@ -57,10 +58,11 @@ class BunoNotification {
   final bool unread;
 }
 
-const mockNotifications = [
-  BunoNotification(lottie: 'clock', title: 'فاضل 10 دقايق', body: 'وتبدأ الساعة التانية', time: 'دلوقتي', unread: true),
-  BunoNotification(lottie: 'success', title: 'رجع مكانه', body: 'الإيصال جاهز', time: '10:40', unread: true),
-  BunoNotification(lottie: 'receipt', title: 'اتضاف [المبلغ]', body: 'فودافون كاش', time: 'امبارح'),
-  BunoNotification(lottie: 'battery_low', title: 'موبايلك تحت 20%', body: 'فيه محطة على بعد [الوقت]', time: 'امبارح'),
-  BunoNotification(lottie: 'heart', title: 'صاحبك اشترك بكودك', body: '30 دقيقة ببلاش ليك', time: 'السبت'),
+/// A getter so the copy follows the app language.
+List<BunoNotification> get mockNotifications => [
+  BunoNotification(lottie: 'clock', title: tr('فاضل 10 دقايق', '10 minutes left'), body: tr('وتبدأ الساعة التانية', 'until the next hour starts'), time: tr('دلوقتي', 'Now'), unread: true),
+  BunoNotification(lottie: 'success', title: tr('رجع مكانه', 'Returned'), body: tr('الإيصال جاهز', 'Your receipt is ready'), time: '10:40', unread: true),
+  BunoNotification(lottie: 'receipt', title: tr('اتضاف [المبلغ]', '[Amount] added'), body: tr('فودافون كاش', 'Vodafone Cash'), time: tr('امبارح', 'Yesterday')),
+  BunoNotification(lottie: 'battery_low', title: tr('موبايلك تحت 20%', 'Your phone is under 20%'), body: tr('فيه محطة على بعد [الوقت]', 'There is a station [time] away'), time: tr('امبارح', 'Yesterday')),
+  BunoNotification(lottie: 'heart', title: tr('صاحبك اشترك بكودك', 'Your friend joined with your code'), body: tr('30 دقيقة ببلاش ليك', '30 free minutes for you'), time: tr('السبت', 'Saturday')),
 ];

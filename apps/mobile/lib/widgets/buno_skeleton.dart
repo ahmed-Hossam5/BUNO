@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../theme/buno_tokens.dart';
+import '../l10n/buno_locale.dart';
 
 /// A grey placeholder block (reference 32_state_loading).
 class BunoSkeletonBox extends StatelessWidget {
@@ -34,7 +35,7 @@ class BunoSkeletonList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'بنحمّل',
+      label: tr('بنحمّل', 'Loading'),
       excludeSemantics: true,
       child: ListView(
         physics: const NeverScrollableScrollPhysics(),

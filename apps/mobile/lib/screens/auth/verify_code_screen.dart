@@ -10,6 +10,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_text_field.dart';
 import 'auth_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Code verification — Brand Board page 6, sending the code to the e-mail
 /// used at sign-up instead of a phone number. A good code continues to
@@ -71,7 +72,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
     await MockAuth.resendCode();
     if (!mounted) return;
     _startTimer();
-    showBunoToast(context, 'بعتنالك كود جديد');
+    showBunoToast(context, tr('بعتنالك كود جديد', 'We sent you a new code'));
   }
 
   @override
@@ -83,9 +84,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
 
     return AuthScaffold(
       footer: AuthFooter(
-        question: 'إيميلك غلط؟',
+        question: tr('إيميلك غلط؟', 'Wrong email?'),
         action: BunoTextLink(
-          'غيّر الإيميل',
+          tr('غيّر الإيميل', 'Change email'),
           style: BunoType.body.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
           onTap: () => Navigator.of(context).maybePop(),
         ),
@@ -114,9 +115,9 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
           ),
         ),
         const SizedBox(height: 17),
-        Text('اكتب الكود', textAlign: TextAlign.center, style: BunoType.h1.copyWith(fontSize: 28, height: 1.3)),
+        Text(tr('اكتب الكود', 'Enter the code'), textAlign: TextAlign.center, style: BunoType.h1.copyWith(fontSize: 28, height: 1.3)),
         const SizedBox(height: 16),
-        Text('بعتنالك كود من 4 أرقام على', textAlign: TextAlign.center, style: hint),
+        Text(tr('بعتنالك كود من 4 أرقام على', 'We sent a 4-digit code to'), textAlign: TextAlign.center, style: hint),
         Text(
           email,
           textAlign: TextAlign.center,
@@ -137,7 +138,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         if (_error) ...[
           const SizedBox(height: 10),
           Text(
-            'الكود مش صح، جرّب تاني',
+            tr('الكود مش صح، جرّب تاني', "That code isn't right, try again"),
             textAlign: TextAlign.center,
             style: BunoType.caption.copyWith(color: BunoColors.error),
           ),
@@ -149,7 +150,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                   TextSpan(
                     style: hint,
                     children: [
-                      const TextSpan(text: 'مجاش الكود؟ إعادة الإرسال بعد '),
+                      TextSpan(text: tr('مجاش الكود؟ إعادة الإرسال بعد ', "Didn't get it? Resend in ")),
                       TextSpan(
                         text: '\u2066$mm:$ss\u2069',
                         style: const TextStyle(
@@ -164,13 +165,13 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('مجاش الكود؟ ', style: hint),
-                    BunoTextLink('ابعته تاني', style: hint, onTap: _resend),
+                    Text(tr('مجاش الكود؟ ', "Didn't get it? "), style: hint),
+                    BunoTextLink(tr('ابعته تاني', 'Send again'), style: hint, onTap: _resend),
                   ],
                 ),
         ),
         const SizedBox(height: 21.4),
-        BunoPrimaryButton(label: 'تأكيد', loading: _busy, onPressed: _confirm),
+        BunoPrimaryButton(label: tr('تأكيد', 'Confirm'), loading: _busy, onPressed: _confirm),
       ],
     );
   }

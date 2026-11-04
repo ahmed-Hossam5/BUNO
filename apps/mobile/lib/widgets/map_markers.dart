@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import 'buno_bay_tile.dart' show chargeColor;
+import '../l10n/buno_locale.dart';
 
 /// Availability state of a station, which drives the marker ring colour.
 enum StationAvailability { available, low, none }
@@ -34,7 +35,7 @@ class StationMarker extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: onTap != null,
-      label: 'محطة بونو',
+      label: tr('محطة بونو', 'Buno station'),
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
@@ -85,7 +86,7 @@ class SelectedStationMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: readyCount == null ? 'المحطة المختارة' : 'المحطة المختارة، $readyCount جاهزين',
+      label: readyCount == null ? tr('المحطة المختارة', 'Selected station') : tr('المحطة المختارة، $readyCount جاهزين', 'Selected station, $readyCount ready'),
       child: Container(
         width: haloSize,
         height: haloSize,
@@ -139,7 +140,7 @@ class UserLocationMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'موقعك',
+      label: tr('موقعك', 'Your location'),
       child: Container(
         width: size,
         height: size,
@@ -176,7 +177,7 @@ class StationChargePin extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       selected: selected,
-      label: charge == null ? 'محطة بونو، فاضية' : 'محطة بونو، أعلى شحن $charge%',
+      label: charge == null ? tr('محطة بونو، فاضية', 'Buno station, empty') : tr('محطة بونو، أعلى شحن $charge%', 'Buno station, top charge $charge%'),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

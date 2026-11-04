@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
-import '../../data/mock_rental.dart';
+import '../../data/repositories.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
@@ -15,6 +15,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
 import 'scan_camera.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Scan — reference 01_scan. Full-screen camera, glowing frame, torch and
 /// close buttons, "type the code" and "other ways" links. A Buno station QR
@@ -67,7 +68,7 @@ class _ScanScreenState extends State<ScanScreen> {
     await _camera.pause();
     if (!mounted) return;
     final foreign = ScanScreen.isForeignLink(code);
-    if (foreign || stationByCode(code) == null) {
+    if (foreign || Repos.stations.byCode(code) == null) {
       setState(() {
         _failed = true;
         _foreign = foreign;
@@ -115,20 +116,20 @@ class _ScanScreenState extends State<ScanScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_gutter, 18, _gutter, 16),
           child: BunoEmptyState(
-            header: const BunoTitleBar('المسح'),
+            header: BunoTitleBar(tr('المسح', 'Scan')),
             icon: const BunoLottieIcon(
               name: 'warning',
               size: 40,
               color: BunoColors.error,
               playKey: 0,
             ),
-            title: 'الكود ده مش بتاع بونو',
+            title: tr('الكود ده مش بتاع بونو', "This isn't a Buno code"),
             body:
-                'ممكن يكون ملزوق فوق الكود الأصلي. '
-                'متدفعش من أي لينك، وبلّغنا عشان نشيله.',
-            actionLabel: 'بلّغ عن الكود',
+                tr('ممكن يكون ملزوق فوق الكود الأصلي. ', 'It may be stuck over the real code. ') +
+                tr('متدفعش من أي لينك، وبلّغنا عشان نشيله.', "Don't pay through any link, and report it so we can remove it."),
+            actionLabel: tr('بلّغ عن الكود', 'Report the code'),
             onAction: () => Navigator.of(context).pushNamed(AppRoutes.report),
-            linkLabel: 'امسح كود تاني',
+            linkLabel: tr('امسح كود تاني', 'Scan another code'),
             onLink: _retry,
           ),
         ),
@@ -143,20 +144,20 @@ class _ScanScreenState extends State<ScanScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(_gutter, 18, _gutter, 16),
           child: BunoEmptyState(
-            header: const BunoTitleBar('المسح'),
+            header: BunoTitleBar(tr('المسح', 'Scan')),
             icon: const BunoLottieIcon(
               name: 'scan',
               size: 40,
               color: BunoColors.warning,
               playKey: 0,
             ),
-            title: 'الكود مش واضح',
+            title: tr('الكود مش واضح', "The code isn't clear"),
             body:
-                'ده مش كود محطة بونو، ومفيش فلوس اتخصمت. '
-                'قرّب الموبايل أو نضّف الكاميرا وجرّب تاني، ولو مش راضي اكتب كود المحطة.',
-            actionLabel: 'جرّب تاني',
+                tr('ده مش كود محطة بونو، ومفيش فلوس اتخصمت. ', "That's not a Buno station code, and nothing was charged. ") +
+                tr('قرّب الموبايل أو نضّف الكاميرا وجرّب تاني، ولو مش راضي اكتب كود المحطة.', "Move closer or clean the camera and try again. If it still won't scan, enter the station code."),
+            actionLabel: tr('جرّب تاني', 'Try again'),
             onAction: _retry,
-            linkLabel: 'اكتب كود المحطة',
+            linkLabel: tr('اكتب كود المحطة', 'Enter the station code'),
             onLink: _typeCode,
           ),
         ),
@@ -188,7 +189,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   Row(
                     children: [
                       _RoundButton(
-                        label: 'قفل',
+                        label: tr('قفل', 'Close'),
                         onTap: () => Navigator.of(context).maybePop(),
                         child: const BunoIcon(
                           BunoIcons.close,
@@ -197,7 +198,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       ),
                       const Spacer(),
                       _RoundButton(
-                        label: _torchOn ? 'اطفي الكشاف' : 'نوّر الكشاف',
+                        label: _torchOn ? tr('اطفي الكشاف', 'Turn off flashlight') : tr('نوّر الكشاف', 'Turn on flashlight'),
                         onTap: _toggleTorch,
                         child: BunoLottieIcon(
                           name: 'flashlight',
@@ -228,7 +229,7 @@ class _ScanScreenState extends State<ScanScreen> {
                             ),
                             const SizedBox(height: 28),
                             Text(
-                              'وجّه الكاميرا على الـ QR',
+                              tr('وجّه الكاميرا على الـ QR', 'Point the camera at the QR'),
                               textAlign: TextAlign.center,
                               style: BunoType.title,
                             ),
@@ -239,7 +240,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   ),
                   if (kDebugMode) ...[
                     BunoSecondaryButton(
-                      label: 'محاكاة مسح (ديباج)',
+                      label: tr('محاكاة مسح (ديباج)', 'Simulate scan (debug)'),
                       height: BunoSize.touchMin,
                       compact: true,
                       onPressed: () => _onCode(ScanScreen.debugCode),
@@ -259,7 +260,7 @@ class _ScanScreenState extends State<ScanScreen> {
                         child: Center(
                           widthFactor: 1,
                           child: Text(
-                            'مش راضي يمسح؟ اكتب الكود',
+                            tr('مش راضي يمسح؟ اكتب الكود', "Won't scan? Enter the code"),
                             style: BunoType.body.copyWith(
                               fontWeight: FontWeight.w600,
                               color: BunoDark.text_secondary,
@@ -270,7 +271,7 @@ class _ScanScreenState extends State<ScanScreen> {
                     ),
                   ),
                   BunoTextLink(
-                    'طرق تانية للفتح',
+                    tr('طرق تانية للفتح', 'Other ways to open'),
                     onTap: () =>
                         Navigator.of(context).pushNamed(AppRoutes.scanMethods),
                   ),

@@ -10,6 +10,7 @@ import '../../widgets/buno_text_field.dart' show BunoTextField;
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
 import 'auth_scaffold.dart' show showBunoToast;
+import '../../l10n/buno_locale.dart';
 
 /// /verify-uni (reference 37_uni_verify), the last sign-up step and
 /// optional: a `.edu.eg` e-mail gets the student tier. "ابعت لينك التأكيد"
@@ -35,11 +36,11 @@ class _VerifyUniScreenState extends State<VerifyUniScreen> {
   void _send() {
     final email = _email.text.trim();
     if (!isUniEmail(email)) {
-      setState(() => _error = 'اكتب إيميل الجامعة اللي آخره ‎.edu.eg');
+      setState(() => _error = tr('اكتب إيميل الجامعة اللي آخره ‎.edu.eg', 'Enter your university email ending in .edu.eg'));
       return;
     }
     MockFirstRun.uniEmail = email;
-    showBunoToast(context, 'بعتنالك لينك التأكيد');
+    showBunoToast(context, tr('بعتنالك لينك التأكيد', 'We sent you the confirmation link'));
     AppRoutes.enterApp(context);
   }
 
@@ -60,15 +61,15 @@ class _VerifyUniScreenState extends State<VerifyUniScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('إيميل الجامعة', style: BunoType.h1),
+                      Text(tr('إيميل الجامعة', 'University email'), style: BunoType.h1),
                       const SizedBox(height: BunoSpace.s1),
                       Text(
-                        'الطلبة بياخدوا مستوى «طالب» وخصومات الباقات.',
+                        tr('الطلبة بياخدوا مستوى «طالب» وخصومات الباقات.', 'Students get the “Student” level and plan discounts.'),
                         style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: BunoSpace.s6),
                       BunoTextField(
-                        label: 'الإيميل',
+                        label: tr('الإيميل', 'Email'),
                         hint: 'name@[uni].edu.eg',
                         icon: BunoIcons.mail,
                         controller: _email,
@@ -90,7 +91,7 @@ class _VerifyUniScreenState extends State<VerifyUniScreen> {
                           const SizedBox(width: BunoSpace.s2),
                           Expanded(
                             child: Text(
-                              'هنبعت لينك تأكيد. مش هنبعت أي إعلانات على الإيميل ده.',
+                              tr('هنبعت لينك تأكيد. مش هنبعت أي إعلانات على الإيميل ده.', "We'll send a confirmation link. We won't send any ads to this email."),
                               style: BunoType.caption.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -100,9 +101,9 @@ class _VerifyUniScreenState extends State<VerifyUniScreen> {
                   ),
                 ),
               ),
-              BunoPrimaryButton(label: 'ابعت لينك التأكيد', onPressed: _send),
+              BunoPrimaryButton(label: tr('ابعت لينك التأكيد', 'Send confirmation link'), onPressed: _send),
               const SizedBox(height: BunoSpace.s2),
-              BunoTextLink('مش طالب؟ تخطّى', onTap: () => AppRoutes.enterApp(context)),
+              BunoTextLink(tr('مش طالب؟ تخطّى', 'Not a student? Skip'), onTap: () => AppRoutes.enterApp(context)),
             ],
           ),
         ),

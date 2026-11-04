@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
+import '../l10n/buno_locale.dart';
 
 /// Page indicator: the active page is a 26pt Buno-green pill, the others
 /// 8pt `--color-border` pills. Laid out in reading order, so page 1 sits on
@@ -15,7 +16,7 @@ class BunoPageDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'صفحة ${index + 1} من $count',
+      label: tr('صفحة ${index + 1} من $count', 'Page ${index + 1} of $count'),
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,

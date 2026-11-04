@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -10,6 +11,7 @@ import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /return (reference 10_return_how): how to put the unit back, with the
 /// station's 2×4 bays and one empty bay lit. A debug-only link simulates the
@@ -23,7 +25,7 @@ class ReturnScreen extends StatefulWidget {
   static const _gap = BunoSpace.s2;
 
   /// The bay lit in the diagram: the nearest station's first empty bay.
-  static int get litBay => nearestReturnStation()?.firstEmptyBay ?? 0;
+  static int get litBay => Repos.stations.nearestReturn()?.firstEmptyBay ?? 0;
 
   @override
   State<ReturnScreen> createState() => _ReturnScreenState();
@@ -37,7 +39,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
 
   void _openNearest() => Navigator.of(context).pushNamed(
         AppRoutes.stations,
-        arguments: nearestReturnStation()?.code,
+        arguments: Repos.stations.nearestReturn()?.code,
       );
 
   void _toast(String text) {
@@ -51,9 +53,9 @@ class _ReturnScreenState extends State<ReturnScreen> {
   }
 
   void _simulateReturn() {
-    final station = nearestReturnStation();
+    final station = Repos.stations.nearestReturn();
     if (rentalSession.state != RentalState.active || station == null) {
-      _toast('مفيش إيجار شغّال');
+      _toast(tr('مفيش إيجار شغّال', 'No active rental'));
       return;
     }
     rentalSession.returnTo(station, station.firstEmptyBay!);
@@ -70,12 +72,12 @@ class _ReturnScreenState extends State<ReturnScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
             child: BunoEmptyState(
-              header: const BunoTitleBar('الإرجاع'),
+              header: BunoTitleBar(tr('الإرجاع', 'Return')),
               icon: const BunoLottieIcon(name: 'warning', size: 40, color: BunoColors.warning, playKey: 0),
-              title: 'المحطة مليانة',
-              body: 'مفيش خانة فاضية هنا. وقّفنا العدّاد [المدة] لحد ما توصل لمحطة تانية، '
-                  'فمش هتدفع عن وقت المشي.',
-              actionLabel: 'ودّيني لأقرب محطة فيها مكان',
+              title: tr('المحطة مليانة', 'Station is full'),
+              body: tr('مفيش خانة فاضية هنا. وقّفنا العدّاد [المدة] لحد ما توصل لمحطة تانية، ', "No free bay here. We've paused the timer for [duration] while you get to another station, ") +
+                  tr('فمش هتدفع عن وقت المشي.', "so you won't pay for the walk."),
+              actionLabel: tr('ودّيني لأقرب محطة فيها مكان', 'Take me to the nearest station with space'),
               onAction: _openNearest,
             ),
           ),
@@ -91,7 +93,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('ترجّعه إزاي'),
+              BunoTitleBar(tr('ترجّعه إزاي', 'How to return it')),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
@@ -100,7 +102,7 @@ class _ReturnScreenState extends State<ReturnScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Semantics(
-                          label: 'الخانة المنوّرة رقم ${lit + 1}',
+                          label: tr('الخانة المنوّرة رقم ${lit + 1}', 'Lit bay number ${lit + 1}'),
                           excludeSemantics: true,
                           child: Column(
                             children: [
@@ -120,10 +122,10 @@ class _ReturnScreenState extends State<ReturnScreen> {
                           ),
                         ),
                         const SizedBox(height: BunoSpace.s6),
-                        Text('حطه في الخانة المنوّرة', textAlign: TextAlign.center, style: BunoType.h2),
+                        Text(tr('حطه في الخانة المنوّرة', 'Put it in the lit bay'), textAlign: TextAlign.center, style: BunoType.h2),
                         const SizedBox(height: BunoSpace.s2),
                         Text(
-                          'أي محطة بونو. الكابل يدخل الأول، والخانة هتتقفل لوحدها.',
+                          tr('أي محطة بونو. الكابل يدخل الأول، والخانة هتتقفل لوحدها.', 'Any Buno station. Cable goes in first, and the bay locks by itself.'),
                           textAlign: TextAlign.center,
                           style: BunoType.bodySm.copyWith(
                             color: BunoDark.text_secondary,
@@ -133,12 +135,12 @@ class _ReturnScreenState extends State<ReturnScreen> {
                         if (kDebugMode) ...[
                           const SizedBox(height: BunoSpace.s3),
                           BunoTextLink(
-                            'تجربة: حطيته في الخانة',
+                            tr('تجربة: حطيته في الخانة', 'Test: I put it in the bay'),
                             onTap: _simulateReturn,
                             color: BunoColors.info,
                           ),
                           BunoTextLink(
-                            'تجربة: المحطة مليانة',
+                            tr('تجربة: المحطة مليانة', 'Test: station full'),
                             onTap: () => setState(() => _full = true),
                             color: BunoColors.info,
                           ),
@@ -149,13 +151,13 @@ class _ReturnScreenState extends State<ReturnScreen> {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'ودّيني لأقرب محطة',
+                label: tr('ودّيني لأقرب محطة', 'Take me to the nearest station'),
                 leading: const BunoLottieIcon(name: 'navigate', color: BunoDark.on_primary),
                 onPressed: _openNearest,
               ),
               const SizedBox(height: BunoSpace.s2),
               BunoTextLink(
-                'المحطة مش بتستلم؟',
+                tr('المحطة مش بتستلم؟', "Station won't take it?"),
                 onTap: () => Navigator.of(context).pushNamed(AppRoutes.report),
               ),
             ],

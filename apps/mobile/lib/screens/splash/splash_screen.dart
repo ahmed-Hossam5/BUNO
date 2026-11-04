@@ -6,6 +6,7 @@ import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_lottie_icon.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /splash (reference 35_splash): buno_logo_intro plays once, then
 /// onboarding the first time ([MockFirstRun.onboardingSeen]) and home after
@@ -63,7 +64,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               Expanded(
                 child: Center(
                   child: Semantics(
-                    label: 'بونو',
+                    label: tr('بونو', 'Buno'),
                     excludeSemantics: true,
                     child: const Column(
                       mainAxisSize: MainAxisSize.min,
@@ -77,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 ),
               ),
               Text(
-                'باور بانك للإيجار',
+                tr('باور بانك للإيجار', 'Power banks for rent'),
                 textAlign: TextAlign.center,
                 style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
               ),

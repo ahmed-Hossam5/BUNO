@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_routes.dart';
+import 'l10n/buno_locale.dart';
 import 'theme/buno_tokens.dart';
 import 'theme/buno_tokens_ext.dart';
 
@@ -15,20 +16,50 @@ void main() {
   runApp(const BunoApp(initialRoute: AppRoutes.splash));
 }
 
-class BunoApp extends StatelessWidget {
+class BunoApp extends StatefulWidget {
   const BunoApp({super.key, this.initialRoute = AppRoutes.home});
 
   /// The app itself starts on /splash; tests pump straight to Home.
   final String initialRoute;
 
   @override
+  State<BunoApp> createState() => _BunoAppState();
+}
+
+class _BunoAppState extends State<BunoApp> {
+  @override
+  void initState() {
+    super.initState();
+    BunoLocale.current.addListener(_onLocale);
+  }
+
+  @override
+  void dispose() {
+    BunoLocale.current.removeListener(_onLocale);
+    super.dispose();
+  }
+
+  /// Strings come from `tr()`, not from an InheritedWidget, so a language
+  /// change marks every element dirty (const widgets included) once.
+  void _onLocale() {
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    if (mounted) (context as Element).visitChildren(mark);
+    setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Buno',
       debugShowCheckedModeBanner: false,
-      // Arabic locale => Flutter lays the whole tree out right-to-left.
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
+      // Arabic => Flutter lays the whole tree out right-to-left;
+      // English => left-to-right.
+      locale: BunoLocale.current.value,
+      supportedLocales: BunoLocale.supported,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -53,7 +84,7 @@ class BunoApp extends StatelessWidget {
       ),
       // `flutter run --route /login` etc. opens a screen directly
       // (on web: `/#/login`). See AppRoutes for the list.
-      initialRoute: initialRoute,
+      initialRoute: widget.initialRoute,
       onGenerateRoute: AppRoutes.onGenerateRoute,
     );
   }

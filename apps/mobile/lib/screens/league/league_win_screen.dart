@@ -10,6 +10,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../../l10n/buno_locale.dart';
 
 /// /league/win (reference 54): last month's winning faculty with the
 /// trophy. Share shows a snackbar; the link goes back to /league.
@@ -78,7 +79,7 @@ class LeagueWinScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: BunoSpace.s5),
                             BunoText(
-                              'بطل دوري ${MockLeague.month}',
+                              tr('بطل دوري ${MockLeague.month}', '${MockLeague.month} league champion'),
                               textAlign: TextAlign.center,
                               style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w700, color: BunoColors.primary),
                             ),
@@ -86,7 +87,7 @@ class LeagueWinScreen extends StatelessWidget {
                             BunoText(winner.name, textAlign: TextAlign.center, style: BunoType.display),
                             const SizedBox(height: BunoSpace.s3),
                             BunoText(
-                              '${winner.onTimePercent}% رجّعوا في الوقت. أسبوع خصم لكل طلاب الكلية بيبدأ من بكرة.',
+                              tr('${winner.onTimePercent}% رجّعوا في الوقت. أسبوع خصم لكل طلاب الكلية بيبدأ من بكرة.', '${winner.onTimePercent}% returned on time. A discount week for every student in the faculty starts tomorrow.'),
                               textAlign: TextAlign.center,
                               style: BunoType.bodySm.copyWith(
                                 fontWeight: FontWeight.w600,
@@ -100,11 +101,11 @@ class LeagueWinScreen extends StatelessWidget {
                   ),
                 ),
                 BunoPrimaryButton(
-                  label: 'شير على الستوري',
+                  label: tr('شير على الستوري', 'Share to your story'),
                   leading: const BunoLottieIcon(name: 'share', color: BunoDark.on_primary),
-                  onPressed: () => showBunoToast(context, 'الصورة جاهزة للستوري'),
+                  onPressed: () => showBunoToast(context, tr('الصورة جاهزة للستوري', 'The image is ready for your story')),
                 ),
-                BunoTextLink('شوف الترتيب كامل', onTap: () => _openLeague(context)),
+                BunoTextLink(tr('شوف الترتيب كامل', 'See the full ranking'), onTap: () => _openLeague(context)),
               ],
             ),
           ),

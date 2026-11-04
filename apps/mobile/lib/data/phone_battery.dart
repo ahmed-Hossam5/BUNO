@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter/widgets.dart';
+import '../l10n/buno_locale.dart';
 
 /// One reading of the phone's battery.
 @immutable
@@ -31,16 +32,17 @@ class BatteryReading {
 /// Debug-only "تجربة: البطارية" on /settings: a fixed reading that replaces
 /// the real one everywhere [PhoneBattery.reading] is shown. Memory only.
 enum BatteryDebug {
-  real(null, 'حقيقي'),
-  percent31(BatteryReading(percent: 31, charging: false), '31%'),
-  percent12(BatteryReading(percent: 12, charging: false), '12%'),
-  charging(BatteryReading(percent: 47, charging: true), 'بيشحن');
+  real(null, Tr('حقيقي', 'Real')),
+  percent31(BatteryReading(percent: 31, charging: false), Tr('31%', '31%')),
+  percent12(BatteryReading(percent: 12, charging: false), Tr('12%', '12%')),
+  charging(BatteryReading(percent: 47, charging: true), Tr('بيشحن', 'Charging'));
 
-  const BatteryDebug(this.reading, this.label);
+  const BatteryDebug(this.reading, this._label);
 
   /// Reported instead of the real reading; null for [real].
   final BatteryReading? reading;
-  final String label;
+  final Tr _label;
+  String get label => _label.text;
 }
 
 /// Where readings come from. The real implementation uses `battery_plus`;

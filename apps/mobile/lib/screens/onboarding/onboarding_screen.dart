@@ -7,6 +7,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_page_dots.dart';
 import 'onboarding_illustrations.dart';
+import '../../l10n/buno_locale.dart';
 
 class _Slide {
   const _Slide(this.illustration, this.title, this.body);
@@ -34,21 +35,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// The board insets this screen's buttons 24pt (Home uses 22pt).
   static const _buttonGutter = 24.0;
 
-  static const _slides = [
+  static List<_Slide> get _slides => [
     _Slide(
       NearbyStationsIllustration(),
-      'محطات بونو حواليك',
-      'لاقي أقرب محطة على الخريطة، في الجامعة أو الكافيه أو المول.',
+      tr('محطات بونو حواليك', 'Buno stations around you'),
+      tr('لاقي أقرب محطة على الخريطة، في الجامعة أو الكافيه أو المول.', 'Find the nearest station on the map: on campus, at a café or at the mall.'),
     ),
     _Slide(
       ScanIllustration(),
-      'امسح الكود وخد بونو',
-      'خانة بتتفتح على طول، وتمشي وانت مطمّن إن موبايلك مش هيفصل.',
+      tr('امسح الكود وخد بونو', 'Scan the code, take a Buno'),
+      tr('خانة بتتفتح على طول، وتمشي وانت مطمّن إن موبايلك مش هيفصل.', "A bay opens right away, and you walk off knowing your phone won't die."),
     ),
     _Slide(
       ReturnIllustration(),
-      'رجّعه في أي محطة',
-      'مش لازم نفس المحطة. سيبه في أقرب واحدة وانت في طريقك.',
+      tr('رجّعه في أي محطة', 'Return it at any station'),
+      tr('مش لازم نفس المحطة. سيبه في أقرب واحدة وانت في طريقك.', "It doesn't have to be the same station. Drop it at the nearest one on your way."),
     ),
   ];
 
@@ -120,12 +121,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   BunoPrimaryButton(
-                    label: _isLast ? 'ابدأ دلوقتي' : 'يلا',
+                    label: _isLast ? tr('ابدأ دلوقتي', 'Get started') : tr('يلا', "Let's go"),
                     onPressed: _next,
                   ),
                   const SizedBox(height: 12),
                   BunoSecondaryButton(
-                    label: 'عندي حساب',
+                    label: tr('عندي حساب', 'I have an account'),
                     height: 50,
                     labelSize: 15,
                     onPressed: _haveAccount,
@@ -179,7 +180,7 @@ class _Header extends StatelessWidget {
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: Text(
-                      'تخطي',
+                      tr('تخطي', 'Skip'),
                       style: BunoType.body.copyWith(
                         fontSize: 14,
                         height: 1.2,

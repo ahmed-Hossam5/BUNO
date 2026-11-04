@@ -14,6 +14,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../../l10n/buno_locale.dart';
 
 /// /exam/night (reference 56): the running study-night pack. The ring
 /// fills from 8 pm to 8 am around the time left; the main button opens
@@ -55,7 +56,7 @@ class _ExamNightScreenState extends State<ExamNightScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('ليلة المذاكرة'),
+              BunoTitleBar(tr('ليلة المذاكرة', 'Study night')),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, c) {
@@ -69,7 +70,7 @@ class _ExamNightScreenState extends State<ExamNightScreen> {
                           children: [
                             Center(
                               child: Semantics(
-                                label: 'فاضل $time لحد 8 الصبح',
+                                label: tr('فاضل $time لحد 8 الصبح', '$time left until 8 am'),
                                 excludeSemantics: true,
                                 child: BunoChargeRing(
                                   progress: studyNight.progress,
@@ -87,17 +88,17 @@ class _ExamNightScreenState extends State<ExamNightScreen> {
                                           height: 1.15,
                                         ),
                                       ),
-                                      BunoText('لحد 8 الصبح', style: BunoType.caption.copyWith(color: BunoDark.text_secondary)),
+                                      BunoText(tr('لحد 8 الصبح', 'until 8 am'), style: BunoType.caption.copyWith(color: BunoDark.text_secondary)),
                                     ],
                                   ),
                                 ),
                               ),
                             ),
                             const SizedBox(height: BunoSpace.s7),
-                            BunoText('الباقة شغالة', textAlign: TextAlign.center, style: BunoType.h2),
+                            BunoText(tr('الباقة شغالة', 'The pack is on'), textAlign: TextAlign.center, style: BunoType.h2),
                             const SizedBox(height: BunoSpace.s2),
                             BunoText(
-                              'ذاكر براحتك. مش هتدفع أكتر من [السعر] مهما قعدت، ورجّع الوحدة قبل 8 الصبح في أي محطة.',
+                              tr('ذاكر براحتك. مش هتدفع أكتر من [السعر] مهما قعدت، ورجّع الوحدة قبل 8 الصبح في أي محطة.', "Study at your own pace. You won't pay more than [price] however long you stay; return the unit to any station before 8 am."),
                               textAlign: TextAlign.center,
                               style: secondary,
                             ),
@@ -109,16 +110,16 @@ class _ExamNightScreenState extends State<ExamNightScreen> {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'ودّيني لأقرب محطة مفتوحة',
+                label: tr('ودّيني لأقرب محطة مفتوحة', 'Take me to the nearest open station'),
                 onPressed: () => Navigator.of(context).pushNamed(AppRoutes.stations),
               ),
               // A text link, but through BunoText so 7:30 stays LTR in Sora.
               BunoPressable(
-                onTap: () => showBunoToast(context, 'هنفكّرك الساعة 7:30 الصبح'),
-                semanticLabel: 'فكّرني الساعة 7:30 الصبح',
+                onTap: () => showBunoToast(context, tr('هنفكّرك الساعة 7:30 الصبح', "We'll remind you at 7:30 am")),
+                semanticLabel: tr('فكّرني الساعة 7:30 الصبح', 'Remind me at 7:30 am'),
                 child: SizedBox(
                   height: BunoSize.touchMin,
-                  child: Center(child: BunoText('فكّرني الساعة 7:30 الصبح', style: secondary)),
+                  child: Center(child: BunoText(tr('فكّرني الساعة 7:30 الصبح', 'Remind me at 7:30 am'), style: secondary)),
                 ),
               ),
             ],

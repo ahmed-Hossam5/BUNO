@@ -7,40 +7,41 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /report (reference 09_report): pick what went wrong, send, and go back
 /// with a confirmation snackbar. Nothing is sent anywhere yet.
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
 
-  static const problems = [
+  static List<({String title, String detail, BunoIcons? icon, String? lottie})> get problems => [
     (
-      title: 'مش بيشحن',
-      detail: 'متوصل بس النسبة مش بتزيد',
+      title: tr('مش بيشحن', "Isn't charging"),
+      detail: tr('متوصل بس النسبة مش بتزيد', "Plugged in but the percent isn't going up"),
       icon: BunoIcons.charging,
       lottie: null,
     ),
     (
-      title: 'سخن أو مكسور',
-      detail: 'متستخدموش وبلّغ فورًا',
+      title: tr('سخن أو مكسور', 'Hot or broken'),
+      detail: tr('متستخدموش وبلّغ فورًا', "Don't use it, report right away"),
       icon: null,
       lottie: 'temperature',
     ),
     (
-      title: 'ضاع مني',
-      detail: 'هنكلمك قبل أي رسوم',
+      title: tr('ضاع مني', 'I lost it'),
+      detail: tr('هنكلمك قبل أي رسوم', "We'll call you before any fee"),
       icon: null,
       lottie: 'search',
     ),
     (
-      title: 'المحطة مش بتستلم',
-      detail: 'الخانة مش بتقفل أو مطفية',
+      title: tr('المحطة مش بتستلم', "The station won't take it"),
+      detail: tr('الخانة مش بتقفل أو مطفية', "The bay won't lock or is off"),
       icon: BunoIcons.lock,
       lottie: null,
     ),
   ];
 
-  static const sentMessage = 'البلاغ وصل، هنكلمك قريب';
+  static String get sentMessage => tr('البلاغ وصل، هنكلمك قريب', "Report received, we'll call you soon");
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -55,7 +56,7 @@ class _ReportScreenState extends State<ReportScreen> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(ReportScreen.sentMessage),
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 2),
@@ -73,7 +74,7 @@ class _ReportScreenState extends State<ReportScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('فيه مشكلة؟'),
+              BunoTitleBar(tr('فيه مشكلة؟', 'A problem?')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s5),
@@ -102,7 +103,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           const SizedBox(width: BunoSpace.s2),
                           Expanded(
                             child: Text(
-                              'العداد وقف من لحظة البلاغ.',
+                              tr('العداد وقف من لحظة البلاغ.', 'The timer stopped when you reported.'),
                               style: BunoType.bodySm.copyWith(
                                 color: BunoColors.primary,
                                 fontWeight: FontWeight.w600,
@@ -116,7 +117,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'ابعت البلاغ',
+                label: tr('ابعت البلاغ', 'Send report'),
                 onPressed: _selected == null ? null : _send,
               ),
             ],
@@ -153,7 +154,7 @@ class _ProblemTile extends StatelessWidget {
     final colour = selected ? BunoColors.primary : BunoDark.text_primary;
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: selected ? '$title، مختار' : title,
+      semanticLabel: selected ? tr('$title، مختار', '$title, selected') : title,
       child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: MediaQuery.of(context).disableAnimations

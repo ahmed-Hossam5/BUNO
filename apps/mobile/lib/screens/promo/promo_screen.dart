@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_promo.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -12,6 +13,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /promo (reference 49_promo), from the wallet's "كود خصم": a ticket with
 /// the code field, the result, and the user's offers. Amounts and dates stay
@@ -33,10 +35,11 @@ class _PromoScreenState extends State<PromoScreen> {
     super.dispose();
   }
 
-  void _redeem() {
+  Future<void> _redeem() async {
     if (_code.text.trim().isEmpty) return;
     FocusScope.of(context).unfocus();
-    final result = promoSession.redeem(_code.text);
+    final result = await Repos.promo.redeem(_code.text);
+    if (!mounted) return;
     HapticFeedback.lightImpact();
     setState(() => _result = result);
     if (result == PromoResult.added) _code.clear();
@@ -52,10 +55,10 @@ class _PromoScreenState extends State<PromoScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('كود الخصم'),
+              BunoTitleBar(tr('كود الخصم', 'Promo code')),
               Expanded(
                 child: ListenableBuilder(
-                  listenable: promoSession,
+                  listenable: Repos.promo,
                   builder: (context, _) => ListView(
                     padding: const EdgeInsets.symmetric(vertical: BunoSpace.s5),
                     children: [
@@ -69,9 +72,9 @@ class _PromoScreenState extends State<PromoScreen> {
                         _ResultBanner(result: _result!),
                       ],
                       const SizedBox(height: BunoSpace.s5),
-                      const BunoSectionTitle('عروضك'),
+                      BunoSectionTitle(tr('عروضك', 'Your offers')),
                       const SizedBox(height: BunoSpace.s2),
-                      for (final o in promoSession.offers) ...[
+                      for (final o in Repos.promo.offers) ...[
                         _OfferRow(offer: o),
                         const SizedBox(height: BunoSpace.s3),
                       ],
@@ -80,7 +83,7 @@ class _PromoScreenState extends State<PromoScreen> {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'ادعي صاحب واكسبوا انتو الاتنين',
+                label: tr('ادعي صاحب واكسبوا انتو الاتنين', 'Invite a friend and you both win'),
                 onPressed: () => Navigator.of(context).pushNamed(AppRoutes.referral),
               ),
             ],
@@ -122,9 +125,9 @@ class _Ticket extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('عندك كود؟', style: onPrimary),
+                      Text(tr('عندك كود؟', 'Have a code?'), style: onPrimary),
                       Text(
-                        'اكتبه واكسب دقايق ببلاش',
+                        tr('اكتبه واكسب دقايق ببلاش', 'Enter it and get free minutes'),
                         style: BunoType.h3.copyWith(color: BunoDark.on_primary),
                       ),
                     ],
@@ -169,8 +172,8 @@ class _Ticket extends StatelessWidget {
                       decoration: InputDecoration(
                         isCollapsed: true,
                         border: InputBorder.none,
-                        hintText: 'الكود',
-                        hintTextDirection: TextDirection.rtl,
+                        hintText: tr('الكود', 'Code'),
+                        hintTextDirection: Directionality.of(context),
                         hintStyle: BunoType.body.copyWith(color: BunoDark.text_disabled),
                       ),
                     ),
@@ -179,7 +182,7 @@ class _Ticket extends StatelessWidget {
                 const SizedBox(width: BunoSpace.s3),
                 BunoPressable(
                   onTap: onRedeem,
-                  semanticLabel: 'فعّل الكود',
+                  semanticLabel: tr('فعّل الكود', 'Apply code'),
                   child: Container(
                     height: BunoSize.input,
                     padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s5),
@@ -189,7 +192,7 @@ class _Ticket extends StatelessWidget {
                       borderRadius: BorderRadius.circular(BunoRadius.md),
                     ),
                     child: Text(
-                      'فعّل',
+                      tr('فعّل', 'Apply'),
                       style: BunoType.title.copyWith(fontWeight: FontWeight.w700, color: BunoColors.primary),
                     ),
                   ),
@@ -273,9 +276,9 @@ class _ResultBanner extends StatelessWidget {
     final ok = result == PromoResult.added;
     final color = ok ? BunoColors.secondary : BunoColors.error;
     final (title, body) = switch (result) {
-      PromoResult.added => ('اتفعّل!', '${promoSession.lastAdded?.title ?? '[المدة] ببلاش'} على إيجارك الجاي'),
-      PromoResult.alreadyUsed => ('الكود ده اتفعّل قبل كده', 'كل كود ينفع مرة واحدة بس.'),
-      PromoResult.invalid => ('الكود ده مش صحيح', 'اتأكد من الحروف والأرقام وجرب تاني.'),
+      PromoResult.added => (tr('اتفعّل!', 'Applied!'), tr('${Repos.promo.lastAdded?.title ?? '[المدة] ببلاش'} على إيجارك الجاي', '${Repos.promo.lastAdded?.title ?? '[Duration] free'} on your next rental')),
+      PromoResult.alreadyUsed => (tr('الكود ده اتفعّل قبل كده', 'This code was already used'), tr('كل كود ينفع مرة واحدة بس.', 'Each code works only once.')),
+      PromoResult.invalid => (tr('الكود ده مش صحيح', "This code isn't valid"), tr('اتأكد من الحروف والأرقام وجرب تاني.', 'Check the letters and numbers and try again.')),
     };
     return Semantics(
       liveRegion: true,
@@ -360,7 +363,7 @@ class _OfferRow extends StatelessWidget {
               width: _stub,
               child: Center(
                 child: Text(
-                  expired ? 'انتهى' : 'جاهز',
+                  expired ? tr('انتهى', 'Expired') : tr('جاهز', 'Ready'),
                   style: BunoType.caption.copyWith(
                     fontWeight: FontWeight.w700,
                     color: expired ? BunoDark.text_disabled : BunoColors.secondary,

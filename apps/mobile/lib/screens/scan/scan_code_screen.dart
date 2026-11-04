@@ -10,6 +10,7 @@ import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_field.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Manual station code — reference 02_scan_manual_code. Six cells for a
 /// `BUN-01` style code; Continue opens /station.
@@ -28,10 +29,10 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
   static const _length = 6;
   static const _gap = 8.0;
 
-  static const _tips = [
-    'نضّف عدسة الكاميرا',
-    'قرّب الموبايل من الـ QR',
-    'لو شاشة المحطة مطفية، بلّغنا',
+  static List<String> get _tips => [
+    tr('نضّف عدسة الكاميرا', 'Clean the camera lens'),
+    tr('قرّب الموبايل من الـ QR', 'Bring the phone closer to the QR'),
+    tr('لو شاشة المحطة مطفية، بلّغنا', "If the station's screen is off, tell us"),
   ];
 
   final _code = TextEditingController();
@@ -74,10 +75,10 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 16),
-                      Text('اكتب كود المحطة', style: BunoType.h1),
+                      Text(tr('اكتب كود المحطة', 'Enter the station code'), style: BunoType.h1),
                       const SizedBox(height: 4),
                       Text(
-                        'مكتوب على المحطة تحت الـ QR.',
+                        tr('مكتوب على المحطة تحت الـ QR.', 'Printed on the station under the QR.'),
                         style: BunoType.body.copyWith(
                           fontWeight: FontWeight.w600,
                           color: BunoDark.text_secondary,
@@ -107,7 +108,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                       if (_wrong) ...[
                         const SizedBox(height: 8),
                         BunoText(
-                          'الكود بيبقى زي BUN-01',
+                          tr('الكود بيبقى زي BUN-01', 'The code looks like BUN-01'),
                           style: BunoType.caption.copyWith(
                             color: BunoColors.error,
                           ),
@@ -148,7 +149,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                 opacity: _valid ? 1 : 0.4,
                 duration: BunoMotion.fast,
                 child: BunoPrimaryButton(
-                  label: 'كمّل',
+                  label: tr('كمّل', 'Continue'),
                   onPressed: _valid ? _continue : null,
                 ),
               ),

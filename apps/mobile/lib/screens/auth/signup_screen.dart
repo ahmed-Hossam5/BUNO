@@ -10,6 +10,7 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_text_field.dart';
 import 'apple_sign_in_button.dart';
 import 'auth_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Sign-up — Brand Board page 5, with e-mail instead of phone and a
 /// "Sign in with Apple" (iCloud) option under the main action.
@@ -28,9 +29,9 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _busy = false;
   String? _nameError, _emailError, _passwordError, _termsError;
   late final _termsTap = TapGestureRecognizer()
-    ..onTap = () => showBunoToast(context, 'الشروط والأحكام');
+    ..onTap = () => showBunoToast(context, tr('الشروط والأحكام', 'Terms and Conditions'));
   late final _privacyTap = TapGestureRecognizer()
-    ..onTap = () => showBunoToast(context, 'سياسة الخصوصية');
+    ..onTap = () => showBunoToast(context, tr('سياسة الخصوصية', 'Privacy Policy'));
 
   @override
   void dispose() {
@@ -44,14 +45,14 @@ class _SignupScreenState extends State<SignupScreen> {
 
   Future<void> _submit() async {
     setState(() {
-      _nameError = _name.text.trim().isEmpty ? 'اكتب اسمك' : null;
+      _nameError = _name.text.trim().isEmpty ? tr('اكتب اسمك', 'Enter your name') : null;
       _emailError = MockAuth.isValidEmail(_email.text)
           ? null
-          : 'اكتب إيميل صحيح';
+          : tr('اكتب إيميل صحيح', 'Enter a valid email');
       _passwordError = MockAuth.isValidPassword(_password.text)
           ? null
-          : 'كلمة السر لازم تكون 8 حروف على الأقل';
-      _termsError = _agreed ? null : 'لازم توافق على الشروط الأول';
+          : tr('كلمة السر لازم تكون 8 حروف على الأقل', 'Password must be at least 8 characters');
+      _termsError = _agreed ? null : tr('لازم توافق على الشروط الأول', 'You need to accept the terms first');
     });
     final errors = [_nameError, _emailError, _passwordError, _termsError];
     if (errors.any((e) => e != null)) return;
@@ -74,9 +75,9 @@ class _SignupScreenState extends State<SignupScreen> {
     final link = BunoType.body.copyWith(fontSize: 13);
     return AuthScaffold(
       footer: AuthFooter(
-        question: 'عندك حساب بالفعل؟',
+        question: tr('عندك حساب بالفعل؟', 'Already have an account?'),
         action: BunoTextLink(
-          'سجّل دخول',
+          tr('سجّل دخول', 'Log in'),
           style: BunoType.body.copyWith(
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -87,14 +88,14 @@ class _SignupScreenState extends State<SignupScreen> {
       ),
       children: [
         const SizedBox(height: 36),
-        const AuthTitle(
-          title: 'اعمل حساب',
-          subtitle: 'دقيقة واحدة وتبقى جاهز تاخد أول بونو.',
+        AuthTitle(
+          title: tr('اعمل حساب', 'Create an account'),
+          subtitle: tr('دقيقة واحدة وتبقى جاهز تاخد أول بونو.', "One minute and you're ready for your first Buno."),
         ),
         const SizedBox(height: 26.4),
         BunoTextField(
-          label: 'الاسم',
-          hint: 'اسمك بالكامل',
+          label: tr('الاسم', 'Name'),
+          hint: tr('اسمك بالكامل', 'Your full name'),
           icon: BunoIcons.profile,
           controller: _name,
           textInputAction: TextInputAction.next,
@@ -103,7 +104,7 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         const SizedBox(height: 16),
         BunoTextField(
-          label: 'الإيميل',
+          label: tr('الإيميل', 'Email'),
           hint: 'name@email.com',
           icon: BunoIcons.mail,
           controller: _email,
@@ -115,8 +116,8 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
         const SizedBox(height: 16),
         BunoTextField(
-          label: 'كلمة السر',
-          hint: '8 حروف على الأقل',
+          label: tr('كلمة السر', 'Password'),
+          hint: tr('8 حروف على الأقل', 'At least 8 characters'),
           icon: BunoIcons.lock,
           controller: _password,
           obscure: true,
@@ -135,7 +136,7 @@ class _SignupScreenState extends State<SignupScreen> {
               children: [
                 Semantics(
                   checked: _agreed,
-                  label: 'موافق على الشروط والأحكام وسياسة الخصوصية',
+                  label: tr('موافق على الشروط والأحكام وسياسة الخصوصية', 'I agree to the Terms and Conditions and Privacy Policy'),
                   child: BunoCheckbox.bare(value: _agreed),
                 ),
                 const SizedBox(width: 10),
@@ -144,18 +145,18 @@ class _SignupScreenState extends State<SignupScreen> {
                     TextSpan(
                       style: link.copyWith(color: BunoDark.text_secondary),
                       children: [
-                        const TextSpan(text: 'موافق على '),
+                        TextSpan(text: tr('موافق على ', 'I agree to the ')),
                         TextSpan(
-                          text: 'الشروط والأحكام',
+                          text: tr('الشروط والأحكام', 'Terms and Conditions'),
                           style: const TextStyle(
                             color: BunoColors.primary,
                             fontWeight: FontWeight.w600,
                           ),
                           recognizer: _termsTap,
                         ),
-                        const TextSpan(text: ' و'),
+                        TextSpan(text: tr(' و', ' and ')),
                         TextSpan(
-                          text: 'سياسة الخصوصية',
+                          text: tr('سياسة الخصوصية', 'Privacy Policy'),
                           style: const TextStyle(
                             color: BunoColors.primary,
                             fontWeight: FontWeight.w600,
@@ -177,14 +178,14 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         const SizedBox(height: 10),
         BunoPrimaryButton(
-          label: 'إنشاء الحساب',
+          label: tr('إنشاء الحساب', 'Create account'),
           loading: _busy,
           onPressed: _submit,
         ),
         const SizedBox(height: 24),
         const BunoOrDivider(),
         const SizedBox(height: 24),
-        AppleSignInButton(label: 'التسجيل بـ Apple', onPressed: _apple),
+        AppleSignInButton(label: tr('التسجيل بـ Apple', 'Sign up with Apple'), onPressed: _apple),
       ],
     );
   }

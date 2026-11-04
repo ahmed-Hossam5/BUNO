@@ -4,6 +4,7 @@ import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import 'buno_chip.dart';
 import 'buno_text.dart';
+import '../l10n/buno_locale.dart';
 
 /// Data shown on the station card. Copy is kept as the placeholders in the
 /// reference (`[price]` etc.) — real pricing is still an open item in the
@@ -107,7 +108,7 @@ class _Stats extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             BunoText(
-              '$readyCount جاهزين',
+              tr('$readyCount جاهزين', '$readyCount ready'),
               style: BunoType.caption.copyWith(
                 height: 1.3,
                 fontWeight: FontWeight.w600,
@@ -121,7 +122,7 @@ class _Stats extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: BunoText(
-            'أعلى شحن $highestCharge%',
+            tr('أعلى شحن $highestCharge%', 'Top charge $highestCharge%'),
             style: BunoType.caption.copyWith(
               fontWeight: FontWeight.w400,
               height: 15 / 12,

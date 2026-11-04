@@ -8,6 +8,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import 'active_rental_screen.dart' show spokenDuration;
+import '../../l10n/buno_locale.dart';
 
 /// /return/done (reference 11_done): the unit is back. The check plays once;
 /// the button opens /receipt in place of this screen.
@@ -19,7 +20,7 @@ class ReturnDoneScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final duration = rentalSession.duration;
-    final durationText = duration == null ? '[المدة]' : spokenDuration(duration, zero: 'أقل من دقيقة');
+    final durationText = duration == null ? tr('[المدة]', '[Duration]') : spokenDuration(duration, zero: tr('أقل من دقيقة', 'Under a minute'));
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -54,11 +55,11 @@ class ReturnDoneScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: BunoSpace.s6),
-                        Text('رجع مكانه', textAlign: TextAlign.center, style: BunoType.h1),
+                        Text(tr('رجع مكانه', 'Returned'), textAlign: TextAlign.center, style: BunoType.h1),
                         const SizedBox(height: BunoSpace.s3),
-                        Text('[السعر]', textAlign: TextAlign.center, style: BunoType.display),
+                        Text(tr('[السعر]', '[Price]'), textAlign: TextAlign.center, style: BunoType.display),
                         BunoText(
-                          '$durationText · من المحفظة',
+                          tr('$durationText · من المحفظة', '$durationText · from wallet'),
                           textAlign: TextAlign.center,
                           style: BunoType.bodySm.copyWith(
                             color: BunoDark.text_secondary,
@@ -71,7 +72,7 @@ class ReturnDoneScreen extends StatelessWidget {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'شوف الإيصال',
+                label: tr('شوف الإيصال', 'See receipt'),
                 onPressed: () => Navigator.of(context).pushReplacementNamed(AppRoutes.receipt),
               ),
             ],

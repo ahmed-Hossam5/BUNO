@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -8,6 +9,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Reserve a unit (reference 43), opened from home's main button when the
 /// phone is below 20%. Holds the best ready bay at [station] (default: the
@@ -24,7 +26,7 @@ class ReserveScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = station ?? nearestReadyStation() ?? mockStations.first;
+    final s = station ?? Repos.stations.nearestReady() ?? Repos.stations.all.first;
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -33,7 +35,7 @@ class ReserveScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('احجز وحدة'),
+              BunoTitleBar(tr('احجز وحدة', 'Reserve a unit')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s5),
@@ -50,7 +52,7 @@ class ReserveScreen extends StatelessWidget {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'احجز وودّيني للمحطة',
+                label: tr('احجز وودّيني للمحطة', 'Reserve and take me there'),
                 onPressed: s.bestBayIndex == null ? null : () => _reserve(context, s),
               ),
             ],
@@ -85,13 +87,13 @@ class _StationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BunoText(station.name, style: BunoType.title),
-                BunoText('[المسافة] · [الوقت] مشي', style: secondary),
+                BunoText(tr('[المسافة] · [الوقت] مشي', '[Distance] · [Time] walk'), style: secondary),
                 BunoText(
-                  '${station.readyCount} وحدات جاهزة',
+                  tr('${station.readyCount} وحدات جاهزة', '${station.readyCount} units ready'),
                   style: BunoType.bodySm.copyWith(color: BunoColors.primary, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: BunoSpace.s1),
-                BunoText('هنقفل خانة واحدة باسمك لحد ما توصل.', style: secondary),
+                BunoText(tr('هنقفل خانة واحدة باسمك لحد ما توصل.', "We'll hold one bay in your name until you arrive."), style: secondary),
               ],
             ),
           ),
@@ -146,7 +148,7 @@ class _BayGrid extends StatelessWidget {
           ],
         );
     return Semantics(
-      label: held == null ? 'مفيش خانة جاهزة' : 'خانة ${held! + 1} هتتحجز ليك',
+      label: held == null ? tr('مفيش خانة جاهزة', 'No bay ready') : tr('خانة ${held! + 1} هتتحجز ليك', 'Bay ${held! + 1} will be held for you'),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(BunoSpace.s2),
@@ -195,9 +197,9 @@ class _HoldCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BunoText('[المدة] محجوزة ليك', style: BunoType.title.copyWith(color: BunoDark.on_primary)),
+                BunoText(tr('[المدة] محجوزة ليك', 'Held for you for [duration]'), style: BunoType.title.copyWith(color: BunoDark.on_primary)),
                 BunoText(
-                  'كفاية تمشي [الوقت] للمحطة براحتك',
+                  tr('كفاية تمشي [الوقت] للمحطة براحتك', 'Enough to walk the [time] to the station calmly'),
                   style: BunoType.bodySm.copyWith(color: BunoDark.on_primary),
                 ),
               ],
@@ -213,10 +215,10 @@ class _HoldCard extends StatelessWidget {
 class _RulesCard extends StatelessWidget {
   const _RulesCard();
 
-  static const _rules = [
-    'العدّاد بتاع الإيجار مش بيبدأ غير لما تمسح وتاخد الوحدة',
-    'لو مجتش في [المدة]، الحجز بيتلغي لوحده',
-    'حجز واحد بس في نفس الوقت',
+  static List<String> get _rules => [
+    tr('العدّاد بتاع الإيجار مش بيبدأ غير لما تمسح وتاخد الوحدة', "The rental timer doesn't start until you scan and take the unit"),
+    tr('لو مجتش في [المدة]، الحجز بيتلغي لوحده', "If you don't come within [duration], the reservation cancels itself"),
+    tr('حجز واحد بس في نفس الوقت', 'Only one reservation at a time'),
   ];
 
   @override

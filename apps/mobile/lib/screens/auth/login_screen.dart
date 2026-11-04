@@ -8,6 +8,7 @@ import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_text_field.dart';
 import 'apple_sign_in_button.dart';
 import 'auth_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Login — Brand Board page 4, with e-mail instead of phone and only
 /// "Sign in with Apple" (iCloud) as the social option.
@@ -35,8 +36,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     setState(() {
-      _emailError = MockAuth.isValidEmail(_email.text) ? null : 'اكتب إيميل صحيح';
-      _passwordError = _password.text.isEmpty ? 'اكتب كلمة السر' : null;
+      _emailError = MockAuth.isValidEmail(_email.text) ? null : tr('اكتب إيميل صحيح', 'Enter a valid email');
+      _passwordError = _password.text.isEmpty ? tr('اكتب كلمة السر', 'Enter your password') : null;
     });
     if (_emailError != null || _passwordError != null) return;
     setState(() => _busy = true);
@@ -58,22 +59,22 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return AuthScaffold(
       footer: AuthFooter(
-        question: 'معندكش حساب؟',
+        question: tr('معندكش حساب؟', "Don't have an account?"),
         action: BunoTextLink(
-          'اعمل حساب',
+          tr('اعمل حساب', 'Sign up'),
           style: BunoType.body.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
           onTap: () => Navigator.of(context).pushReplacementNamed(AppRoutes.signup),
         ),
       ),
       children: [
         const SizedBox(height: 38),
-        const AuthTitle(
-          title: 'أهلًا تاني',
-          subtitle: 'سجّل دخولك وكمّل شحن من أقرب محطة بونو.',
+        AuthTitle(
+          title: tr('أهلًا تاني', 'Welcome back'),
+          subtitle: tr('سجّل دخولك وكمّل شحن من أقرب محطة بونو.', 'Log in and keep charging from the nearest Buno station.'),
         ),
         const SizedBox(height: 33.7),
         BunoTextField(
-          label: 'الإيميل',
+          label: tr('الإيميل', 'Email'),
           hint: 'name@email.com',
           icon: BunoIcons.mail,
           controller: _email,
@@ -85,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 16),
         BunoTextField(
-          label: 'كلمة السر',
+          label: tr('كلمة السر', 'Password'),
           hint: '••••••••',
           icon: BunoIcons.lock,
           controller: _password,
@@ -99,18 +100,18 @@ class _LoginScreenState extends State<LoginScreen> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: BunoTextLink(
-            'نسيت كلمة السر؟',
+            tr('نسيت كلمة السر؟', 'Forgot password?'),
             style: BunoType.body.copyWith(fontSize: 13),
-            onTap: () => showBunoToast(context, 'هنبعتلك لينك تغيّر بيه كلمة السر'),
+            onTap: () => showBunoToast(context, tr('هنبعتلك لينك تغيّر بيه كلمة السر', "We'll send you a link to change your password")),
           ),
         ),
         const SizedBox(height: 2),
-        BunoPrimaryButton(label: 'تسجيل الدخول', loading: _busy, onPressed: _submit),
+        BunoPrimaryButton(label: tr('تسجيل الدخول', 'Log in'), loading: _busy, onPressed: _submit),
         const SizedBox(height: 22),
         const BunoOrDivider(),
         const SizedBox(height: 16),
         AppleSignInButton(
-          label: _appleBusy ? 'جاري الدخول…' : 'الدخول بـ Apple',
+          label: _appleBusy ? tr('جاري الدخول…', 'Logging in…') : tr('الدخول بـ Apple', 'Continue with Apple'),
           onPressed: _appleBusy ? null : _apple,
         ),
       ],

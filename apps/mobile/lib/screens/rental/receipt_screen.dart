@@ -14,6 +14,7 @@ import '../../widgets/buno_title_bar.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'active_rental_screen.dart' show spokenDuration;
 import 'rate_sheet.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /receipt (reference 12_receipt): what was paid, where from and to, how
 /// long, a 1–5 star rating, and a PDF button (not built yet). "تمام" ends
@@ -51,14 +52,14 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     final sent = await showRateSheet(context, rating: n);
     if (sent != true || !mounted) return;
     _reasonsSent = true;
-    showBunoToast(context, 'شكرًا، وصلتنا ملاحظتك');
+    showBunoToast(context, tr('شكرًا، وصلتنا ملاحظتك', 'Thanks, we got your feedback'));
   }
 
   void _pdf() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('ملف الـ PDF هيكون جاهز قريب'),
+      ..showSnackBar(SnackBar(
+        content: Text(tr('ملف الـ PDF هيكون جاهز قريب', 'The PDF is coming soon')),
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
       ));
@@ -80,36 +81,36 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('الإيصال'),
+              BunoTitleBar(tr('الإيصال', 'Receipt')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s5),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('اتدفع', textAlign: TextAlign.center, style: secondary),
-                      Text('[السعر]', textAlign: TextAlign.center, style: BunoType.display),
-                      Text('من المحفظة', textAlign: TextAlign.center, style: secondary),
+                      Text(tr('اتدفع', 'Paid'), textAlign: TextAlign.center, style: secondary),
+                      Text(tr('[السعر]', '[Price]'), textAlign: TextAlign.center, style: BunoType.display),
+                      Text(tr('من المحفظة', 'From wallet'), textAlign: TextAlign.center, style: secondary),
                       const SizedBox(height: BunoSpace.s4),
-                      BunoInfoRow('خدته من', from?.name ?? '[اسم المكان]', divider: true),
-                      BunoInfoRow('رجّعته في', kept ? 'الوحدة بقت معاك' : to?.name ?? '[اسم المكان]', divider: true),
+                      BunoInfoRow(tr('خدته من', 'Picked up at'), from?.name ?? tr('[اسم المكان]', '[Place name]'), divider: true),
+                      BunoInfoRow(tr('رجّعته في', 'Returned at'), kept ? tr('الوحدة بقت معاك', 'You kept the unit') : to?.name ?? tr('[اسم المكان]', '[Place name]'), divider: true),
                       BunoInfoRow(
-                        'المدة',
+                        tr('المدة', 'Duration'),
                         kept
-                            ? '24 ساعة'
+                            ? tr('24 ساعة', '24 hours')
                             : duration == null
-                                ? '[المدة]'
-                                : spokenDuration(duration, zero: 'أقل من دقيقة'),
+                                ? tr('[المدة]', '[Duration]')
+                                : spokenDuration(duration, zero: tr('أقل من دقيقة', 'Under a minute')),
                         divider: true,
                       ),
                       if (kept)
-                        const BunoInfoRow('رسوم عدم الإرجاع', '[المبلغ]')
+                        BunoInfoRow(tr('رسوم عدم الإرجاع', 'Non-return fee'), tr('[المبلغ]', '[Amount]'))
                       else ...[
-                        const BunoInfoRow('أول ساعة', '[السعر]', divider: true),
-                        const BunoInfoRow('الدقايق الزيادة', '[السعر]'),
+                        BunoInfoRow(tr('أول ساعة', 'First hour'), tr('[السعر]', '[Price]'), divider: true),
+                        BunoInfoRow(tr('الدقايق الزيادة', 'Extra minutes'), tr('[السعر]', '[Price]')),
                       ],
                       const SizedBox(height: BunoSpace.s5),
-                      Text('قيّم الرحلة', textAlign: TextAlign.center, style: secondary),
+                      Text(tr('قيّم الرحلة', 'Rate the trip'), textAlign: TextAlign.center, style: secondary),
                       const SizedBox(height: BunoSpace.s2),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -128,7 +129,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               ),
               Row(
                 children: [
-                  Expanded(child: BunoPrimaryButton(label: 'تمام', onPressed: _done)),
+                  Expanded(child: BunoPrimaryButton(label: tr('تمام', 'Done'), onPressed: _done)),
                   const SizedBox(width: BunoSpace.s3),
                   SizedBox(
                     width: _pdfWidth,
@@ -165,7 +166,7 @@ class _Star extends StatelessWidget {
   Widget build(BuildContext context) {
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: filled ? '$value من 5، متقيّم' : '$value من 5',
+      semanticLabel: filled ? tr('$value من 5، متقيّم', '$value of 5, selected') : tr('$value من 5', '$value of 5'),
       child: SizedBox.square(
         dimension: BunoSize.buttonMd,
         child: Center(

@@ -8,6 +8,7 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import 'topup_screen.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /topup/done (reference 19_topup_done): success plays once and the balance
 /// counts up from [TopupReceipt.before] to [TopupReceipt.after]. "تمام" goes
@@ -54,7 +55,7 @@ class TopupDoneScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const TopupHeader('المحفظة', back: false),
+                TopupHeader(tr('المحفظة', 'Wallet'), back: false),
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
@@ -65,7 +66,7 @@ class TopupDoneScreen extends StatelessWidget {
                           const Center(child: BunoLottieIcon(name: 'success', size: 96, playKey: true)),
                           const SizedBox(height: BunoSpace.s4),
                           Text(
-                            'الرصيد اتضاف',
+                            tr('الرصيد اتضاف', 'Balance added'),
                             textAlign: TextAlign.center,
                             style: BunoType.h2,
                           ),
@@ -81,7 +82,7 @@ class TopupDoneScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  'رصيد المحفظة',
+                                  tr('رصيد المحفظة', 'Wallet balance'),
                                   style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
                                 ),
                                 TweenAnimationBuilder<double>(
@@ -108,9 +109,9 @@ class TopupDoneScreen extends StatelessWidget {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text('شحن المحفظة', style: BunoType.title.copyWith(fontSize: 15)),
+                                      Text(tr('شحن المحفظة', 'Wallet top-up'), style: BunoType.title.copyWith(fontSize: 15)),
                                       Text(
-                                        '${request.method.title} · دلوقتي',
+                                        tr('${request.method.title} · دلوقتي', '${request.method.title} · now'),
                                         style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                                       ),
                                     ],
@@ -129,7 +130,7 @@ class TopupDoneScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                BunoPrimaryButton(label: 'تمام', onPressed: () => _close(context)),
+                BunoPrimaryButton(label: tr('تمام', 'Done'), onPressed: () => _close(context)),
               ],
             ),
           ),

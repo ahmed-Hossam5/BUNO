@@ -1,9 +1,12 @@
+import '../l10n/buno_locale.dart';
+
 /// «دوري الكليات» (/league): faculties ranked by the share of rentals
 /// returned on time this month. Mock data.
 class LeagueFaculty {
-  const LeagueFaculty(this.name, this.onTimePercent, {this.mine = false});
+  const LeagueFaculty(this._name, this.onTimePercent, {this.mine = false});
 
-  final String name;
+  final Tr _name;
+  String get name => _name.text;
 
   /// Rentals returned on time this month, 0..100.
   final int onTimePercent;
@@ -15,23 +18,23 @@ class LeagueFaculty {
 class MockLeague {
   MockLeague._();
 
-  static const month = 'أكتوبر';
+  static String get month => tr('أكتوبر', 'October');
   static const daysLeft = 9;
 
   /// Already ranked, best first.
   static const faculties = [
-    LeagueFaculty('الهندسة', 94),
-    LeagueFaculty('الحاسبات', 91, mine: true),
-    LeagueFaculty('الصيدلة', 87),
-    LeagueFaculty('الأعمال', 82),
-    LeagueFaculty('الفنون التطبيقية', 76),
+    LeagueFaculty(Tr('الهندسة', 'Engineering'), 94),
+    LeagueFaculty(Tr('الحاسبات', 'Computer Science'), 91, mine: true),
+    LeagueFaculty(Tr('الصيدلة', 'Pharmacy'), 87),
+    LeagueFaculty(Tr('الأعمال', 'Business'), 82),
+    LeagueFaculty(Tr('الفنون التطبيقية', 'Applied Arts'), 76),
   ];
 
-  static const prize = 'أسبوع خصم لكل طلابها';
-  static const prizeExtra = 'وكأس بونو على المحطة بتاعتها';
+  static String get prize => tr('أسبوع خصم لكل طلابها', 'A discount week for all its students');
+  static String get prizeExtra => tr('وكأس بونو على المحطة بتاعتها', 'and the Buno cup on its station');
 
   /// Last month's winner, shown on /league/win.
-  static const winner = LeagueFaculty('الحاسبات', 95, mine: true);
+  static const winner = LeagueFaculty(Tr('الحاسبات', 'Computer Science'), 95, mine: true);
 
   static int get myIndex => faculties.indexWhere((f) => f.mine);
 

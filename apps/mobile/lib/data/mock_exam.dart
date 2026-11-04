@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
+import '../l10n/buno_locale.dart';
 
 /// Exam week (debug toggle [MockSettings.examMode], or /exam): the next
 /// exam and the study-night pack (8 pm to 8 am for one [السعر]). Mock data.
 class MockExam {
   MockExam._();
 
-  static const subject = '[اسم المادة]';
-  static const details = '[اليوم] · [الساعة] · [القاعة]';
+  static String get subject => tr('[اسم المادة]', '[Course name]');
+  static String get details => tr('[اليوم] · [الساعة] · [القاعة]', '[Day] · [Time] · [Hall]');
   static const daysLeft = 2;
 }
 

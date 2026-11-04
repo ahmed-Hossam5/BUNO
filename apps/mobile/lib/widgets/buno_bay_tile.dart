@@ -6,6 +6,7 @@ import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import 'buno_pressable.dart';
 import 'buno_text.dart';
+import '../l10n/buno_locale.dart';
 
 /// Bay colour by charge: green ≥50, amber 20–49, red <20, grey when empty.
 Color chargeColor(int? charge) => switch (charge) {
@@ -46,7 +47,7 @@ class BunoBayTile extends StatelessWidget {
               HapticFeedback.lightImpact();
               tap();
             },
-      semanticLabel: c == null ? 'خانة $number فاضية' : 'خانة $number، $c%',
+      semanticLabel: c == null ? tr('خانة $number فاضية', 'Bay $number empty') : tr('خانة $number، $c%', 'Bay $number, $c%'),
       child: ExcludeSemantics(
         child: Opacity(
           opacity: c != null && c < minReadyCharge ? lowOpacity : 1,
@@ -65,7 +66,7 @@ class BunoBayTile extends StatelessWidget {
               children: [
                 FittedBox(
                   child: BunoText(
-                    c == null ? 'فاضية' : '$c%',
+                    c == null ? tr('فاضية', 'Empty') : '$c%',
                     style: BunoType.bodySm.copyWith(
                       fontWeight: FontWeight.w600,
                       color: c == null ? BunoDark.text_disabled : BunoDark.text_primary,

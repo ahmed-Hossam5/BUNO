@@ -8,6 +8,7 @@ import 'buno_logo.dart';
 import 'buno_lottie_icon.dart';
 import 'buno_pressable.dart';
 import 'buno_text.dart';
+import '../l10n/buno_locale.dart';
 
 /// Dark bank-style wallet card (references 18/19): chip and logo, the
 /// balance with an eye toggle that hides it, the holder and the masked
@@ -94,11 +95,11 @@ class _BunoWalletCardState extends State<BunoWalletCard> {
                         const Spacer(),
                         Row(
                           children: [
-                            Text('رصيد المحفظة', style: label),
+                            Text(tr('رصيد المحفظة', 'Wallet balance'), style: label),
                             const SizedBox(width: BunoSpace.s1),
                             BunoPressable(
                               onTap: () => setState(() => _hidden = !_hidden),
-                              semanticLabel: _hidden ? 'اظهر الرصيد' : 'اخفي الرصيد',
+                              semanticLabel: _hidden ? tr('اظهر الرصيد', 'Show balance') : tr('اخفي الرصيد', 'Hide balance'),
                               child: SizedBox.square(
                                 dimension: BunoSize.touchMin / 1.5,
                                 child: Center(
@@ -122,7 +123,7 @@ class _BunoWalletCardState extends State<BunoWalletCard> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('صاحب المحفظة', style: label.copyWith(fontSize: 11)),
+                                  Text(tr('صاحب المحفظة', 'Wallet owner'), style: label.copyWith(fontSize: 11)),
                                   Text(
                                     widget.holder,
                                     maxLines: 1,

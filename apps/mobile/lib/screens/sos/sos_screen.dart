@@ -16,6 +16,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import 'sos_avatar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Opens «إلحقني»: /sos/got once a friend has paid, else /sos.
 void openSos(BuildContext context) => Navigator.of(context)
@@ -54,8 +55,8 @@ class _SosScreenState extends State<SosScreen> {
   void _whatsApp() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('الإرسال على واتساب هيكون جاهز قريب'),
+      ..showSnackBar(SnackBar(
+        content: Text(tr('الإرسال على واتساب هيكون جاهز قريب', 'Sending on WhatsApp is coming soon')),
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
       ));
@@ -83,7 +84,7 @@ class _SosScreenState extends State<SosScreen> {
                   Stack(
                     alignment: Alignment.center,
                     children: [
-                      Text('إلحقني', style: BunoType.title),
+                      Text(tr('إلحقني', 'Help me out'), style: BunoType.title),
                       const Align(alignment: AlignmentDirectional.centerEnd, child: BunoBackButton()),
                     ],
                   ),
@@ -94,17 +95,17 @@ class _SosScreenState extends State<SosScreen> {
                     ),
                   ),
                   if (waiting) ...[
-                    BunoTextLink('إلغي الطلب', onTap: sosSession.cancel),
+                    BunoTextLink(tr('إلغي الطلب', 'Cancel request'), onTap: sosSession.cancel),
                     if (kDebugMode)
-                      BunoTextLink('تجربة: صاحبك دفع', onTap: _simulatePaid, color: BunoColors.info),
+                      BunoTextLink(tr('تجربة: صاحبك دفع', 'Test: friend paid'), onTap: _simulatePaid, color: BunoColors.info),
                   ] else ...[
                     BunoPrimaryButton(
-                      label: 'ابعت ل${_friend.name}',
+                      label: tr('ابعت ل${_friend.name}', 'Send to ${_friend.name}'),
                       leading: BunoLottieIcon(name: 'send', playKey: _sendKey, color: BunoDark.on_primary),
                       onPressed: sosSession.canSendToday ? _send : null,
                     ),
                     const SizedBox(height: BunoSpace.s2),
-                    BunoTextLink('أو ابعت لينك على واتساب', onTap: _whatsApp),
+                    BunoTextLink(tr('أو ابعت لينك على واتساب', 'Or send a link on WhatsApp'), onTap: _whatsApp),
                   ],
                 ],
               );
@@ -122,7 +123,7 @@ class _SosScreenState extends State<SosScreen> {
       children: [
         Center(
           child: Semantics(
-            label: percent == null ? 'بطارية موبايلك مش معروفة' : 'بطارية موبايلك $percent%',
+            label: percent == null ? tr('بطارية موبايلك مش معروفة', "Your phone's battery is unknown") : tr('بطارية موبايلك $percent%', "Your phone's battery is $percent%"),
             excludeSemantics: true,
             child: BunoChargeRing(
               progress: (percent ?? 0) / 100,
@@ -137,12 +138,12 @@ class _SosScreenState extends State<SosScreen> {
           ),
         ),
         const SizedBox(height: BunoSpace.s5),
-        BunoText('ابعت لصاحب يلحقك', textAlign: TextAlign.center, style: BunoType.h2),
+        BunoText(tr('ابعت لصاحب يلحقك', 'Ask a friend to help you out'), textAlign: TextAlign.center, style: BunoType.h2),
         const SizedBox(height: BunoSpace.s1),
         BunoText(
           sosSession.canSendToday
-              ? 'هيدفعلك بونو من محفظته، والخانة هتفتحلك انت.'
-              : 'طلبت إلحقني النهارده خلاص. تقدر تطلب تاني بكرة.',
+              ? tr('هيدفعلك بونو من محفظته، والخانة هتفتحلك انت.', "They'll pay for a Buno from their wallet, and the bay opens for you.")
+              : tr('طلبت إلحقني النهارده خلاص. تقدر تطلب تاني بكرة.', 'You already asked for help today. You can ask again tomorrow.'),
           textAlign: TextAlign.center,
           style: BunoType.bodySm.copyWith(
             fontWeight: FontWeight.w600,
@@ -178,7 +179,7 @@ class _FriendRow extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       child: BunoPressable(
         onTap: onTap,
-        semanticLabel: '${friend.name}، ${friend.note}',
+        semanticLabel: tr('${friend.name}، ${friend.note}', '${friend.name}, ${friend.note}'),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: BunoSpace.s3),
           decoration: BoxDecoration(
@@ -236,10 +237,10 @@ class _Waiting extends StatelessWidget {
         const SizedBox(height: BunoSpace.s8),
         const BunoLottieIcon(name: 'sos', size: 120, loop: true, color: BunoColors.error),
         const SizedBox(height: BunoSpace.s6),
-        BunoText('مستني ${friend.name} يرد', textAlign: TextAlign.center, style: BunoType.h2),
+        BunoText(tr('مستني ${friend.name} يرد', 'Waiting for ${friend.name} to answer'), textAlign: TextAlign.center, style: BunoType.h2),
         const SizedBox(height: BunoSpace.s1),
         BunoText(
-          'بعتناله الطلب. أول ما يدفع هيوصلك إشعار وتروح تاخد.',
+          tr('بعتناله الطلب. أول ما يدفع هيوصلك إشعار وتروح تاخد.', "We sent the request. As soon as they pay, you'll be notified and can go take it."),
           textAlign: TextAlign.center,
           style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoDark.text_secondary),
         ),

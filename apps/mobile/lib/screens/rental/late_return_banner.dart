@@ -5,6 +5,7 @@ import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_text.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Colour of each late-return stage (the stepper in references 44–47).
 Color lateStageColor(LateStage stage) => switch (stage) {
@@ -24,7 +25,7 @@ class LateReturnBanner extends StatelessWidget {
   final LateStage stage;
   final Duration remaining;
 
-  static const _labels = ['تذكير', 'تنبيه', 'آخر فرصة', 'بعد 24 ساعة'];
+  static List<String> get _labels => [tr('تذكير', 'Reminder'), tr('تنبيه', 'Warning'), tr('آخر فرصة', 'Last chance'), tr('بعد 24 ساعة', 'After 24 hours')];
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -35,12 +36,12 @@ class LateReturnBanner extends StatelessWidget {
     final left = remaining.isNegative ? 0 : (remaining.inSeconds + 59) ~/ 60;
     final (h, m) = (left ~/ 60, left % 60);
     final (title, body) = switch (stage) {
-      LateStage.reminder => ('خلّصت شحن؟', 'بقالك [المدة] معاك. لو موبايلك اتشحن، رجّعه دلوقتي ووقّف العدّاد.'),
-      LateStage.warning => ('فاضل وقت قليل', 'الساعات اللي فاتت متحسبة بالسقف اليومي، مش بالدقيقة.'),
-      LateStage.lastChance => ('آخر فرصة للإرجاع', 'في مشكلة منعتك؟ كلّمنا قبل ما الوقت يخلص وهنشوف حل.'),
+      LateStage.reminder => (tr('خلّصت شحن؟', 'Done charging?'), tr('بقالك [المدة] معاك. لو موبايلك اتشحن، رجّعه دلوقتي ووقّف العدّاد.', "You've had it for [duration]. If your phone is charged, return it now and stop the timer.")),
+      LateStage.warning => (tr('فاضل وقت قليل', 'Not much time left'), tr('الساعات اللي فاتت متحسبة بالسقف اليومي، مش بالدقيقة.', 'Past hours are charged at the daily cap, not by the minute.')),
+      LateStage.lastChance => (tr('آخر فرصة للإرجاع', 'Last chance to return'), tr('في مشكلة منعتك؟ كلّمنا قبل ما الوقت يخلص وهنشوف حل.', "Something stopping you? Talk to us before time runs out and we'll find a fix.")),
       LateStage.kept => (
-          'الوحدة بقت بتاعتك',
-          'عدّت 24 ساعة، فاتحسبت رسوم عدم الإرجاع، والباور بانك بقى ملكك تستخدمه زي ما تحب.'
+          tr('الوحدة بقت بتاعتك', 'The unit is yours now'),
+          tr('عدّت 24 ساعة، فاتحسبت رسوم عدم الإرجاع، والباور بانك بقى ملكك تستخدمه زي ما تحب.', '24 hours have passed, so the non-return fee was charged and the power bank is yours to use as you like.')
         ),
     };
     final countdown = stage == LateStage.warning || stage == LateStage.lastChance;
@@ -65,7 +66,7 @@ class LateReturnBanner extends StatelessWidget {
                 if (countdown) ...[
                   const SizedBox(width: BunoSpace.s2),
                   Semantics(
-                    label: 'فاضل $h ساعة و$m دقيقة',
+                    label: tr('فاضل $h ساعة و$m دقيقة', '${h}h ${m}m left'),
                     excludeSemantics: true,
                     child: BunoText(
                       '${_two(h)}:${_two(m)}',
@@ -77,20 +78,20 @@ class LateReturnBanner extends StatelessWidget {
             ),
             if (countdown)
               BunoText(
-                'فاضل قبل رسوم عدم الإرجاع',
+                tr('فاضل قبل رسوم عدم الإرجاع', 'left before the non-return fee'),
                 style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
               ),
             const SizedBox(height: BunoSpace.s1),
             BunoText(body, style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
             if (stage == LateStage.lastChance) ...[
               const SizedBox(height: BunoSpace.s2),
-              _FeeRow('لو مرجعتوش', '[رسوم عدم الإرجاع]', BunoColors.error),
-              _FeeRow('لو رجّعته دلوقتي', '[السقف اليومي] بس', BunoColors.secondary),
+              _FeeRow(tr('لو مرجعتوش', "If you don't return it"), tr('[رسوم عدم الإرجاع]', '[Non-return fee]'), BunoColors.error),
+              _FeeRow(tr('لو رجّعته دلوقتي', 'If you return it now'), tr('[السقف اليومي] بس', 'Only [daily cap]'), BunoColors.secondary),
             ],
             if (stage == LateStage.kept) ...[
               const SizedBox(height: BunoSpace.s2),
-              const BunoInfoRow('رسوم عدم الإرجاع', '[المبلغ]', divider: true),
-              const BunoInfoRow('اتخصم من', 'رصيد المحفظة'),
+              BunoInfoRow(tr('رسوم عدم الإرجاع', 'Non-return fee'), tr('[المبلغ]', '[Amount]'), divider: true),
+              BunoInfoRow(tr('اتخصم من', 'Taken from'), tr('رصيد المحفظة', 'Wallet balance')),
             ],
           ],
         ),

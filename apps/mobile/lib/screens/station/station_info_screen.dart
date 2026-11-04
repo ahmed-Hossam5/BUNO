@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
-import '../../data/mock_station_info.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
@@ -12,6 +12,7 @@ import '../../widgets/buno_status_pill.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /station/info (reference 84_station_info), from the "i" on /station:
 /// opening hours, which bays take a return, where it is, and "وديني" to
@@ -23,8 +24,8 @@ class StationInfoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final station = stationByCode(code) ?? mockStations.first;
-    final info = stationInfo(station);
+    final station = Repos.stations.byCode(code) ?? Repos.stations.all.first;
+    final info = Repos.stations.infoOf(station);
     final open = info.isOpenAt(DateTime.now());
     final secondary = BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600);
     return Scaffold(
@@ -35,7 +36,7 @@ class StationInfoScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('عن المحطة'),
+              BunoTitleBar(tr('عن المحطة', 'About the station')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s5),
@@ -48,28 +49,28 @@ class StationInfoScreen extends StatelessWidget {
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: BunoStatusPill(
-                          open ? 'مفتوحة دلوقتي' : 'مقفولة دلوقتي',
+                          open ? tr('مفتوحة دلوقتي', 'Open now') : tr('مقفولة دلوقتي', 'Closed now'),
                           color: open ? BunoColors.primary : BunoColors.warning,
                         ),
                       ),
                       const SizedBox(height: BunoSpace.s6),
-                      const BunoSectionTitle('مواعيد الفتح'),
-                      BunoInfoRow('السبت – الخميس', info.hoursLabel, divider: true),
-                      BunoInfoRow('الجمعة', info.fridayLabel),
+                      BunoSectionTitle(tr('مواعيد الفتح', 'Opening hours')),
+                      BunoInfoRow(tr('السبت – الخميس', 'Saturday – Thursday'), info.hoursLabel, divider: true),
+                      BunoInfoRow(tr('الجمعة', 'Friday'), info.fridayLabel),
                       const SizedBox(height: BunoSpace.s6),
-                      const BunoSectionTitle('خانات الإرجاع'),
+                      BunoSectionTitle(tr('خانات الإرجاع', 'Return bays')),
                       const SizedBox(height: BunoSpace.s2),
                       BunoText(
                         station.emptyCount == 0
-                            ? 'المحطة مليانة دلوقتي، رجّع في أقرب محطة تانية.'
-                            : '${station.emptyCount} خانة فاضية دلوقتي، رجّع في أي واحدة منهم.',
+                            ? tr('المحطة مليانة دلوقتي، رجّع في أقرب محطة تانية.', 'The station is full right now. Return at the nearest other station.')
+                            : tr('${station.emptyCount} خانة فاضية دلوقتي، رجّع في أي واحدة منهم.', '${station.emptyCount} free bays now. Return in any of them.'),
                         maxLines: 2,
                         style: secondary,
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       _ReturnBays(station: station),
                       const SizedBox(height: BunoSpace.s6),
-                      const BunoSectionTitle('المكان'),
+                      BunoSectionTitle(tr('المكان', 'Location')),
                       const SizedBox(height: BunoSpace.s2),
                       Text(info.landmark, style: BunoType.body),
                     ],
@@ -77,7 +78,7 @@ class StationInfoScreen extends StatelessWidget {
                 ),
               ),
               BunoPrimaryButton(
-                label: 'وديني',
+                label: tr('وديني', 'Take me'),
                 leading: const BunoLottieIcon(name: 'navigate', color: BunoDark.on_primary),
                 onPressed: () => Navigator.of(context).pushNamed(AppRoutes.stations, arguments: station.code),
               ),
@@ -110,7 +111,7 @@ class _ReturnBays extends StatelessWidget {
   Widget _bay(int i) {
     final empty = station.bays[i] == null;
     return Semantics(
-      label: 'خانة ${i + 1}، ${empty ? 'فاضية' : 'فيها وحدة'}',
+      label: empty ? tr('خانة ${i + 1}، فاضية', 'Bay ${i + 1}, empty') : tr('خانة ${i + 1}، فيها وحدة', 'Bay ${i + 1}, has a unit'),
       child: ExcludeSemantics(
         child: Container(
           height: BunoSize.buttonSm,

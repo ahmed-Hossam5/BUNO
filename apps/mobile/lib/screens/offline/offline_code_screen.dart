@@ -8,6 +8,7 @@ import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /offline-code (reference 27_offline_code): a six-digit code to type on
 /// the station's screen. It changes every [offlineCodePeriod] and a bar
@@ -55,7 +56,7 @@ class _OfflineCodeScreenState extends State<OfflineCodeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('مفيش نت'),
+              BunoTitleBar(tr('مفيش نت', 'No internet')),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
@@ -63,13 +64,13 @@ class _OfflineCodeScreenState extends State<OfflineCodeScreen> {
                     child: Column(
                       children: [
                         Text(
-                          'اكتب الكود ده على شاشة المحطة',
+                          tr('اكتب الكود ده على شاشة المحطة', "Type this code on the station's screen"),
                           textAlign: TextAlign.center,
                           style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: BunoSpace.s4),
                         Semantics(
-                          label: 'الكود ${code.split('').join(' ')}',
+                          label: tr('الكود ${code.split('').join(' ')}', "Code ${code.split('').join(' ')}"),
                           liveRegion: true,
                           excludeSemantics: true,
                           child: FittedBox(
@@ -106,7 +107,7 @@ class _OfflineCodeScreenState extends State<OfflineCodeScreen> {
                         ),
                         const SizedBox(height: BunoSpace.s4),
                         BunoText(
-                          'بيتغيّر كل ${offlineCodePeriod.inSeconds} ثانية. شغال من غير نت.',
+                          tr('بيتغيّر كل ${offlineCodePeriod.inSeconds} ثانية. شغال من غير نت.', 'Changes every ${offlineCodePeriod.inSeconds} seconds. Works offline.'),
                           textAlign: TextAlign.center,
                           style: BunoType.caption.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
                         ),
@@ -115,7 +116,7 @@ class _OfflineCodeScreenState extends State<OfflineCodeScreen> {
                   ),
                 ),
               ),
-              BunoTextLink('جرّب الاتصال تاني', onTap: () => Navigator.of(context).maybePop()),
+              BunoTextLink(tr('جرّب الاتصال تاني', 'Try connecting again'), onTap: () => Navigator.of(context).maybePop()),
             ],
           ),
         ),

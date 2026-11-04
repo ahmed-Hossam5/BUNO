@@ -7,6 +7,7 @@ import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
 import 'account_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Notifications (reference 20). Mock list, after one notice per late-return
 /// stage the current rental has reached (newest first); tapping a row marks
@@ -36,7 +37,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return AccountScaffold(
-      title: 'الإشعارات',
+      title: tr('الإشعارات', 'Notifications'),
       titleIcon: const BunoLottieIcon(name: 'bell', playKey: true, color: BunoDark.text_primary),
       children: [
         for (var i = 0; i < _notifications.length; i++) ...[
@@ -68,7 +69,7 @@ class _NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: unread ? 'غير مقروء' : null,
+      label: unread ? tr('غير مقروء', 'Unread') : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -133,12 +134,12 @@ BunoNotification lateNotification(LateStage stage, DateTime startedAt) {
   final time = '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
   return switch (stage) {
     LateStage.reminder => BunoNotification(
-        lottie: 'clock', title: 'البونو لسه معاك', body: 'لو موبايلك اتشحن، رجّعه ووقّف العدّاد', time: time, unread: true),
+        lottie: 'clock', title: tr('البونو لسه معاك', 'You still have the Buno'), body: tr('لو موبايلك اتشحن، رجّعه ووقّف العدّاد', 'If your phone is charged, return it and stop the timer'), time: time, unread: true),
     LateStage.warning => BunoNotification(
-        lottie: 'clock', title: 'فاضل نص ساعة', body: 'بعدها تتحسب رسوم عدم الإرجاع', time: time, unread: true),
+        lottie: 'clock', title: tr('فاضل نص ساعة', 'Half an hour left'), body: tr('بعدها تتحسب رسوم عدم الإرجاع', 'After that, the non-return fee applies'), time: time, unread: true),
     LateStage.lastChance => BunoNotification(
-        lottie: 'warning', title: 'آخر فرصة للإرجاع', body: 'فاضل 6 دقايق قبل رسوم عدم الإرجاع', time: time, unread: true),
+        lottie: 'warning', title: tr('آخر فرصة للإرجاع', 'Last chance to return'), body: tr('فاضل 6 دقايق قبل رسوم عدم الإرجاع', '6 minutes left before the non-return fee'), time: time, unread: true),
     LateStage.kept => BunoNotification(
-        lottie: 'receipt', title: 'الوحدة بقت بتاعتك', body: 'اتخصم [المبلغ] من رصيد المحفظة', time: time, unread: true),
+        lottie: 'receipt', title: tr('الوحدة بقت بتاعتك', 'The unit is yours now'), body: tr('اتخصم [المبلغ] من رصيد المحفظة', '[Amount] was taken from your wallet'), time: time, unread: true),
   };
 }

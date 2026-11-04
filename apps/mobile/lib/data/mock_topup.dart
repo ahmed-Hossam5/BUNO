@@ -1,37 +1,42 @@
 import 'mock_rental.dart';
+import '../l10n/buno_locale.dart';
 
 /// How the user pays for a wallet top-up (/topup).
 enum TopupMethod {
   vodafoneCash(
-    'فودافون كاش',
-    'حوّل وارفع صورة الإيصال',
-    'حوّل %s جنيه على',
+    Tr('فودافون كاش', 'Vodafone Cash'),
+    Tr('حوّل وارفع صورة الإيصال', 'Transfer and upload the receipt'),
+    Tr('حوّل %s جنيه على', 'Send %s EGP to'),
     '01X XXXX XXXX',
   ),
   instaPay(
-    'إنستا باي',
-    'تحويل لحظي',
-    'حوّل %s جنيه على',
+    Tr('إنستا باي', 'InstaPay'),
+    Tr('تحويل لحظي', 'Instant transfer'),
+    Tr('حوّل %s جنيه على', 'Send %s EGP to'),
     'buno@instapay',
   ),
   cash(
-    'كاش عند المكان',
-    'ادفع للموظف واخد كود',
-    'ادفع %s جنيه للموظف عند',
-    '[اسم المكان]',
+    Tr('كاش عند المكان', 'Cash at a shop'),
+    Tr('ادفع للموظف واخد كود', 'Pay the staff and get a code'),
+    Tr('ادفع %s جنيه للموظف عند', 'Pay %s EGP to the staff at'),
+    Tr('[اسم المكان]', '[Place name]'),
   );
 
-  const TopupMethod(this.title, this.subtitle, this._payTo, this.account);
+  const TopupMethod(this._title, this._subtitle, this._payTo, this._account);
 
-  final String title;
-  final String subtitle;
-  final String _payTo;
+  final Tr _title;
+  final Tr _subtitle;
+  final Tr _payTo;
+  final Object _account;
+
+  String get title => _title.text;
+  String get subtitle => _subtitle.text;
 
   /// Where the money goes. Placeholder until the real accounts exist.
-  final String account;
+  String get account => '$_account';
 
   /// "Transfer [amount] EGP to" line on /topup/transfer.
-  String payTo(int amount) => _payTo.replaceFirst('%s', '$amount');
+  String payTo(int amount) => _payTo.text.replaceFirst('%s', '$amount');
 }
 
 /// A top-up the user is paying for: from /topup through /topup/pending.

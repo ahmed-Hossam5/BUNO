@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/buno_tokens.dart';
 import '../theme/buno_tokens_ext.dart';
 import 'buno_icon.dart';
+import '../l10n/buno_locale.dart';
 
 /// Search field (components.md): 48 high, radius 14, `--color-card` fill,
 /// 1px border, leading icon 18, placeholder in `--color-text-secondary`,
@@ -78,7 +79,7 @@ class _BunoSearchFieldState extends State<BunoSearchField> {
           if (hasText)
             Semantics(
               button: true,
-              label: 'مسح',
+              label: tr('مسح', 'Clear'),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {

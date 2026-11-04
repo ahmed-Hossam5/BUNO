@@ -9,6 +9,7 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_status_pill.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 enum ScanMethod { qr, nfc, code }
 
@@ -57,7 +58,7 @@ class _ScanMethodsScreenState extends State<ScanMethodsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('تفتح المحطة إزاي؟'),
+              BunoTitleBar(tr('تفتح المحطة إزاي؟', 'How do you want to open the station?')),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
@@ -66,31 +67,31 @@ class _ScanMethodsScreenState extends State<ScanMethodsScreen> {
                     children: [
                       _MethodCard(
                         lottie: 'qr',
-                        title: 'امسح الـ QR',
-                        subtitle: 'شغال على كل الموبايلات',
-                        tag: 'الأسرع',
+                        title: tr('امسح الـ QR', 'Scan the QR'),
+                        subtitle: tr('شغال على كل الموبايلات', 'Works on every phone'),
+                        tag: tr('الأسرع', 'Fastest'),
                         selected: _method == ScanMethod.qr,
                         onTap: () => setState(() => _method = ScanMethod.qr),
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       _MethodCard(
                         lottie: 'nfc',
-                        title: 'قرّب الموبايل (NFC)',
-                        subtitle: 'لو موبايلك فيه NFC',
+                        title: tr('قرّب الموبايل (NFC)', 'Tap your phone (NFC)'),
+                        subtitle: tr('لو موبايلك فيه NFC', 'If your phone has NFC'),
                         selected: _method == ScanMethod.nfc,
                         onTap: () => setState(() => _method = ScanMethod.nfc),
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       _MethodCard(
                         lottie: 'edit',
-                        title: 'اكتب كود المحطة',
-                        subtitle: 'لو الكاميرا مش شغالة',
+                        title: tr('اكتب كود المحطة', 'Enter the station code'),
+                        subtitle: tr('لو الكاميرا مش شغالة', "If the camera isn't working"),
                         selected: _method == ScanMethod.code,
                         onTap: () => setState(() => _method = ScanMethod.code),
                       ),
                       const SizedBox(height: BunoSpace.s5),
                       Text(
-                        'كل الطرق بتوصل لنفس الخطوة: المحطة بتتأكد إن الطلب منك قبل ما تفتح.',
+                        tr('كل الطرق بتوصل لنفس الخطوة: المحطة بتتأكد إن الطلب منك قبل ما تفتح.', 'Every way leads to the same step: the station checks the request is yours before it opens.'),
                         style: BunoType.bodySm.copyWith(
                           color: BunoDark.text_secondary,
                           fontWeight: FontWeight.w600,
@@ -102,9 +103,9 @@ class _ScanMethodsScreenState extends State<ScanMethodsScreen> {
               ),
               BunoPrimaryButton(
                 label: switch (_method) {
-                  ScanMethod.qr => 'امسح الـ QR',
-                  ScanMethod.nfc => 'قرّب الموبايل',
-                  ScanMethod.code => 'اكتب الكود',
+                  ScanMethod.qr => tr('امسح الـ QR', 'Scan the QR'),
+                  ScanMethod.nfc => tr('قرّب الموبايل', 'Tap your phone'),
+                  ScanMethod.code => tr('اكتب الكود', 'Enter the code'),
                 },
                 icon: _method == ScanMethod.qr ? BunoIcons.scan : null,
                 onPressed: _go,

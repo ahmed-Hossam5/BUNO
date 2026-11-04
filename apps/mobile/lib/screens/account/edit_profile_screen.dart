@@ -9,6 +9,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text_field.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'account_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Edit profile (بياناتي, reference 22). Save writes [MockProfile], shows a
 /// snackbar and pops back.
@@ -38,7 +39,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     MockProfile.name = _name.text.trim();
     MockProfile.phone = _phone.text.trim();
     MockProfile.email = _email.text.trim();
-    showBunoToast(context, 'اتحفظت بياناتك');
+    showBunoToast(context, tr('اتحفظت بياناتك', 'Your details are saved'));
     Navigator.of(context).maybePop();
   }
 
@@ -46,8 +47,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final initial = _name.text.trim().replaceAll('[', '');
     return AccountScaffold(
-      title: 'بياناتي',
-      button: BunoPrimaryButton(label: 'حفظ', onPressed: _save),
+      title: tr('بياناتي', 'My details'),
+      button: BunoPrimaryButton(label: tr('حفظ', 'Save'), onPressed: _save),
       children: [
         Center(
           child: Container(
@@ -56,7 +57,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             alignment: Alignment.center,
             decoration: const BoxDecoration(shape: BoxShape.circle, color: BunoDark.card),
             child: Text(
-              initial.isEmpty ? 'م' : initial.characters.first,
+              initial.isEmpty ? tr('م', 'M') : initial.characters.first,
               style: BunoType.display.copyWith(color: BunoColors.primary, height: 1.2),
             ),
           ),
@@ -64,19 +65,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(height: BunoSpace.s2),
         Center(
           child: BunoPressable(
-            onTap: () => showBunoToast(context, 'تغيير الصورة هييجي قريب'),
-            semanticLabel: 'غير الصورة',
+            onTap: () => showBunoToast(context, tr('تغيير الصورة هييجي قريب', 'Changing the photo is coming soon')),
+            semanticLabel: tr('غير الصورة', 'Change photo'),
             child: Padding(
               padding: const EdgeInsets.all(BunoSpace.s1),
-              child: Text('غير الصورة',
+              child: Text(tr('غير الصورة', 'Change photo'),
                   style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w700, color: BunoColors.primary)),
             ),
           ),
         ),
         const SizedBox(height: BunoSpace.s5),
         BunoTextField(
-          label: 'الاسم',
-          hint: '[اسم المستخدم]',
+          label: tr('الاسم', 'Name'),
+          hint: tr('[اسم المستخدم]', '[User name]'),
           icon: BunoIcons.profile,
           controller: _name,
           textInputAction: TextInputAction.next,
@@ -84,7 +85,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         const SizedBox(height: BunoSpace.s4),
         BunoTextField(
-          label: 'الموبايل',
+          label: tr('الموبايل', 'Phone'),
           hint: '+20 1X XXXX XXXX',
           controller: _phone,
           ltrContent: true,
@@ -93,7 +94,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         const SizedBox(height: BunoSpace.s4),
         BunoTextField(
-          label: 'إيميل الجامعة',
+          label: tr('إيميل الجامعة', 'University email'),
           hint: 'name@[uni].edu.eg',
           icon: BunoIcons.mail,
           controller: _email,

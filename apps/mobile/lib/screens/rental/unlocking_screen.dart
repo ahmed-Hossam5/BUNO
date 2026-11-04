@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -13,6 +14,7 @@ import '../../widgets/buno_step_row.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /unlocking (reference 06_unlocking): the bay number and four stages that
 /// complete in order while [rentalSession] goes unlocking → released. Back is
@@ -55,7 +57,7 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
     // Opened directly (`--route /unlocking`): unlock the mock's best bay.
     final s = rentalSession.state;
     if (s == RentalState.idle || s == RentalState.returned) {
-      final station = mockStations.first;
+      final station = Repos.stations.all.first;
       unawaited(rentalSession.unlock(station, station.bestBayIndex!));
     }
     rentalSession.addListener(_onSession);
@@ -111,10 +113,10 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   }
 
   List<_Stage> get _stages => [
-        const _Stage('الطلب اتبعت', 'من موبايلك للسيرفر', 'shield'),
-        _Stage('المحطة استلمت الأمر', '${rentalSession.station?.code ?? ''} · متصلة'),
-        const _Stage('القفل بيفتح', 'عادةً أقل من ثانيتين', 'unlock'),
-        const _Stage('اسحب الوحدة', 'الحساس هيأكد إنها خرجت'),
+        _Stage(tr('الطلب اتبعت', 'Request sent'), tr('من موبايلك للسيرفر', 'From your phone to the server'), 'shield'),
+        _Stage(tr('المحطة استلمت الأمر', 'Station got the command'), tr('${rentalSession.station?.code ?? ''} · متصلة', '${rentalSession.station?.code ?? ''} · online')),
+        _Stage(tr('القفل بيفتح', 'Lock opening'), tr('عادةً أقل من ثانيتين', 'Usually under two seconds'), 'unlock'),
+        _Stage(tr('اسحب الوحدة', 'Pull the unit'), tr('الحساس هيأكد إنها خرجت', "The sensor will confirm it's out")),
       ];
 
   @override
@@ -131,14 +133,14 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
               child: BunoEmptyState(
-                header: const BunoTitleBar('الخانة'),
+                header: BunoTitleBar(tr('الخانة', 'Bay')),
                 icon: const BunoLottieIcon(name: 'unlock', size: 40, color: BunoColors.warning, playKey: 0),
-                title: 'الخانة مفتحتش',
-                body: 'خانة #$bay مستجابتش، ومفيش فلوس اتخصمت. '
-                    'جرّب تاني، ولو فضلت مقفولة اطلب من موظف المكان يفتحها بكود المساعدة.',
-                actionLabel: 'جرّب تاني',
+                title: tr('الخانة مفتحتش', "The bay didn't open"),
+                body: tr('خانة #$bay مستجابتش، ومفيش فلوس اتخصمت. ', "Bay #$bay didn't respond, and nothing was charged. ") +
+                    tr('جرّب تاني، ولو فضلت مقفولة اطلب من موظف المكان يفتحها بكود المساعدة.', 'Try again. If it stays locked, ask the staff to open it with the help code.'),
+                actionLabel: tr('جرّب تاني', 'Try again'),
                 onAction: _retry,
-                linkLabel: 'عندي مشكلة',
+                linkLabel: tr('عندي مشكلة', 'I have a problem'),
                 onLink: () => Navigator.of(context).pushNamed(AppRoutes.report),
               ),
             ),
@@ -158,7 +160,7 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
               children: [
                 SizedBox(
                   height: BunoSize.touchMin,
-                  child: Center(child: Text('بنفتح الخانة', style: BunoType.title)),
+                  child: Center(child: Text(tr('بنفتح الخانة', 'Opening the bay'), style: BunoType.title)),
                 ),
                 Expanded(
                   child: Center(
@@ -168,14 +170,14 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'خانة',
+                            tr('خانة', 'Bay'),
                             style: BunoType.bodySm.copyWith(
                               color: BunoDark.text_secondary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Semantics(
-                            label: 'خانة $bay',
+                            label: tr('خانة $bay', 'Bay $bay'),
                             excludeSemantics: true,
                             child: BunoText(
                               '#$bay',
@@ -205,9 +207,9 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                   ),
                 ),
                 if (kDebugMode)
-                  BunoTextLink('تجربة: الخانة علقت', onTap: _simulateStuck, color: BunoColors.info),
+                  BunoTextLink(tr('تجربة: الخانة علقت', 'Test: bay stuck'), onTap: _simulateStuck, color: BunoColors.info),
                 Text(
-                  'مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.',
+                  tr('مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.', "Nothing is charged until the unit is actually out."),
                   textAlign: TextAlign.center,
                   style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                 ),

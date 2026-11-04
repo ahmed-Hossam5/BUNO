@@ -13,6 +13,7 @@ import '../../widgets/buno_info_row.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../sos/sos_screen.dart' show openSos;
+import '../../l10n/buno_locale.dart';
 
 /// /confirm (reference 04_confirm): the chosen unit's charge and the price
 /// rows. The CTA opens /verifying (which unlocks the bay), or shows the
@@ -38,8 +39,8 @@ class ConfirmScreen extends StatelessWidget {
     if (state != RentalState.idle && state != RentalState.returned) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
-          content: Text('عندك إيجار شغّال بالفعل'),
+        ..showSnackBar(SnackBar(
+          content: Text(tr('عندك إيجار شغّال بالفعل', 'You already have an active rental')),
           behavior: SnackBarBehavior.floating,
         ));
       return;
@@ -63,7 +64,7 @@ class ConfirmScreen extends StatelessWidget {
               Stack(
                 alignment: Alignment.center,
                 children: [
-                  Text('قبل ما تاخد', style: BunoType.title),
+                  Text(tr('قبل ما تاخد', 'Before you take it'), style: BunoType.title),
                   const Align(
                     alignment: AlignmentDirectional.centerEnd,
                     child: BunoBackButton(),
@@ -77,7 +78,7 @@ class ConfirmScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'هتاخد وحدة شحنها',
+                        tr('هتاخد وحدة شحنها', "You'll take a unit charged to"),
                         textAlign: TextAlign.center,
                         style: BunoType.bodySm.copyWith(
                           color: BunoDark.text_secondary,
@@ -96,7 +97,7 @@ class ConfirmScreen extends StatelessWidget {
                         ),
                       ),
                       BunoText(
-                        'من ${station.name} · خانة ${bayIndex + 1}',
+                        tr('من ${station.name} · خانة ${bayIndex + 1}', 'From ${station.name} · bay ${bayIndex + 1}'),
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: BunoType.bodySm.copyWith(
@@ -114,7 +115,7 @@ class ConfirmScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(BunoRadius.pill),
                             ),
                             child: BunoText(
-                              'الساعة الأولى مدفوعة من ${paidBy.name}',
+                              tr('الساعة الأولى مدفوعة من ${paidBy.name}', 'First hour paid by ${paidBy.name}'),
                               textAlign: TextAlign.center,
                               style: BunoType.bodySm.copyWith(
                                 fontWeight: FontWeight.w600,
@@ -125,16 +126,16 @@ class ConfirmScreen extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: BunoSpace.s6),
-                      const BunoInfoRow('أول ساعة', '[السعر]', divider: true),
-                      const BunoInfoRow('بعدها', '[السعر] / دقيقة', divider: true),
-                      const BunoInfoRow('أقصى حاجة في اليوم', '[السقف اليومي]', divider: true),
-                      const BunoInfoRow('لو مرجعتهاش في 24 ساعة', '[رسوم عدم الإرجاع]'),
+                      BunoInfoRow(tr('أول ساعة', 'First hour'), tr('[السعر]', '[Price]'), divider: true),
+                      BunoInfoRow(tr('بعدها', 'After that'), tr('[السعر] / دقيقة', '[Price] / min'), divider: true),
+                      BunoInfoRow(tr('أقصى حاجة في اليوم', 'Daily maximum'), tr('[السقف اليومي]', '[Daily cap]'), divider: true),
+                      BunoInfoRow(tr('لو مرجعتهاش في 24 ساعة', "If not returned within 24 hours"), tr('[رسوم عدم الإرجاع]', '[Non-return fee]')),
                     ],
                   ),
                 ),
               ),
               BunoPrimaryButton(
-                label: 'تمام، افتح الخانة',
+                label: tr('تمام، افتح الخانة', 'OK, open the bay'),
                 onPressed: charge == null ? null : () => _unlock(context),
               ),
             ],
@@ -207,14 +208,14 @@ class _LowBalanceSheetState extends State<LowBalanceSheet> {
               ),
             ),
             const SizedBox(height: BunoSpace.s5),
-            Text('رصيدك مش مكفّي', style: BunoType.h2),
+            Text(tr('رصيدك مش مكفّي', "Your balance isn't enough"), style: BunoType.h2),
             Text(
-              'محتاج يغطي أول ساعة على الأقل.',
+              tr('محتاج يغطي أول ساعة على الأقل.', 'It needs to cover at least the first hour.'),
               style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
             ),
             const SizedBox(height: BunoSpace.s3),
-            const BunoInfoRow('رصيدك', '[الرصيد]', divider: true),
-            const BunoInfoRow('أول ساعة', '[السعر]'),
+            BunoInfoRow(tr('رصيدك', 'Your balance'), tr('[الرصيد]', '[Balance]'), divider: true),
+            BunoInfoRow(tr('أول ساعة', 'First hour'), tr('[السعر]', '[Price]')),
             const SizedBox(height: BunoSpace.s4),
             Row(
               children: [
@@ -231,13 +232,13 @@ class _LowBalanceSheetState extends State<LowBalanceSheet> {
               ],
             ),
             const SizedBox(height: BunoSpace.s4),
-            BunoPrimaryButton(label: 'اشحن $_amount', onPressed: _topUp),
+            BunoPrimaryButton(label: tr('اشحن $_amount', 'Top up $_amount'), onPressed: _topUp),
             if (widget.askFriend && (sosSession.canSendToday || sosSession.state != SosState.idle))
-              BunoTextLink('اطلب من صاحبك', onTap: _askFriend, color: BunoColors.primary)
+              BunoTextLink(tr('اطلب من صاحبك', 'Ask a friend'), onTap: _askFriend, color: BunoColors.primary)
             else
               const SizedBox(height: BunoSpace.s3),
             Text(
-              'مشترك؟ مش محتاج رصيد.',
+              tr('مشترك؟ مش محتاج رصيد.', "Subscribed? You don't need a balance."),
               textAlign: TextAlign.center,
               style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
             ),

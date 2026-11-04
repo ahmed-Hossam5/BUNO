@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
-import '../../data/mock_favorites.dart';
+import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
-import '../../data/mock_station_info.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_heart.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
+import '../../l10n/buno_locale.dart';
 
 /// /favorites (reference 48_favorites): hearted stations with their bays,
 /// walk time, open/closed and a "وديني" that opens the map on them. Empty
@@ -27,18 +28,18 @@ class FavoritesScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
           child: ListenableBuilder(
-            listenable: favoriteStations,
+            listenable: Repos.favorites,
             builder: (context, _) {
-              final stations = favoriteStations.stations;
+              final stations = Repos.favorites.stations;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text('المفضلة', maxLines: 1, style: BunoType.h3)),
+                      Expanded(child: Text(tr('المفضلة', 'Favorites'), maxLines: 1, style: BunoType.h3)),
                       if (stations.isNotEmpty)
                         BunoText(
-                          '${stations.length} ${stations.length == 1 ? 'محطة' : 'محطات'}',
+                          '${stations.length} ${stations.length == 1 ? tr('محطة', 'station') : tr('محطات', 'stations')}',
                           style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                         ),
                       const SizedBox(width: BunoSpace.s3),
@@ -56,7 +57,7 @@ class FavoritesScreen extends StatelessWidget {
                           ),
                   ),
                   BunoPrimaryButton(
-                    label: stations.isEmpty ? 'دوّر على محطة' : 'ضيف محطة للمفضلة',
+                    label: stations.isEmpty ? tr('دوّر على محطة', 'Find a station') : tr('ضيف محطة للمفضلة', 'Add a station to favorites'),
                     icon: stations.isEmpty ? BunoIcons.location : BunoIcons.plus,
                     onPressed: () => Navigator.of(context).pushNamed(AppRoutes.stations),
                   ),
@@ -77,8 +78,8 @@ class _FavoriteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final info = stationInfo(station);
-    final label = favoriteStations.labelOf(station);
+    final info = Repos.stations.infoOf(station);
+    final label = Repos.favorites.labelOf(station);
     final ready = station.readyCount;
     final open = info.isOpenAt(DateTime.now());
     return BunoPressable(
@@ -137,7 +138,7 @@ class _FavoriteCard extends StatelessWidget {
                 Expanded(child: _BaySegments(station: station)),
                 const SizedBox(width: BunoSpace.s3),
                 BunoText(
-                  ready > 0 ? '$ready جاهز' : 'مفيش وحدات دلوقتي',
+                  ready > 0 ? tr('$ready جاهز', '$ready ready') : tr('مفيش وحدات دلوقتي', 'No units right now'),
                   style: BunoType.caption.copyWith(
                     fontWeight: FontWeight.w700,
                     color: ready > 0 ? BunoColors.secondary : BunoColors.warning,
@@ -148,9 +149,9 @@ class _FavoriteCard extends StatelessWidget {
             const SizedBox(height: BunoSpace.s3),
             Row(
               children: [
-                Expanded(child: _Meta(text: '${station.walkMinutes} دقايق مشي', lottie: 'pin')),
+                Expanded(child: _Meta(text: tr('${station.walkMinutes} دقايق مشي', '${station.walkMinutes} min walk'), lottie: 'pin')),
                 const SizedBox(width: BunoSpace.s2),
-                Expanded(child: _Meta(text: open ? 'مفتوحة' : 'مقفولة', lottie: 'clock', highlight: open)),
+                Expanded(child: _Meta(text: open ? tr('مفتوحة', 'Open') : tr('مقفولة', 'Closed'), lottie: 'clock', highlight: open)),
                 const SizedBox(width: BunoSpace.s2),
                 Expanded(child: _GoButton(station: station, enabled: ready > 0)),
               ],
@@ -194,12 +195,12 @@ class _RemoveHeart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BunoPressable(
-      onTap: () => favoriteStations.toggle(station),
-      semanticLabel: 'شيلها من المفضلة',
+      onTap: () => Repos.favorites.toggle(station),
+      semanticLabel: tr('شيلها من المفضلة', 'Remove from favorites'),
       child: const SizedBox.square(
         dimension: BunoSize.touchMin,
         child: Center(
-          child: BunoLottieIcon(name: 'heart', size: BunoSize.iconSm, color: BunoColors.primary),
+          child: BunoHeart(on: true, size: BunoSize.iconSm),
         ),
       ),
     );
@@ -215,7 +216,7 @@ class _BaySegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '${station.readyCount} من ${station.bays.length} جاهزين',
+      label: tr('${station.readyCount} من ${station.bays.length} جاهزين', '${station.readyCount} of ${station.bays.length} ready'),
       child: ExcludeSemantics(
         child: Row(
           children: [
@@ -291,7 +292,7 @@ class _GoButton extends StatelessWidget {
     final color = enabled ? BunoColors.primary : BunoDark.text_disabled;
     return BunoPressable(
       onTap: enabled ? () => Navigator.of(context).pushNamed(AppRoutes.stations, arguments: station.code) : null,
-      semanticLabel: 'وديني ${station.name}',
+      semanticLabel: tr('وديني ${station.name}', 'Take me to ${station.name}'),
       child: Container(
         constraints: const BoxConstraints(minHeight: BunoSize.buttonMd),
         padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s2),
@@ -307,7 +308,7 @@ class _GoButton extends StatelessWidget {
             const SizedBox(width: BunoSpace.s1),
             Flexible(
               child: Text(
-                'وديني',
+                tr('وديني', 'Take me'),
                 maxLines: 1,
                 style: BunoType.caption.copyWith(fontWeight: FontWeight.w700, color: color),
               ),
@@ -337,10 +338,10 @@ class _Empty extends StatelessWidget {
             child: const BunoLottieIcon(name: 'heart', size: 56, playKey: 'empty', color: BunoColors.primary),
           ),
           const SizedBox(height: BunoSpace.s5),
-          Text('لسه مفيش محطات في المفضلة', textAlign: TextAlign.center, style: BunoType.h3),
+          Text(tr('لسه مفيش محطات في المفضلة', 'No favorite stations yet'), textAlign: TextAlign.center, style: BunoType.h3),
           const SizedBox(height: BunoSpace.s2),
           Text(
-            'دوس على القلب في صفحة أي محطة، وهتلاقيها هنا على طول.',
+            tr('دوس على القلب في صفحة أي محطة، وهتلاقيها هنا على طول.', "Tap the heart on any station's page and you'll find it here."),
             textAlign: TextAlign.center,
             style: BunoType.body.copyWith(color: BunoDark.text_secondary),
           ),

@@ -5,6 +5,7 @@ import '../theme/buno_tokens_ext.dart';
 import 'buno_icon.dart';
 import 'buno_lottie_icon.dart';
 import 'buno_text.dart';
+import '../l10n/buno_locale.dart';
 
 enum BunoStepStatus { done, current, next }
 
@@ -36,10 +37,10 @@ class BunoStepRow extends StatelessWidget {
     final pending = status == BunoStepStatus.next;
     final lottie = this.lottie;
     return Semantics(
-      label: '$title، ${switch (status) {
-        BunoStepStatus.done => 'تم',
-        BunoStepStatus.current => 'جاري',
-        BunoStepStatus.next => 'لسه',
+      label: '$title${tr('،', ',')} ${switch (status) {
+        BunoStepStatus.done => tr('تم', 'Done'),
+        BunoStepStatus.current => tr('جاري', 'In progress'),
+        BunoStepStatus.next => tr('لسه', 'Not yet'),
       }}',
       excludeSemantics: true,
       child: IntrinsicHeight(

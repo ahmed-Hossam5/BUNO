@@ -12,6 +12,7 @@ import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../../l10n/buno_locale.dart';
 
 /// «دوري الكليات» (reference 53), from /profile: faculties ranked by
 /// on-time returns, the user's highlighted, the prize and the gap to the
@@ -33,7 +34,7 @@ class LeagueScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const BunoTitleBar('دوري الكليات'),
+              BunoTitleBar(tr('دوري الكليات', 'Faculty league')),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: BunoSpace.s4),
@@ -42,12 +43,12 @@ class LeagueScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: BunoText(
-                            'نسبة اللي رجّعوا في الوقت · فاضل ${MockLeague.daysLeft} أيام',
+                            tr('نسبة اللي رجّعوا في الوقت · فاضل ${MockLeague.daysLeft} أيام', 'Share returned on time · ${MockLeague.daysLeft} days left'),
                             style: secondary,
                           ),
                         ),
                         const SizedBox(width: BunoSpace.s2),
-                        const BunoStatusPill(MockLeague.month),
+                        BunoStatusPill(MockLeague.month),
                       ],
                     ),
                     const SizedBox(height: BunoSpace.s4),
@@ -57,21 +58,21 @@ class LeagueScreen extends StatelessWidget {
                     const SizedBox(height: BunoSpace.s4),
                     BunoText(
                       rival == null
-                          ? 'كليتك في الأول. خلّي كل رجوع في الوقت.'
-                          : 'كليتك محتاجة ${MockLeague.gapToRival}% عشان تعدّي ${rival.name}. كل رجوع في الوقت بيفرق.',
+                          ? tr('كليتك في الأول. خلّي كل رجوع في الوقت.', 'Your faculty is first. Keep every return on time.')
+                          : tr('كليتك محتاجة ${MockLeague.gapToRival}% عشان تعدّي ${rival.name}. كل رجوع في الوقت بيفرق.', 'Your faculty needs ${MockLeague.gapToRival}% to pass ${rival.name}. Every on-time return counts.'),
                       style: secondary,
                       numberStyle: const TextStyle(color: BunoColors.primary),
                     ),
                     BunoTextLink(
-                      'بطل الشهر اللي فات',
+                      tr('بطل الشهر اللي فات', "Last month's champion"),
                       onTap: () => Navigator.of(context).pushNamed(AppRoutes.leagueWin),
                     ),
                   ],
                 ),
               ),
               BunoPrimaryButton(
-                label: 'شير الترتيب لدفعتك',
-                onPressed: () => showBunoToast(context, 'اتنسخ لينك الترتيب، ابعته لدفعتك'),
+                label: tr('شير الترتيب لدفعتك', 'Share the ranking with your class'),
+                onPressed: () => showBunoToast(context, tr('اتنسخ لينك الترتيب، ابعته لدفعتك', 'Ranking link copied, send it to your class')),
               ),
             ],
           ),
@@ -92,9 +93,9 @@ class _FacultyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final mine = faculty.mine;
     final lit = mine || rank == 1;
-    final name = mine ? '${faculty.name} · كليتك' : faculty.name;
+    final name = mine ? tr('${faculty.name} · كليتك', '${faculty.name} · your faculty') : faculty.name;
     return Semantics(
-      label: 'المركز $rank، $name، ${faculty.onTimePercent}%',
+      label: tr('المركز $rank، $name، ${faculty.onTimePercent}%', 'Rank $rank, $name, ${faculty.onTimePercent}%'),
       excludeSemantics: true,
       child: Container(
         margin: const EdgeInsets.only(bottom: BunoSpace.s2),
@@ -187,7 +188,7 @@ class _PrizeCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BunoText(
-                  'الكلية الأولى: ${MockLeague.prize}',
+                  tr('الكلية الأولى: ${MockLeague.prize}', 'Top faculty: ${MockLeague.prize}'),
                   style: BunoType.body.copyWith(fontWeight: FontWeight.w700),
                 ),
                 BunoText(

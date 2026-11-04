@@ -14,6 +14,7 @@ import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_field.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'topup_screen.dart';
+import '../../l10n/buno_locale.dart';
 
 /// Picks the receipt photo; null when the user cancels.
 typedef ReceiptPicker = Future<XFile?> Function();
@@ -53,7 +54,7 @@ class _TransferScreenState extends State<TransferScreen> {
     await Clipboard.setData(ClipboardData(text: widget.request.method.account));
     if (!mounted) return;
     setState(() => _copies++);
-    showBunoToast(context, 'اتنسخ');
+    showBunoToast(context, tr('اتنسخ', 'Copied'));
   }
 
   Future<void> _pick() async {
@@ -94,8 +95,8 @@ class _TransferScreenState extends State<TransferScreen> {
                       _ReceiptBox(image: _receipt, onTap: _pick),
                       const SizedBox(height: BunoSpace.s5),
                       BunoTextField(
-                        label: 'رقم العملية',
-                        hint: 'مثلًا 8821340',
+                        label: tr('رقم العملية', 'Transaction number'),
+                        hint: tr('مثلًا 8821340', 'e.g. 8821340'),
                         icon: BunoIcons.receipt,
                         controller: _reference,
                         ltrContent: true,
@@ -105,14 +106,14 @@ class _TransferScreenState extends State<TransferScreen> {
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       BunoText(
-                        'بنراجع التحويل في خلال 15 دقيقة.',
+                        tr('بنراجع التحويل في خلال 15 دقيقة.', 'We review transfers within 15 minutes.'),
                         style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
                       ),
                     ],
                   ),
                 ),
               ),
-              BunoPrimaryButton(label: 'ابعت للمراجعة', onPressed: _canSend ? _send : null),
+              BunoPrimaryButton(label: tr('ابعت للمراجعة', 'Send for review'), onPressed: _canSend ? _send : null),
             ],
           ),
         ),
@@ -162,7 +163,7 @@ class _AccountCard extends StatelessWidget {
           ),
           BunoPressable(
             onTap: onCopy,
-            semanticLabel: 'نسخ',
+            semanticLabel: tr('نسخ', 'Copy'),
             child: SizedBox(
               height: BunoSize.touchMin,
               child: Padding(
@@ -178,7 +179,7 @@ class _AccountCard extends StatelessWidget {
                     ),
                     const SizedBox(width: BunoSpace.s1),
                     Text(
-                      'نسخ',
+                      tr('نسخ', 'Copy'),
                       style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoColors.primary),
                     ),
                   ],
@@ -206,7 +207,7 @@ class _ReceiptBox extends StatelessWidget {
     final picked = image != null;
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: picked ? 'غيّر صورة الإيصال' : 'ارفع صورة الإيصال',
+      semanticLabel: picked ? tr('غيّر صورة الإيصال', 'Change receipt photo') : tr('ارفع صورة الإيصال', 'Upload receipt photo'),
       child: CustomPaint(
         painter: _DashedBorder(color: picked ? BunoColors.primary : BunoDark.border),
         child: SizedBox(
@@ -237,7 +238,7 @@ class _ReceiptBox extends StatelessWidget {
                           children: [
                             const BunoIcon(BunoIcons.check, size: BunoSize.iconSm, color: BunoColors.primary),
                             const SizedBox(width: BunoSpace.s1),
-                            Text('اترفعت · غيّرها', style: BunoType.caption),
+                            Text(tr('اترفعت · غيّرها', 'Uploaded · change'), style: BunoType.caption),
                           ],
                         ),
                       ),
@@ -249,7 +250,7 @@ class _ReceiptBox extends StatelessWidget {
                   children: [
                     const BunoIcon(BunoIcons.receipt, color: BunoColors.primary),
                     const SizedBox(height: BunoSpace.s3),
-                    Text('ارفع صورة الإيصال', style: BunoType.title.copyWith(fontSize: 15)),
+                    Text(tr('ارفع صورة الإيصال', 'Upload receipt photo'), style: BunoType.title.copyWith(fontSize: 15)),
                   ],
                 ),
         ),

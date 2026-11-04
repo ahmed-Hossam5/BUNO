@@ -6,11 +6,13 @@ import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bottom_nav.dart';
 import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_heart.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import '../wallet/wallet_screen.dart' show bunoNavItems;
+import '../../l10n/buno_locale.dart';
 
 /// Profile (حسابي). The Brand Board has no page for it, so it is composed
 /// from the design-system components and the Wallet page's patterns:
@@ -23,7 +25,7 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void soon(String what) => showBunoToast(context, '$what هتكون جاهزة قريب');
+    void soon(String what) => showBunoToast(context, tr('$what هتكون جاهزة قريب', '$what is coming soon'));
     void open(String route) => Navigator.of(context).pushNamed(route);
     final email = MockAuth.pendingEmail.isEmpty ? 'name@email.com' : MockAuth.pendingEmail;
 
@@ -39,37 +41,37 @@ class ProfileScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
           children: [
-            const BunoTabHeader(title: 'حسابي'),
+            BunoTabHeader(title: tr('حسابي', 'Profile')),
             const SizedBox(height: 19.3),
-            _UserCard(name: '[الاسم]', email: email, onEdit: () => open(AppRoutes.editProfile)),
+            _UserCard(name: tr('[الاسم]', '[Name]'), email: email, onEdit: () => open(AppRoutes.editProfile)),
             const SizedBox(height: 22),
-            const BunoSectionTitle('الحساب'),
+            BunoSectionTitle(tr('الحساب', 'Account')),
             const SizedBox(height: 9),
             _MenuCard(rows: [
-              _MenuRow(icon: BunoIcons.creditCard, label: 'طرق الدفع',
+              _MenuRow(icon: BunoIcons.creditCard, label: tr('طرق الدفع', 'Payment methods'),
                   onTap: () => AppRoutes.goToTab(context, 2, _navIndex)),
-              _MenuRow(icon: BunoIcons.history, label: 'رحلاتي', onTap: () => soon('رحلاتي')),
-              _MenuRow(icon: BunoIcons.location, lottie: 'heart', label: 'المفضلة', onTap: () => open(AppRoutes.favorites)),
-              _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: 'الإشعارات', onTap: () => open(AppRoutes.notifications)),
-              _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: 'اللغة', value: 'العربية', onTap: () => open(AppRoutes.settings)),
-              _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: 'الباقات', onTap: () => open(AppRoutes.plans)),
-              _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: 'ادعي صاحبك', onTap: () => open(AppRoutes.referral)),
-              _MenuRow(icon: BunoIcons.receipt, lottie: 'trophy', label: 'دوري الكليات', onTap: () => open(AppRoutes.league)),
-              _MenuRow(icon: BunoIcons.edit, lottie: 'settings', label: 'الإعدادات', onTap: () => open(AppRoutes.settings)),
+              _MenuRow(icon: BunoIcons.history, label: tr('رحلاتي', 'My trips'), onTap: () => soon(tr('رحلاتي', 'My trips'))),
+              _MenuRow(icon: BunoIcons.location, leading: const BunoHeart(on: false), label: tr('المفضلة', 'Favorites'), onTap: () => open(AppRoutes.favorites)),
+              _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: tr('الإشعارات', 'Notifications'), onTap: () => open(AppRoutes.notifications)),
+              _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: tr('اللغة', 'Language'), value: BunoLocale.nameOf(BunoLocale.current.value), onTap: () => open(AppRoutes.settings)),
+              _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: tr('الباقات', 'Plans'), onTap: () => open(AppRoutes.plans)),
+              _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: tr('ادعي صاحبك', 'Invite a friend'), onTap: () => open(AppRoutes.referral)),
+              _MenuRow(icon: BunoIcons.receipt, lottie: 'trophy', label: tr('دوري الكليات', 'Faculty league'), onTap: () => open(AppRoutes.league)),
+              _MenuRow(icon: BunoIcons.edit, lottie: 'settings', label: tr('الإعدادات', 'Settings'), onTap: () => open(AppRoutes.settings)),
             ]),
             const SizedBox(height: 22),
-            const BunoSectionTitle('المساعدة'),
+            BunoSectionTitle(tr('المساعدة', 'Help')),
             const SizedBox(height: 9),
             _MenuCard(rows: [
-              _MenuRow(icon: BunoIcons.help, lottie: 'help', label: 'المساعدة والدعم', onTap: () => open(AppRoutes.help)),
-              _MenuRow(icon: BunoIcons.terms, label: 'الشروط والأحكام', onTap: () => soon('الشروط')),
-              _MenuRow(icon: BunoIcons.privacy, label: 'سياسة الخصوصية', onTap: () => soon('سياسة الخصوصية')),
+              _MenuRow(icon: BunoIcons.help, lottie: 'help', label: tr('المساعدة والدعم', 'Help and support'), onTap: () => open(AppRoutes.help)),
+              _MenuRow(icon: BunoIcons.terms, label: tr('الشروط والأحكام', 'Terms and Conditions'), onTap: () => soon(tr('الشروط', 'Terms'))),
+              _MenuRow(icon: BunoIcons.privacy, label: tr('سياسة الخصوصية', 'Privacy Policy'), onTap: () => soon(tr('سياسة الخصوصية', 'Privacy Policy'))),
             ]),
             const SizedBox(height: 16),
             _MenuCard(rows: [
               _MenuRow(
                 icon: BunoIcons.logout,
-                label: 'تسجيل الخروج',
+                label: tr('تسجيل الخروج', 'Log out'),
                 color: BunoColors.error,
                 chevron: false,
                 onTap: () => Navigator.of(context)
@@ -129,7 +131,7 @@ class _UserCard extends StatelessWidget {
           ),
           BunoPressable(
             onTap: onEdit,
-            semanticLabel: 'تعديل',
+            semanticLabel: tr('تعديل', 'Edit'),
             child: Container(
               width: BunoSize.touchMin,
               height: BunoSize.touchMin,
@@ -187,12 +189,16 @@ class _MenuRow extends StatelessWidget {
     this.color = BunoDark.text_primary,
     this.chevron = true,
     this.lottie,
+    this.leading,
   });
 
   final BunoIcons icon;
 
   /// Animated icon in assets/lottie/ used in place of [icon]; plays once.
   final String? lottie;
+
+  /// Drawn in place of [icon] and [lottie].
+  final Widget? leading;
   final String label;
   final String? value;
   final Color color;
@@ -213,7 +219,9 @@ class _MenuRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                if (lottie != null)
+                if (leading != null)
+                  leading!
+                else if (lottie != null)
                   BunoLottieIcon(name: lottie!, playKey: true, color: iconColor)
                 else
                   BunoIcon(icon, color: iconColor),

@@ -7,6 +7,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
 import 'account_scaffold.dart';
+import '../../l10n/buno_locale.dart';
 
 class BunoPlan {
   const BunoPlan(this.name, this.blurb, {this.tag});
@@ -21,10 +22,10 @@ class BunoPlan {
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key});
 
-  static const plans = [
-    BunoPlan('خفيف', 'ساعات قليلة في الشهر'),
-    BunoPlan('مريح', 'لو بتستخدمه كل أسبوع', tag: 'الأكتر'),
-    BunoPlan('الترم', 'طول الترم من غير ما تفكر'),
+  static List<BunoPlan> get plans => [
+    BunoPlan(tr('خفيف', 'Light'), tr('ساعات قليلة في الشهر', 'A few hours a month')),
+    BunoPlan(tr('مريح', 'Comfort'), tr('لو بتستخدمه كل أسبوع', 'If you use it every week'), tag: tr('الأكتر', 'Popular')),
+    BunoPlan(tr('الترم', 'Semester'), tr('طول الترم من غير ما تفكر', 'All semester, no second thoughts')),
   ];
 
   @override
@@ -38,10 +39,10 @@ class _PlansScreenState extends State<PlansScreen> {
   Widget build(BuildContext context) {
     final plan = PlansScreen.plans[_selected];
     return AccountScaffold(
-      title: 'الباقات',
+      title: tr('الباقات', 'Plans'),
       button: BunoPrimaryButton(
-        label: 'اشترك في «${plan.name}»',
-        onPressed: () => showBunoToast(context, 'اشتركت في «${plan.name}»'),
+        label: tr('اشترك في «${plan.name}»', 'Subscribe to “${plan.name}”'),
+        onPressed: () => showBunoToast(context, tr('اشتركت في «${plan.name}»', 'Subscribed to “${plan.name}”')),
       ),
       children: [
         for (var i = 0; i < PlansScreen.plans.length; i++) ...[
@@ -54,7 +55,7 @@ class _PlansScreenState extends State<PlansScreen> {
         ],
         const SizedBox(height: BunoSpace.s3),
         Text(
-          'الأسعار هتتحدد من استخدام أول تجربة.',
+          tr('الأسعار هتتحدد من استخدام أول تجربة.', 'Prices will be set from the first trial.'),
           style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
         ),
       ],
@@ -107,9 +108,9 @@ class _PlanCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                BunoText('[السعر]', style: BunoType.h3.copyWith(color: fg, height: 1.2)),
+                BunoText(tr('[السعر]', '[Price]'), style: BunoType.h3.copyWith(color: fg, height: 1.2)),
                 const SizedBox(width: BunoSpace.s1),
-                Text('/ شهر', style: BunoType.caption.copyWith(color: fg)),
+                Text(tr('/ شهر', '/ month'), style: BunoType.caption.copyWith(color: fg)),
               ],
             ),
           ],
