@@ -10,6 +10,7 @@ import 'package:buno/screens/account/settings_screen.dart';
 import 'package:buno/screens/auth/login_screen.dart';
 import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/profile/profile_screen.dart';
+import 'package:buno/screens/subscription/subscription_screen.dart';
 import 'package:buno/widgets/buno_lottie_icon.dart';
 import 'package:buno/widgets/buno_pressable.dart';
 import 'package:buno/widgets/buno_title_bar.dart';
@@ -102,11 +103,11 @@ void main() {
     expect(find.byType(EditProfileScreen), findsOneWidget);
   });
 
-  testWidgets('wallet: اشتراكي opens /plans, الإيصالات opens /history', (tester) async {
+  testWidgets('wallet: اشتراكي opens /subscription, الإيصالات opens /history', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), AppRoutes.wallet);
     await _tapText(tester, 'اشتراكي');
-    expect(find.byType(PlansScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(PlansScreen))).pop();
+    expect(find.byType(SubscriptionScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(SubscriptionScreen))).pop();
     await tester.pumpAndSettle();
     await _tapText(tester, 'الإيصالات');
     expect(find.byType(HistoryScreen), findsOneWidget);

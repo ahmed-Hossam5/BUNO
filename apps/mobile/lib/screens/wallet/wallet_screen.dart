@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
+import '../../data/mock_trust.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bottom_nav.dart';
@@ -61,7 +62,13 @@ class WalletScreen extends StatelessWidget {
           children: [
             BunoTabHeader(title: tr('المحفظة', 'Wallet')),
             const SizedBox(height: 19.3),
-            BunoWalletCard(balance: tr('[الرصيد]', '[Balance]'), holder: tr('[اسم المستخدم]', '[User name]'), idLast4: '4417'),
+            BunoWalletCard(
+              balance: tr('[الرصيد]', '[Balance]'),
+              holder: tr('[اسم المستخدم]', '[User name]'),
+              idLast4: '4417',
+              level: MockTrust.current.name.text,
+              onLevelTap: () => Navigator.of(context).pushNamed(AppRoutes.trust),
+            ),
             const SizedBox(height: BunoSpace.s5),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +87,7 @@ class WalletScreen extends StatelessWidget {
                 _QuickAction(
                   label: tr('اشتراكي', 'My plan'),
                   icon: const BunoLottieIcon(name: 'star', color: BunoDark.text_primary),
-                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.plans),
+                  onTap: () => Navigator.of(context).pushNamed(AppRoutes.subscription),
                 ),
                 _QuickAction(
                   label: tr('الإيصالات', 'Receipts'),

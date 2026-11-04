@@ -19,12 +19,19 @@ class BunoWalletCard extends StatefulWidget {
     required this.balance,
     required this.holder,
     required this.idLast4,
+    this.level,
+    this.onLevelTap,
   });
 
   /// Shown before "EGP", e.g. `[الرصيد]`.
   final String balance;
   final String holder;
   final String idLast4;
+
+  /// Trust level name shown as a badge in the top row (e.g. "عميل منتظم");
+  /// tapping it calls [onLevelTap].
+  final String? level;
+  final VoidCallback? onLevelTap;
 
   @override
   State<BunoWalletCard> createState() => _BunoWalletCardState();
@@ -85,11 +92,20 @@ class _BunoWalletCardState extends State<BunoWalletCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Row(
                           children: [
-                            BunoLogo(height: 28, glow: false),
-                            _Chip(),
+                            const BunoLogo(height: 28, glow: false),
+                            const SizedBox(width: BunoSpace.s3),
+                            Expanded(
+                              child: widget.level == null
+                                  ? const SizedBox.shrink()
+                                  : Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: _LevelBadge(widget.level!, onTap: widget.onLevelTap),
+                                    ),
+                            ),
+                            const SizedBox(width: BunoSpace.s3),
+                            const _Chip(),
                           ],
                         ),
                         const Spacer(),
@@ -184,6 +200,46 @@ class _Balance extends StatelessWidget {
             ),
             const SizedBox(width: BunoSpace.s3),
             BunoText(text, style: big),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Trust level pill in the card's top row; opens /trust.
+class _LevelBadge extends StatelessWidget {
+  const _LevelBadge(this.level, {this.onTap});
+
+  final String level;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BunoPressable(
+      onTap: onTap,
+      semanticLabel: tr('مستواك: $level', 'Your level: $level'),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: BunoSize.avatarSm),
+        padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s3),
+        decoration: BoxDecoration(
+          color: BunoColors.primary_soft,
+          borderRadius: BorderRadius.circular(BunoRadius.pill),
+          border: Border.all(color: BunoColors.primary.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BunoLottieIcon(name: 'shield', size: BunoSize.iconSm, color: BunoColors.primary),
+            const SizedBox(width: BunoSpace.s1),
+            Flexible(
+              child: Text(
+                level,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: BunoType.caption.copyWith(fontWeight: FontWeight.w700, color: BunoColors.primary),
+              ),
+            ),
           ],
         ),
       ),

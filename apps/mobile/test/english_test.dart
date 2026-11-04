@@ -50,7 +50,8 @@ void main() {
     AppRoutes.help, AppRoutes.plans, AppRoutes.referral, AppRoutes.offline,
     AppRoutes.offlineCode, AppRoutes.stationInfo, AppRoutes.favorites, AppRoutes.promo,
     AppRoutes.sos, AppRoutes.sosHelp, AppRoutes.sosGot, AppRoutes.league, AppRoutes.leagueWin,
-    AppRoutes.exam, AppRoutes.examNight,
+    AppRoutes.exam, AppRoutes.examNight, AppRoutes.trust, AppRoutes.subscription,
+    AppRoutes.guarantee, AppRoutes.emergency,
   ];
 
   for (final route in routes) {

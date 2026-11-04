@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app_routes.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
@@ -54,6 +55,19 @@ class _HelpScreenState extends State<HelpScreen> {
         onPressed: () => showBunoToast(context, tr('بنفتح واتساب الدعم…', 'Opening support on WhatsApp…')),
       ),
       children: [
+        _ShortcutsCard(rows: [
+          _Shortcut(
+            lottie: 'shield',
+            label: tr('المحطة مليانة؟ علينا', 'Station full? On us'),
+            onTap: () => Navigator.of(context).pushNamed(AppRoutes.guarantee),
+          ),
+          _Shortcut(
+            lottie: 'gift',
+            label: tr('إيجار الطوارئ', 'Emergency rental'),
+            onTap: () => Navigator.of(context).pushNamed(AppRoutes.emergency),
+          ),
+        ]),
+        const SizedBox(height: BunoSpace.s4),
         _SearchField(onChanged: (v) => setState(() => _query = v)),
         const SizedBox(height: BunoSpace.s3),
         for (final i in rows) ...[
@@ -74,6 +88,65 @@ class _HelpScreenState extends State<HelpScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Card of links to /guarantee and /emergency above the FAQ.
+class _ShortcutsCard extends StatelessWidget {
+  const _ShortcutsCard({required this.rows});
+
+  final List<_Shortcut> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: BunoDark.card,
+        borderRadius: BorderRadius.circular(BunoRadius.lg),
+        border: Border.all(color: BunoDark.border),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) accountDivider,
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({required this.lottie, required this.label, required this.onTap});
+
+  final String lottie;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4, vertical: BunoSpace.s4),
+          child: Row(
+            children: [
+              BunoLottieIcon(name: lottie, size: BunoSize.iconSm, color: BunoColors.primary),
+              const SizedBox(width: BunoSpace.s3),
+              Expanded(
+                child: Text(label, style: BunoType.body.copyWith(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3)),
+              ),
+              BunoIcon(rtl ? BunoIcons.back : BunoIcons.forward, size: BunoSize.iconSm, color: BunoDark.text_disabled),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

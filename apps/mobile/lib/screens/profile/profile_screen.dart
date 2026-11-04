@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_auth.dart';
+import '../../data/mock_trust.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bottom_nav.dart';
@@ -54,6 +55,7 @@ class ProfileScreen extends StatelessWidget {
               _MenuRow(icon: BunoIcons.location, leading: const BunoHeart(on: false), label: tr('المفضلة', 'Favorites'), onTap: () => open(AppRoutes.favorites)),
               _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: tr('الإشعارات', 'Notifications'), onTap: () => open(AppRoutes.notifications)),
               _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: tr('اللغة', 'Language'), value: BunoLocale.nameOf(BunoLocale.current.value), onTap: () => open(AppRoutes.settings)),
+              _MenuRow(icon: BunoIcons.check, lottie: 'shield', label: tr('مستواك في بونو', 'Your Buno level'), value: MockTrust.current.name.text, onTap: () => open(AppRoutes.trust)),
               _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: tr('الباقات', 'Plans'), onTap: () => open(AppRoutes.plans)),
               _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: tr('ادعي صاحبك', 'Invite a friend'), onTap: () => open(AppRoutes.referral)),
               _MenuRow(icon: BunoIcons.receipt, lottie: 'trophy', label: tr('دوري الكليات', 'Faculty league'), onTap: () => open(AppRoutes.league)),

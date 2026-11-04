@@ -48,11 +48,15 @@ import 'screens/splash/splash_screen.dart';
 import 'screens/station/confirm_screen.dart';
 import 'screens/station/station_info_screen.dart';
 import 'screens/station/station_screen.dart';
+import 'screens/subscription/subscription_screen.dart';
+import 'screens/support/emergency_screen.dart';
+import 'screens/support/guarantee_screen.dart';
 import 'screens/stations/stations_screen.dart';
 import 'screens/topup/topup_done_screen.dart';
 import 'screens/topup/topup_pending_screen.dart';
 import 'screens/topup/topup_screen.dart';
 import 'screens/topup/transfer_screen.dart';
+import 'screens/trust/trust_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
 import 'l10n/buno_locale.dart';
 
@@ -197,6 +201,19 @@ class AppRoutes {
   /// Discount code ticket and the user's offers, from the wallet's "كود خصم".
   static const promo = '/promo';
 
+  /// Trust level (new → regular → trusted), from /profile and the wallet
+  /// card's level badge.
+  static const trust = '/trust';
+
+  /// The active plan and this month's usage, from the wallet's "اشتراكي";
+  /// "غيّر الباقة" opens [plans].
+  static const subscription = '/subscription';
+
+  /// Full-station guarantee and the once-a-term free emergency hour, both
+  /// from /help.
+  static const guarantee = '/guarantee';
+  static const emergency = '/emergency';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
 
@@ -282,6 +299,10 @@ class AppRoutes {
       exam => const HomeScreen(exam: true),
       examNight => const ExamNightScreen(),
       promo => const PromoScreen(),
+      trust => const TrustScreen(),
+      subscription => const SubscriptionScreen(),
+      guarantee => const GuaranteeScreen(),
+      emergency => const EmergencyScreen(),
       _ => null,
     };
     if (page == null) return null;
