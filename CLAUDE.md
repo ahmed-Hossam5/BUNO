@@ -1,12 +1,18 @@
 # Buno — project memory for Claude Code
 
-Buno is an 8-bay power bank rental station for university campuses (graduation project, ElSewedy University of Technology, 2026). This repo is the Flutter mobile app. Arabic first, right-to-left, dark theme.
+Buno is an 8-bay power bank rental station for university campuses (graduation project, ElSewedy University of Technology, 2026). This repo is a monorepo (one Dart pub workspace): `apps/mobile` the Flutter app (Arabic first, right-to-left, dark theme), `apps/server` the backend as a modular monolith (shelf), `packages/buno_shared` the API contract both use. See README.md.
 
 ## Commands
-- `flutter pub get` · `flutter analyze` · `flutter test test/<file>_test.dart` (run only the test you touched)
-- `flutter run --route /<name>` opens one screen directly
+- `flutter pub get` at the repo root resolves every member (one `pubspec.lock` at the root).
+- App, from `apps/mobile`: `flutter analyze` · `flutter test test/<file>_test.dart` (run only the test you touched) · `flutter run --route /<name>` opens one screen directly
+- Server, from `apps/server`: `dart analyze` · `dart test` · `dart run bin/server.dart`
 
-## Where things are
+## Server rules
+- One module per domain in `apps/server/lib/src/modules/<name>/`: `api.dart` is public, `internal/` is private. Modules use each other only through `api.dart` interfaces, wired in `lib/buno_server.dart` (`test/module_boundaries_test.dart` enforces it).
+- New routes and DTOs go in `packages/buno_shared` first (`ApiPaths`, `dtos.dart`), then the module.
+- Same mock rules as the app: in-memory data, placeholder prices.
+
+## Where things are (app; paths relative to `apps/mobile/`)
 - `lib/app_routes.dart` route table + bottom-nav tabs (`tabs` list; `null` = tab not built)
 - `lib/theme/buno_tokens.dart`, `buno_tokens_ext.dart` colours, type, sizes, motion. Never hard-code a colour or size that a token covers.
 - `lib/widgets/` reusable pieces. Reuse before creating: `BunoText` (Arabic text, numbers in Sora isolated LTR), `buno_buttons.dart`, `BunoIcon` (SVG, sizes 18/22/28), `BunoChargeRing`, `BunoChargeBar`, `BunoStationCard`, `BunoBottomNav`, `BunoTabHeader`, `BunoBackButton`, `BunoTextField`, `BunoChip`, `BunoStatusPill`, `BunoPressable`.
@@ -14,7 +20,7 @@ Buno is an 8-bay power bank rental station for university campuses (graduation p
 - `assets/lottie/` 48 animated icons (see `docs/ANIMATIONS.md`).
 - `docs/reference/` one PNG per screen still to build (layout + copy reference, see `docs/SCREENS.md`).
 
-## Rules
+## App rules
 - Match the look of the screens already built (home, wallet, profile, active rental). Reference PNGs show layout and content, not exact styling.
 - RTL everywhere. Numbers and prices through `BunoText` so they stay LTR.
 - Prices stay as placeholders exactly like the existing screens: `[السعر]`, `[الرصيد]`, `[المدة]`. Never invent prices.
