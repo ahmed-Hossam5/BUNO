@@ -9,6 +9,7 @@ import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
 import '../../data/mock_settings.dart';
 import '../../data/mock_sos.dart';
+import '../../data/mock_wrapped.dart';
 import '../../data/phone_battery.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
@@ -22,6 +23,7 @@ import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
 import '../exam/exam_cards.dart';
 import '../sos/sos_screen.dart' show openSos;
+import '../wrapped/wrapped_banner.dart';
 import 'home_top_bar.dart';
 import '../../l10n/buno_locale.dart';
 
@@ -154,12 +156,16 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(
             child: ListenableBuilder(
               listenable: Listenable.merge(
-                [PhoneBattery.shared, reservationSession, sosSession, MockSettings.examMode, studyNight],
+                [
+                  PhoneBattery.shared, reservationSession, sosSession, MockSettings.examMode, studyNight,
+                  MockSettings.wrappedNow, MockWrapped.dismissed,
+                ],
               ),
               builder: (context, _) {
                 final reading = PhoneBattery.shared.reading;
                 final mode = HomeScreen.modeFor(reading, renting: _renting);
                 final exam = widget.exam || MockSettings.examMode.value;
+                final wrapped = MockWrapped.bannerVisible;
                 return Column(
                   children: [
                     Expanded(
@@ -174,6 +180,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
+                                    if (wrapped) ...[
+                                      WrappedBanner(onOpen: () => Navigator.of(context).pushNamed(AppRoutes.wrapped)),
+                                      const SizedBox(height: BunoSpace.s5),
+                                    ],
                                     if (exam) ...[
                                       ExamHomeCards(onNight: _onStudyNight),
                                       const SizedBox(height: BunoSpace.s6),
@@ -185,6 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       // The exam cards take the room; the ring shrinks.
                                       ringSize: exam
                                           ? (c.maxHeight * 0.3).clamp(120.0, 160.0)
+                                          : wrapped
+                                          ? (c.maxHeight * 0.42).clamp(120.0, 200.0)
                                           : (c.maxHeight * 0.58).clamp(140.0, 220.0),
                                     ),
                                   ],

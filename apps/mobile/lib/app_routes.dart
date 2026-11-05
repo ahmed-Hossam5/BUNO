@@ -23,6 +23,10 @@ import 'screens/offline/offline_code_screen.dart';
 import 'screens/league/league_screen.dart';
 import 'screens/league/league_win_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/ops/ops_home_screen.dart';
+import 'screens/ops/ops_rebalance_screen.dart';
+import 'screens/ops/ops_station_screen.dart';
+import 'screens/ops/ops_tasks_screen.dart';
 import 'screens/permissions/permissions_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/promo/promo_screen.dart';
@@ -58,6 +62,7 @@ import 'screens/topup/topup_screen.dart';
 import 'screens/topup/transfer_screen.dart';
 import 'screens/trust/trust_screen.dart';
 import 'screens/wallet/wallet_screen.dart';
+import 'screens/wrapped/wrapped_screen.dart';
 import 'l10n/buno_locale.dart';
 
 /// Route names. `flutter run --route <name>` (or `/#<name>` on web) opens a
@@ -214,8 +219,30 @@ class AppRoutes {
   static const guarantee = '/guarantee';
   static const emergency = '/emergency';
 
+  /// Last month as three story pages, from home's banner at the start of a
+  /// month (or the debug toggle in /settings).
+  static const wrapped = '/wrapped';
+
+  /// Operations mode for the team running the stations, from the
+  /// debug-only row in /settings. Its own bottom nav ([opsTabs]); the exit
+  /// in its header goes back to [home].
+  static const ops = '/ops';
+
+  /// Tasks generated from the mock state, most urgent first.
+  static const opsTasks = '/ops/tasks';
+
+  /// One station's 8 bays (open, lock, transfer). Takes the station code
+  /// (String) as `arguments`.
+  static const opsStation = '/ops/station';
+
+  /// Moving units between stations in 4 steps ([MockOps.rebalance]).
+  static const opsRebalance = '/ops/rebalance';
+
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
   static const List<String?> tabs = [home, history, wallet, profile];
+
+  /// Ops bottom-nav tabs: today, tasks, stations, reports.
+  static const List<String?> opsTabs = [ops, opsTasks, null, null];
 
   /// Scan to receipt: these share one fade + slight slide ([_flowRoute]).
   static const _rentalFlow = {
@@ -303,11 +330,16 @@ class AppRoutes {
       subscription => const SubscriptionScreen(),
       guarantee => const GuaranteeScreen(),
       emergency => const EmergencyScreen(),
+      wrapped => const WrappedScreen(),
+      ops => const OpsHomeScreen(),
+      opsTasks => const OpsTasksScreen(),
+      opsStation => OpsStationScreen(code: settings.arguments as String?),
+      opsRebalance => const OpsRebalanceScreen(),
       _ => null,
     };
     if (page == null) return null;
     // Switching tabs is instant, like a tab bar; everything else slides.
-    if (tabs.contains(settings.name)) {
+    if (tabs.contains(settings.name) || opsTabs.contains(settings.name)) {
       return PageRouteBuilder<void>(
         settings: settings,
         pageBuilder: (_, _, _) => page,
@@ -341,7 +373,17 @@ class AppRoutes {
   }
 
   /// Bottom-nav handler shared by the tab screens.
-  static void goToTab(BuildContext context, int index, int current) {
+  static void goToTab(BuildContext context, int index, int current) =>
+      _goToTab(context, tabs, index, current);
+
+  /// Bottom-nav handler of the ops tab screens.
+  static void goToOpsTab(BuildContext context, int index, int current) =>
+      _goToTab(context, opsTabs, index, current);
+
+  /// Leaves operations mode for the app's home, clearing the back stack.
+  static void leaveOps(BuildContext context) => enterApp(context);
+
+  static void _goToTab(BuildContext context, List<String?> tabs, int index, int current) {
     if (index == current) return;
     final name = tabs[index];
     if (name == null) {

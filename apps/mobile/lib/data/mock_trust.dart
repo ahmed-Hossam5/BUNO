@@ -20,7 +20,8 @@ class TrustLevel {
   /// Units held at the same time.
   final int maxUnits;
 
-  /// On-time returns needed to reach this level.
+  /// On-time returns needed to reach this level. Mock: on screen it is
+  /// `[العدد]`; it only picks the level and sizes the progress bar.
   final int returnsNeeded;
 
   /// Arabic: "ساعتين", "4 ساعات" (3..10), "24 ساعة".

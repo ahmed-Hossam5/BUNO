@@ -208,7 +208,7 @@ class _UsageCard extends StatelessWidget {
           const SizedBox(height: BunoSpace.s3),
           _UsageRow(
             label: tr('إيجارات', 'Rentals'),
-            value: '${MockSubscription.rentalsUsed}',
+            value: tr('${MockSubscription.rentalsUsed} / [عدد الإيجارات]', '${MockSubscription.rentalsUsed} / [Rentals]'),
             fraction: MockSubscription.rentalsUsed / MockSubscription.rentalsIncluded,
             color: BunoColors.primary,
             labelStyle: muted,
@@ -217,7 +217,7 @@ class _UsageCard extends StatelessWidget {
           const SizedBox(height: BunoSpace.s3),
           _UsageRow(
             label: tr('ساعات', 'Hours'),
-            value: tr('${MockSubscription.hoursUsed} س', '${MockSubscription.hoursUsed} h'),
+            value: tr('${MockSubscription.hoursUsed} / [الساعات] س', '${MockSubscription.hoursUsed} / [Hours] h'),
             fraction: MockSubscription.hoursUsed / MockSubscription.hoursIncluded,
             color: BunoColors.secondary,
             labelStyle: muted,

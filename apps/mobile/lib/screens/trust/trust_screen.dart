@@ -26,8 +26,8 @@ class TrustScreen extends StatelessWidget {
           title: Text(tr('إزاي بترفع مستواك', 'How to level up'), style: BunoType.title),
           content: BunoText(
             tr(
-              'كل إيجار ترجّعه في الوقت بيتحسب لك. أول 3 إيجارات في الوقت بيخلّوك عميل منتظم، و10 بيخلّوك عميل موثوق. أي تأخير بينزّلك مستوى.',
-              'Every rental you return on time counts. 3 on-time returns make you Regular, 10 make you Trusted. Any late return drops you a level.',
+              'كل إيجار ترجّعه في الوقت بيتحسب لك. [العدد] إيجارات في الوقت بيخلّوك عميل منتظم، و[العدد] بيخلّوك عميل موثوق. أي تأخير بينزّلك مستوى.',
+              'Every rental you return on time counts. [N] on-time returns make you Regular, [N] make you Trusted. Any late return drops you a level.',
             ),
             style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
           ),
@@ -130,14 +130,14 @@ class _CurrentLevelCard extends StatelessWidget {
                 Expanded(
                   child: BunoText(
                     tr(
-                      'فاضل ${next.returnsNeeded - returns} إيجارات للمستوى ${next.number}',
-                      '${next.returnsNeeded - returns} more rentals to level ${next.number}',
+                      'فاضل [العدد] إيجارات للمستوى ${next.number}',
+                      '[N] more rentals to level ${next.number}',
                     ),
                     style: value.copyWith(color: BunoDark.text_secondary),
                   ),
                 ),
                 const SizedBox(width: BunoSpace.s2),
-                BunoText('$returns / ${next.returnsNeeded}', style: value.copyWith(color: BunoDark.text_secondary)),
+                BunoText(tr('$returns / [العدد]', '$returns / [N]'), style: value.copyWith(color: BunoDark.text_secondary)),
               ],
             ),
             const SizedBox(height: BunoSpace.s2),

@@ -16,10 +16,8 @@ import 'support_scaffold.dart';
 class GuaranteeScreen extends StatelessWidget {
   const GuaranteeScreen({super.key});
 
-  /// Mock: where the meter stopped and the grace time to reach another
-  /// station at that price.
+  /// Mock: where the meter stopped.
   static const stoppedAt = '01:12';
-  static const graceMinutes = 45;
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +118,8 @@ class _MeterCard extends StatelessWidget {
               Expanded(
                 child: BunoText(
                   tr(
-                    'معاك ${GuaranteeScreen.graceMinutes} دقيقة ترجّعه في أي محطة تانية بالسعر ده.',
-                    'You have ${GuaranteeScreen.graceMinutes} minutes to return it at any other station at this price.',
+                    'معاك [المدة] ترجّعه في أي محطة تانية بالسعر ده.',
+                    'You have [duration] to return it at any other station at this price.',
                   ),
                   style: BunoType.caption.copyWith(fontWeight: FontWeight.w600, color: BunoDark.text_secondary),
                 ),

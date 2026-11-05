@@ -2,8 +2,9 @@ import 'package:flutter/foundation.dart';
 
 import '../l10n/buno_locale.dart';
 
-/// Mock subscription (/subscription, reference 60). Prices and dates stay
-/// placeholders; usage counts are mock numbers.
+/// Mock subscription (/subscription, reference 60). Prices, dates and the
+/// plan allowances are shown as placeholders; [rentalsIncluded] and
+/// [hoursIncluded] only size the usage bars.
 class MockSubscription {
   MockSubscription._();
 

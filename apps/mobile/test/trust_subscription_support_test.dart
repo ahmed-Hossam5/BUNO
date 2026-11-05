@@ -76,11 +76,12 @@ void main() {
   });
 
   group('/trust', () {
-    testWidgets('6 on-time returns: regular, 4 more to level 3', (tester) async {
+    testWidgets('6 on-time returns: regular, threshold as a placeholder', (tester) async {
       await _pumpApp(tester, AppRoutes.trust);
       expect(MockTrust.current.number, 2);
       expect(find.text('مستواك'), findsOneWidget);
-      expect(find.textContaining(RegExp('فاضل .*4.* إيجارات للمستوى .*3'), findRichText: true), findsOneWidget);
+      expect(find.textContaining(RegExp(r'فاضل \[العدد\] إيجارات للمستوى .*3'), findRichText: true), findsOneWidget);
+      expect(find.textContaining(RegExp(r'6.* / \[العدد\]'), findRichText: true), findsOneWidget);
       for (final l in MockTrust.levels) {
         expect(find.text(l.name.ar), findsWidgets);
       }
@@ -123,6 +124,8 @@ void main() {
       expect(find.text('شغّال'), findsOneWidget);
       expect(find.textContaining('[التاريخ]'), findsOneWidget);
       expect(find.textContaining('[السعر]'), findsOneWidget);
+      expect(find.textContaining('[عدد الإيجارات]', findRichText: true), findsOneWidget);
+      expect(find.textContaining('[الساعات]', findRichText: true), findsOneWidget);
     });
 
     testWidgets('change plan opens /plans', (tester) async {
@@ -166,6 +169,7 @@ void main() {
     testWidgets('guarantee: the primary button opens /stations', (tester) async {
       await _pumpApp(tester, AppRoutes.guarantee);
       expect(find.textContaining('[السعر]'), findsOneWidget);
+      expect(find.textContaining('[المدة]', findRichText: true), findsOneWidget);
       await _tap(tester, find.byType(BunoPrimaryButton));
       expect(find.byType(StationsScreen), findsOneWidget);
     });

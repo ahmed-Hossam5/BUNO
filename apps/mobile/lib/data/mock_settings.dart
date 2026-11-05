@@ -22,12 +22,17 @@ class MockSettings {
   /// and the study-night pack (as on /exam).
   static final examMode = ValueNotifier<bool>(false);
 
+  /// Debug-only "تجربة: ملخص الشهر": home shows the /wrapped banner now,
+  /// not only at the start of a month.
+  static final wrappedNow = ValueNotifier<bool>(false);
+
   static void reset() {
     hourReminder.value = true;
     lowBatteryAlert.value = true;
     reduceMotion.value = false;
     simulateOffline.value = false;
     examMode.value = false;
+    wrappedNow.value = false;
     PhoneBattery.debugOverride.value = BatteryDebug.real;
   }
 }
