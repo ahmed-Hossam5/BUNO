@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>بونو محتاج الكاميرا عشان يمسح الـ QR بتاع المحطة. Buno uses the camera to scan the station QR.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>بونو محتاج موقعك عشان يوريك أقرب محطة ووقت المشي ليها. Buno uses your location to show the nearest station and the walk to it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>بونو محتاج الصور عشان ترفع صورة إيصال التحويل. Buno uses your photos to upload the transfer receipt.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -18,6 +20,8 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>DartDefines</key>
+	<string>$(DART_DEFINES)</string>
 	<key>CFBundleName</key>
 	<string>buno</string>
 	<key>CFBundlePackageType</key>

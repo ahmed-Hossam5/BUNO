@@ -39,7 +39,6 @@ their data and routes:
 | rentals | `POST /v1/rentals`, `GET /v1/rentals/current`, `POST /v1/rentals/<id>/return` | stations, wallet |
 | promo | `GET /v1/promo/offers`, `POST /v1/promo/redeem` | — |
 | favorites | `GET /v1/favorites`, `PUT`/`DELETE /v1/favorites/<code>` | stations |
-| league | `GET /v1/league` | — |
 
 Rules:
 

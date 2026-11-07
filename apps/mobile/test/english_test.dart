@@ -49,10 +49,11 @@ void main() {
     AppRoutes.topupDone, AppRoutes.notifications, AppRoutes.settings, AppRoutes.editProfile,
     AppRoutes.help, AppRoutes.plans, AppRoutes.referral, AppRoutes.offline,
     AppRoutes.offlineCode, AppRoutes.stationInfo, AppRoutes.favorites, AppRoutes.promo,
-    AppRoutes.sos, AppRoutes.sosHelp, AppRoutes.sosGot, AppRoutes.league, AppRoutes.leagueWin,
+    AppRoutes.sos, AppRoutes.sosHelp, AppRoutes.sosGot,
     AppRoutes.exam, AppRoutes.examNight, AppRoutes.trust, AppRoutes.subscription,
     AppRoutes.guarantee, AppRoutes.emergency, AppRoutes.wrapped,
     AppRoutes.ops, AppRoutes.opsTasks, AppRoutes.opsStation, AppRoutes.opsRebalance,
+    AppRoutes.search, AppRoutes.allStations,
   ];
 
   for (final route in routes) {

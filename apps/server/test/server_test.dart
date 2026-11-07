@@ -118,10 +118,4 @@ void main() {
     expect((await _call('DELETE', ApiPaths.favorite('bun-04'), token: token)).$1, 204);
     expect((await _call('GET', ApiPaths.favorites, token: token)).$2, isEmpty);
   });
-
-  test('league is public and ranked', () async {
-    final (status, body) = await _call('GET', ApiPaths.league);
-    expect(status, 200);
-    expect(((body! as List).first as Json)['rank'], 1);
-  });
 }

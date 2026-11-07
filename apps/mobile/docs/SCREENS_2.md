@@ -21,5 +21,4 @@ Same rules as CLAUDE.md. Reference = docs/reference/<file>.png.
 | `/favorites` | 48 | Saved stations with live bays. |
 | `/promo` | 49 | Promo code as a ticket. |
 | `/sos`, `/sos/help`, `/sos/got` | 50–52 | «إلحقني»: ask a friend to pay the first hour; the friend's view; got it. send and sos animations. |
-| `/league`, `/league/win` | 53, 54 | Faculty league by on-time returns; winner card with trophy. |
 | `/exam`, `/exam/night` | 55, 56 | Exam weeks: next exam countdown, study-night pack (fixed price placeholder), moon animation. |

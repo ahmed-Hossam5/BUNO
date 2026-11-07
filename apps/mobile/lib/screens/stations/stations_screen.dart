@@ -4,6 +4,7 @@ import '../../app_routes.dart';
 import '../../data/mock_loading.dart';
 import '../../data/repositories.dart';
 import '../../data/mock_rental.dart';
+import '../../data/user_location.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_bay_tile.dart' show chargeColor;
@@ -83,6 +84,11 @@ class _StationsScreenState extends State<StationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Walk times follow the user's location.
+    return ListenableBuilder(listenable: UserLocation.shared, builder: (context, _) => _build(context));
+  }
+
+  Widget _build(BuildContext context) {
     final stations = _visible;
     return Scaffold(
       backgroundColor: BunoDark.background,

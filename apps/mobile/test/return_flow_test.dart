@@ -6,6 +6,9 @@ import 'package:buno/screens/rental/receipt_screen.dart';
 import 'package:buno/screens/rental/report_screen.dart';
 import 'package:buno/screens/rental/return_done_screen.dart';
 import 'package:buno/screens/rental/return_screen.dart';
+import 'package:buno/screens/rental/verifying_screen.dart';
+import 'package:buno/screens/station/station_screen.dart';
+import 'package:buno/screens/stations/stations_screen.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,7 +54,11 @@ void main() {
 
   // Returns move units between bays; put every station back as it was.
   late List<List<int?>> bays;
-  setUp(() => bays = [for (final s in mockStations) List.of(s.bays)]);
+  late List<List<UnitTag?>> units;
+  setUp(() {
+    bays = [for (final s in mockStations) List.of(s.bays)];
+    units = [for (final s in mockStations) List.of(s.units)];
+  });
   tearDown(() {
     if (rentalSession.state == RentalState.active) {
       rentalSession.returnTo(rentalSession.station!, rentalSession.bayIndex!);
@@ -60,6 +67,7 @@ void main() {
     rentalSession.reset();
     for (final (i, s) in mockStations.indexed) {
       s.bays.setAll(0, bays[i]);
+      s.units.setAll(0, units[i]);
     }
   });
 
@@ -91,6 +99,16 @@ void main() {
         expect(find.byType(BunoPrimaryButton), findsOneWidget);
       });
     }
+
+    testWidgets('/station while renting (return mode): no overflow and RTL at $at', (tester) async {
+      await _pumpRoute(tester, size, '/');
+      await _startRental(tester);
+      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/station', arguments: 'BUN-01');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(Directionality.of(tester.element(find.byType(StationScreen))), TextDirection.rtl);
+      expect(_primary(tester).label, 'حطيته في خانة 1');
+    });
 
     testWidgets('hour-warning sheet: no overflow and RTL at $at', (tester) async {
       await _pumpRoute(tester, size, '/rental');
@@ -207,6 +225,63 @@ void main() {
     expect(rentalSession.state, RentalState.idle);
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(ReceiptScreen, skipOffstage: false), findsNothing);
+  });
+
+  // Regression: in profile/release builds the only way on from /return is
+  // "nearest station" → /stations → /station, whose CTA used to open /confirm
+  // and hit the "already renting" guard. It must return the unit instead.
+  testWidgets('active rental: /return → nearest station → pick a bay → returned', (tester) async {
+    await _pumpRoute(tester, const Size(390, 844), '/');
+    await _startRental(tester);
+    final dropoff = nearestReturnStation()!;
+    final emptyBays = [for (var i = 0; i < 8; i++) if (dropoff.bays[i] == null) i];
+    final bay = emptyBays.last;
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/return');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ودّيني لأقرب محطة'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StationsScreen), findsOneWidget);
+
+    // The map preselects the nearest return station; its card opens /station.
+    await tester.tap(find.bySemanticsLabel(RegExp('^${dropoff.name}،')));
+    await tester.pumpAndSettle();
+    expect(find.byType(StationScreen), findsOneWidget);
+    expect(_primary(tester).label, 'حطيته في خانة ${emptyBays.first + 1}');
+
+    // Choose another empty bay; ready bays can't be picked for a return.
+    await tester.tap(find.bySemanticsLabel('خانة ${bay + 1} فاضية'));
+    await tester.pumpAndSettle();
+    expect(_primary(tester).label, 'حطيته في خانة ${bay + 1}');
+
+    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.text('عندك إيجار شغّال بالفعل'), findsNothing);
+    expect(find.byType(VerifyingScreen), findsNothing);
+    expect(find.byType(ReturnDoneScreen), findsOneWidget);
+    expect(rentalSession.state, RentalState.returned);
+    expect(rentalSession.returnStation, dropoff);
+    expect(rentalSession.returnBayIndex, bay);
+    expect(dropoff.bays[bay], rentalSession.unitCharge);
+    expect(dropoff.units[bay], rentalSession.unit);
+  });
+
+  testWidgets('active rental: a second rental is still blocked', (tester) async {
+    await _pumpRoute(tester, const Size(390, 844), '/');
+    await _startRental(tester);
+    final other = mockStations[3];
+    final bay = other.bestBayIndex!;
+
+    expect(() => rentalSession.unlock(other, bay), throwsStateError);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/confirm', arguments: (other, bay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.text('عندك إيجار شغّال بالفعل'), findsOneWidget);
+    expect(find.byType(VerifyingScreen), findsNothing);
+    expect(rentalSession.state, RentalState.active);
+    expect(other.bays[bay], isNotNull);
   });
 
   testWidgets('/return: simulate does nothing without an active rental', (tester) async {

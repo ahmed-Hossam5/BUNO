@@ -57,7 +57,6 @@ for the first screens).
 | Favorite stations (empty state) | 48, 65 | `/favorites` |
 | Discount code | 49 | `/promo` |
 | «إلحقني»: ask a friend, friend's side, paid | 50, 51, 52 | `/sos`, `/sos/help`, `/sos/got` |
-| Faculty league, last month's winner | 53, 54 | `/league`, `/league/win` |
 | Exam-week home, study night | 55, 56 | `/exam`, `/exam/night` |
 
 The bottom nav switches Home / رحلاتي / Wallet / Profile.

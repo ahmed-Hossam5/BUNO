@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'mock_map_places.dart';
+import 'mock_station_info.dart';
 import 'phone_battery.dart';
+import 'user_location.dart';
 import '../l10n/buno_locale.dart';
 
 /// Lowest charge (percent) a unit needs to be rented out.
@@ -24,7 +27,7 @@ class Station {
     required this.code,
     required this._name,
     this._nameEn,
-    required this.walkMinutes,
+    required this._walkMinutes,
     required List<int?> bays,
     List<UnitTag?>? units,
   })  : bays = List.of(bays, growable: false),
@@ -44,7 +47,23 @@ class Station {
 
   /// In the app language; [_name] alone when there is no English name.
   String get name => _nameEn == null ? _name : tr(_name, _nameEn);
-  final int walkMinutes;
+  /// Used when the station has no map position ([placeOf]).
+  final int _walkMinutes;
+
+  /// Straight-line walk from the user's location to the station, in
+  /// minutes ([walkMinutesBetween]).
+  int get walkMinutes {
+    final place = placeOf(this);
+    return place == null ? _walkMinutes : walkMinutesBetween(UserLocation.shared.center, place);
+  }
+
+  /// Straight-line metres from the user's location; null when the station
+  /// has no map position ([placeOf]).
+  double? get metersAway {
+    final place = placeOf(this);
+    return place == null ? null : distanceMeters(UserLocation.shared.center, place);
+  }
+
   final List<int?> bays;
 
   /// Tag of the unit in each bay, parallel to [bays]; null when empty.
@@ -122,12 +141,12 @@ Station? stationByCode(String? raw) {
   return null;
 }
 
-/// Closest station (by walk) with an empty bay to return to; null when
-/// every station is full.
+/// Closest open station (by walk) with an empty bay to return to; null when
+/// every open station is full.
 Station? nearestReturnStation() {
   Station? best;
   for (final s in mockStations) {
-    if (s.emptyCount > 0 && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
+    if (s.emptyCount > 0 && isStationOpen(s) && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
   }
   return best;
 }
@@ -448,12 +467,12 @@ final rentalSession = RentalSession(balance: 50, history: _seedTrips(), reservat
 /// exists; screens say `[المدة]`, only the countdown uses the value.
 const mockReserveHold = Duration(minutes: 10);
 
-/// Closest station (by walk) with a ready unit to reserve; null when none
-/// has one.
+/// Closest open station (by walk) with a ready unit to reserve; null when
+/// none has one.
 Station? nearestReadyStation() {
   Station? best;
   for (final s in mockStations) {
-    if (s.readyCount > 0 && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
+    if (s.readyCount > 0 && isStationOpen(s) && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
   }
   return best;
 }

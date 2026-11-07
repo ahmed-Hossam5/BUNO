@@ -23,6 +23,4 @@ abstract final class ApiPaths {
 
   static const favorites = '/v1/favorites';
   static String favorite(String stationCode) => '$favorites/$stationCode';
-
-  static const league = '/v1/league';
 }

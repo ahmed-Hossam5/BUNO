@@ -33,7 +33,10 @@ enum BunoIcons {
   terms('terms'),
   privacy('privacy'),
   notifications('notifications'),
-  powerBank('power-bank');
+  powerBank('power-bank'),
+  search('search'),
+  locate('locate'),
+  walk('walk');
 
   const BunoIcons(this.fileName);
   final String fileName;

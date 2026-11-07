@@ -58,7 +58,6 @@ class ProfileScreen extends StatelessWidget {
               _MenuRow(icon: BunoIcons.check, lottie: 'shield', label: tr('مستواك في بونو', 'Your Buno level'), value: MockTrust.current.name.text, onTap: () => open(AppRoutes.trust)),
               _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: tr('الباقات', 'Plans'), onTap: () => open(AppRoutes.plans)),
               _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: tr('ادعي صاحبك', 'Invite a friend'), onTap: () => open(AppRoutes.referral)),
-              _MenuRow(icon: BunoIcons.receipt, lottie: 'trophy', label: tr('دوري الكليات', 'Faculty league'), onTap: () => open(AppRoutes.league)),
               _MenuRow(icon: BunoIcons.edit, lottie: 'settings', label: tr('الإعدادات', 'Settings'), onTap: () => open(AppRoutes.settings)),
             ]),
             const SizedBox(height: 22),

@@ -35,8 +35,10 @@ class ConfirmScreen extends StatelessWidget {
       showLowBalanceSheet(context);
       return;
     }
+    // Same rule as [RentalSession.unlock]: no second rental while one is
+    // open. Returning goes through /return → /station, not here.
     final state = rentalSession.state;
-    if (state != RentalState.idle && state != RentalState.returned) {
+    if (state != RentalState.idle && state != RentalState.returned && state != RentalState.kept) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(

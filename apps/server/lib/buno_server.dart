@@ -11,7 +11,6 @@ import 'src/core/http.dart';
 import 'src/core/module.dart';
 import 'src/modules/auth/api.dart';
 import 'src/modules/favorites/api.dart';
-import 'src/modules/league/api.dart';
 import 'src/modules/promo/api.dart';
 import 'src/modules/rentals/api.dart';
 import 'src/modules/stations/api.dart';
@@ -29,7 +28,6 @@ Handler buildBunoServer({DateTime Function()? clock}) {
     RentalsModule(stations: stations, wallet: wallet, clock: clock),
     PromoModule(),
     FavoritesModule(stations: stations),
-    LeagueModule(),
   ];
 
   final router = Router()..get(ApiPaths.health, (Request _) => jsonOk({'status': 'ok'}));

@@ -20,8 +20,6 @@ import 'screens/history/history_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/offline/no_internet_screen.dart';
 import 'screens/offline/offline_code_screen.dart';
-import 'screens/league/league_screen.dart';
-import 'screens/league/league_win_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/ops/ops_home_screen.dart';
 import 'screens/ops/ops_rebalance_screen.dart';
@@ -45,6 +43,7 @@ import 'screens/scan/scan_code_screen.dart';
 import 'screens/scan/scan_methods_screen.dart';
 import 'screens/scan/scan_nfc_screen.dart';
 import 'screens/scan/scan_screen.dart';
+import 'screens/search/search_screen.dart';
 import 'screens/sos/sos_got_screen.dart';
 import 'screens/sos/sos_help_screen.dart';
 import 'screens/sos/sos_screen.dart';
@@ -55,6 +54,7 @@ import 'screens/station/station_screen.dart';
 import 'screens/subscription/subscription_screen.dart';
 import 'screens/support/emergency_screen.dart';
 import 'screens/support/guarantee_screen.dart';
+import 'screens/stations/all_stations_screen.dart';
 import 'screens/stations/stations_screen.dart';
 import 'screens/topup/topup_done_screen.dart';
 import 'screens/topup/topup_pending_screen.dart';
@@ -149,6 +149,14 @@ class AppRoutes {
   /// `arguments` to preselect on the map.
   static const stations = '/stations';
 
+  /// Every station in a list by distance with filters (reference 108), from
+  /// home's "كل المحطات"; "الخريطة" goes back.
+  static const allStations = '/stations/all';
+
+  /// Full-screen search from home's search field (reference 107). Pops with
+  /// the picked [Station] or [MapPlace].
+  static const search = '/search';
+
   /// Finished trips (رحلاتي tab).
   static const history = '/history';
 
@@ -190,12 +198,6 @@ class AppRoutes {
 
   /// The friend paid; "امسح وخد" opens [scan] and [confirm] says who paid.
   static const sosGot = '/sos/got';
-
-  /// «دوري الكليات», from /profile; its link opens [leagueWin].
-  static const league = '/league';
-
-  /// Last month's winning faculty; "شوف الترتيب كامل" goes to [league].
-  static const leagueWin = '/league/win';
 
   /// Home in exam week, whatever the debug toggle in /settings says.
   static const exam = '/exam';
@@ -298,6 +300,8 @@ class AppRoutes {
       returnDone => const ReturnDoneScreen(),
       receipt => ReceiptScreen(trip: settings.arguments as FinishedTrip?),
       stations => StationsScreen(selectCode: settings.arguments as String?),
+      allStations => const AllStationsScreen(),
+      search => const SearchScreen(),
       history => const HistoryScreen(),
       topup => TopupScreen(amount: settings.arguments as int?),
       topupTransfer => TransferScreen(request: settings.arguments as TopupRequest? ?? _defaultTopup),
@@ -321,8 +325,6 @@ class AppRoutes {
       sos => const SosScreen(),
       sosHelp => const SosHelpScreen(),
       sosGot => const SosGotScreen(),
-      league => const LeagueScreen(),
-      leagueWin => const LeagueWinScreen(),
       exam => const HomeScreen(exam: true),
       examNight => const ExamNightScreen(),
       promo => const PromoScreen(),

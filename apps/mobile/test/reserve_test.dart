@@ -163,7 +163,8 @@ void main() {
 
     reservationSession.reserve(mockStations.first);
     await tester.pump();
-    await tester.tap(find.text('احجزلي وودّيني'));
+    // Home shows the held bay (reference 112); its ring opens /reserved.
+    await tester.tap(find.bySemanticsLabel(RegExp('^فاضل على الحجز')));
     await tester.pumpAndSettle();
     expect(find.byType(ReservedScreen), findsOneWidget);
     await _unmount(tester);

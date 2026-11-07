@@ -14,9 +14,11 @@ class BunoSearchField extends StatefulWidget {
     required this.hint,
     this.leadingIcon = BunoIcons.location,
     this.onChanged,
+    this.autofocus = false,
   });
 
   final String hint;
+  final bool autofocus;
   final BunoIcons leadingIcon;
   final ValueChanged<String>? onChanged;
 
@@ -66,6 +68,7 @@ class _BunoSearchFieldState extends State<BunoSearchField> {
             child: TextField(
               controller: _controller,
               focusNode: _focus,
+              autofocus: widget.autofocus,
               onChanged: widget.onChanged,
               style: textStyle,
               cursorColor: BunoColors.primary,

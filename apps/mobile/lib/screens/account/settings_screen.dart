@@ -61,7 +61,9 @@ class SettingsScreen extends StatelessWidget {
         accountDivider,
         _ToggleRow(lottie: 'moon', label: tr('تقليل الحركة', 'Reduce motion'), value: MockSettings.reduceMotion),
         accountDivider,
-        if (kDebugMode) ...[
+        // Test rows: in debug and profile builds (profile runs on a phone
+        // without the Mac), never in release.
+        if (!kReleaseMode) ...[
           _ToggleRow(lottie: 'offline', label: tr('تجربة: من غير نت', 'Test: offline'), value: MockSettings.simulateOffline),
           accountDivider,
           _ToggleRow(lottie: 'calendar', label: tr('تجربة: أسبوع الامتحانات', 'Test: exam week'), value: MockSettings.examMode),

@@ -157,27 +157,33 @@ class UserLocationMarker extends StatelessWidget {
 
 /// Station pin on /stations: a pill with the station's top [charge]
 /// ([Station.topCharge]), ringed in [chargeColor]; a grey "—" when the
-/// station is empty. [selected] fills it.
+/// station is empty. [selected] fills it; [closed] greys it out.
 class StationChargePin extends StatelessWidget {
   const StationChargePin({
     super.key,
     required this.charge,
     this.selected = false,
+    this.closed = false,
     this.onTap,
   });
 
   final int? charge;
   final bool selected;
+  final bool closed;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colour = charge == null ? BunoDark.text_disabled : chargeColor(charge);
+    final colour = charge == null || closed ? BunoDark.text_disabled : chargeColor(charge);
     final ink = selected ? BunoDark.on_primary : colour;
     return Semantics(
       button: onTap != null,
       selected: selected,
-      label: charge == null ? tr('محطة بونو، فاضية', 'Buno station, empty') : tr('محطة بونو، أعلى شحن $charge%', 'Buno station, top charge $charge%'),
+      label: closed
+          ? tr('محطة بونو، مقفولة دلوقتي', 'Buno station, closed now')
+          : charge == null
+              ? tr('محطة بونو، فاضية', 'Buno station, empty')
+              : tr('محطة بونو، أعلى شحن $charge%', 'Buno station, top charge $charge%'),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

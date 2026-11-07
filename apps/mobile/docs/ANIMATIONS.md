@@ -36,4 +36,4 @@ All are green (#39FF88) line icons, 24×24 artboard. "Once" plays one time when 
 | battery_fill | phone charging from Buno | loop |
 | chat_typing | support chat | loop |
 | sos | «إلحقني» waiting | loop |
-| calendar · moon · trophy · share | exam mode, league, sharing (later) | once |
+| calendar · moon · trophy · share | exam mode, sharing (later) | once |

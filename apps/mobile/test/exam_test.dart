@@ -1,13 +1,10 @@
 import 'package:buno/app_routes.dart';
 import 'package:buno/data/mock_exam.dart';
-import 'package:buno/data/mock_league.dart';
 import 'package:buno/data/mock_settings.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/exam/exam_cards.dart';
 import 'package:buno/screens/exam/exam_night_screen.dart';
 import 'package:buno/screens/home/home_screen.dart';
-import 'package:buno/screens/league/league_screen.dart';
-import 'package:buno/screens/league/league_win_screen.dart';
 import 'package:buno/screens/stations/stations_screen.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:buno/widgets/buno_charge_ring.dart';
@@ -55,20 +52,6 @@ void main() {
     for (final size in _sizes) {
       final label = '${size.width.toInt()}x${size.height.toInt()}';
 
-      testWidgets('/league at $label', (tester) async {
-        await _pumpApp(tester, AppRoutes.league, size: size);
-        expect(tester.takeException(), isNull);
-        expect(Directionality.of(tester.element(find.byType(LeagueScreen))), TextDirection.rtl);
-        expect(find.byType(BunoPrimaryButton), findsOneWidget);
-      });
-
-      testWidgets('/league/win at $label', (tester) async {
-        await _pumpApp(tester, AppRoutes.leagueWin, size: size);
-        expect(tester.takeException(), isNull);
-        expect(Directionality.of(tester.element(find.byType(LeagueWinScreen))), TextDirection.rtl);
-        expect(find.byType(BunoPrimaryButton), findsOneWidget);
-      });
-
       testWidgets('/exam at $label', (tester) async {
         await _pumpApp(tester, AppRoutes.exam, size: size);
         expect(tester.takeException(), isNull);
@@ -85,48 +68,6 @@ void main() {
         expect(find.byType(BunoPrimaryButton), findsOneWidget);
       });
     }
-  });
-
-  testWidgets('/league: ranked, mine highlighted, gap to the next place, share → snackbar', (tester) async {
-    await _pumpApp(tester, AppRoutes.league);
-    expect(MockLeague.gapToRival, 3);
-    expect(find.bySemanticsLabel('المركز 2، الحاسبات · كليتك، 91%'), findsOneWidget);
-    // Rank 1 sits above rank 5.
-    expect(
-      tester.getTopLeft(find.bySemanticsLabel(RegExp('^المركز 1'))).dy,
-      lessThan(tester.getTopLeft(find.bySemanticsLabel(RegExp('^المركز 5'))).dy),
-    );
-    expect(find.textContaining('عشان تعدّي الهندسة', findRichText: true), findsOneWidget);
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
-    expect(find.byType(SnackBar), findsOneWidget);
-  });
-
-  testWidgets('/league → /league/win → "شوف الترتيب كامل" pops back', (tester) async {
-    await _pumpApp(tester, AppRoutes.league);
-    await _tapText(tester, 'بطل الشهر اللي فات');
-    expect(find.byType(LeagueWinScreen), findsOneWidget);
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pump();
-    expect(find.byType(SnackBar), findsOneWidget);
-    await tester.tap(find.text('شوف الترتيب كامل'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LeagueWinScreen), findsNothing);
-    expect(find.byType(LeagueScreen), findsOneWidget);
-    expect(find.byType(BackButton), findsNothing);
-  });
-
-  testWidgets('/league/win opened directly: the link opens /league', (tester) async {
-    await _pumpApp(tester, AppRoutes.leagueWin);
-    await tester.tap(find.text('شوف الترتيب كامل'));
-    await tester.pumpAndSettle();
-    expect(find.byType(LeagueScreen), findsOneWidget);
-  });
-
-  testWidgets('profile → "دوري الكليات" opens /league', (tester) async {
-    await _pumpApp(tester, AppRoutes.profile);
-    await _tapText(tester, 'دوري الكليات');
-    expect(find.byType(LeagueScreen), findsOneWidget);
   });
 
   testWidgets('settings toggle turns exam mode on for home', (tester) async {

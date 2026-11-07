@@ -23,7 +23,7 @@ class MockMap extends StatelessWidget {
     required this.stations,
     required this.selected,
     required this.selectedReadyCount,
-    required this.user,
+    this.user,
     this.onStationTap,
     this.markerBuilder,
   });
@@ -34,7 +34,9 @@ class MockMap extends StatelessWidget {
   /// The selected station's ring and the walking route to it; none when null.
   final Offset? selected;
   final int? selectedReadyCount;
-  final Offset user;
+
+  /// The user's dot; none when null (home draws its own on top).
+  final Offset? user;
   final ValueChanged<MapStation>? onStationTap;
 
   /// Draws each pin, centred on its position, instead of a [StationMarker].
@@ -87,7 +89,7 @@ class MockMap extends StatelessWidget {
             if (selected != null)
               at(selected!, 60,
                   SelectedStationMarker(readyCount: selectedReadyCount)),
-            at(user, 21, const UserLocationMarker()),
+            if (user != null) at(user!, 21, const UserLocationMarker()),
           ],
         ),
       );

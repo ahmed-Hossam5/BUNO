@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_first_run.dart';
+import '../../data/user_location.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
@@ -12,12 +13,35 @@ import '../../l10n/buno_locale.dart';
 
 /// /permissions (reference 36_permissions), after sign-up's code check:
 /// location, notifications and camera switches with a one-line reason each
-/// ([MockPermissions], memory only). "كمّل" and "بعدين" both go on to
-/// /verify-uni; nothing is asked of the OS yet.
-class PermissionsScreen extends StatelessWidget {
+/// ([MockPermissions], memory only). Turning location on asks the OS for
+/// "while using the app" ([UserLocation.requestAccess]); the others aren't
+/// asked of the OS yet. "كمّل" and "بعدين" both go on to /verify-uni.
+class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
 
+  @override
+  State<PermissionsScreen> createState() => _PermissionsScreenState();
+}
+
+class _PermissionsScreenState extends State<PermissionsScreen> {
   static const _gutter = 22.0;
+
+  @override
+  void initState() {
+    super.initState();
+    // The location switch shows the real permission.
+    UserLocation.shared.refresh().then((_) {
+      MockPermissions.location.value = UserLocation.shared.access == LocationAccess.granted;
+    });
+  }
+
+  Future<void> _setLocation(bool on) async {
+    if (!on) {
+      MockPermissions.location.value = false;
+      return;
+    }
+    MockPermissions.location.value = await UserLocation.shared.requestAccess();
+  }
 
   void _next(BuildContext context) => Navigator.of(context).pushNamed(AppRoutes.verifyUni);
 
@@ -53,6 +77,7 @@ class PermissionsScreen extends StatelessWidget {
                         title: tr('الموقع', 'Location'),
                         reason: tr('عشان نوريك أقرب محطة', 'To show you the nearest station'),
                         value: MockPermissions.location,
+                        onChanged: _setLocation,
                       ),
                       const SizedBox(height: BunoSpace.s3),
                       _PermissionCard(
@@ -85,12 +110,23 @@ class PermissionsScreen extends StatelessWidget {
 
 /// One permission: icon tile, title and reason, switch. Green outline while on.
 class _PermissionCard extends StatelessWidget {
-  const _PermissionCard({required this.lottie, required this.title, required this.reason, required this.value});
+  const _PermissionCard({
+    required this.lottie,
+    required this.title,
+    required this.reason,
+    required this.value,
+    this.onChanged,
+  });
 
   final String lottie;
   final String title;
   final String reason;
   final ValueNotifier<bool> value;
+
+  /// Instead of setting [value] directly.
+  final ValueChanged<bool>? onChanged;
+
+  void _set(bool on) => onChanged == null ? value.value = on : onChanged!(on);
 
   static const _tile = 44.0;
 
@@ -102,7 +138,7 @@ class _PermissionCard extends StatelessWidget {
       builder: (context, on, _) => MergeSemantics(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => value.value = !on,
+          onTap: () => _set(!on),
           child: AnimatedContainer(
             duration: duration,
             padding: const EdgeInsets.all(BunoSpace.s4),
@@ -150,7 +186,7 @@ class _PermissionCard extends StatelessWidget {
                 const SizedBox(width: BunoSpace.s2),
                 Switch(
                   value: on,
-                  onChanged: (v) => value.value = v,
+                  onChanged: _set,
                   thumbColor: WidgetStateProperty.resolveWith(
                     (s) => s.contains(WidgetState.selected) ? BunoDark.on_primary : BunoDark.text_secondary,
                   ),

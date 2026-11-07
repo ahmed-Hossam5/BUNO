@@ -1,3 +1,14 @@
+import java.util.Base64
+
+/// A `--dart-define` value (from `--dart-define-from-file=secrets.json`).
+fun dartDefine(name: String): String =
+    (project.findProperty("dart-defines") as String? ?: "")
+        .split(",")
+        .filter { it.isNotEmpty() }
+        .map { String(Base64.getDecoder().decode(it)) }
+        .firstOrNull { it.startsWith("$name=") }
+        ?.substringAfter("=") ?: ""
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +38,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["googleMapsKey"] = dartDefine("GOOGLE_MAPS_KEY")
     }
 
     buildTypes {

@@ -20,6 +20,9 @@ import '../../l10n/buno_locale.dart';
 
 /// /station (reference 03_station): the station's 8 bays and prices, with a
 /// CTA that takes the most-charged ready unit, or the ready bay the user taps. Unknown code → "station not found".
+/// While a rental is active it is the return location instead (reached from
+/// /return → /stations, or a scan): an empty bay is lit and the CTA puts the
+/// unit back there and opens /return/done, never /confirm.
 class StationScreen extends StatelessWidget {
   const StationScreen({super.key, this.code});
 
@@ -66,8 +69,40 @@ class _StationBody extends StatefulWidget {
 }
 
 class _StationBodyState extends State<_StationBody> {
-  /// Bay the user tapped; the best ready bay until then.
-  late int? _selected = widget.station.bestBayIndex;
+  /// The user has a unit out: this station is where it goes back, so empty
+  /// bays are picked instead of ready ones.
+  late final bool _returning = rentalSession.state == RentalState.active && rentalSession.returnStation == null;
+
+  /// Bay the user tapped; until then the best ready bay, or the first empty
+  /// one when [_returning].
+  late int? _selected = _returning ? widget.station.firstEmptyBay : widget.station.bestBayIndex;
+
+  void _returnHere(int bay) {
+    rentalSession.returnTo(widget.station, bay);
+    rentalSession.finish(cost: 0);
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.returnDone, ModalRoute.withName(AppRoutes.home));
+  }
+
+  Widget _cta() {
+    final station = widget.station;
+    final best = _selected;
+    if (_returning) {
+      return BunoPrimaryButton(
+        label: best == null ? tr('المحطة مليانة', 'Station is full') : tr('حطيته في خانة ${best + 1}', 'I put it in bay ${best + 1}'),
+        onPressed: best == null ? null : () => _returnHere(best),
+      );
+    }
+    return BunoPrimaryButton(
+      label: best == null ? tr('مفيش وحدات جاهزة', 'No units ready') : tr('خد الـ ${station.bays[best]}%', 'Take the ${station.bays[best]}%'),
+      icon: BunoIcons.scan,
+      onPressed: best == null
+          ? null
+          : () => Navigator.of(context).pushNamed(
+                AppRoutes.confirm,
+                arguments: (station, best),
+              ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,25 +139,24 @@ class _StationBodyState extends State<_StationBody> {
                 _BayGrid(
                   station: station,
                   highlight: best,
+                  returning: _returning,
                   onSelect: (i) => setState(() => _selected = i),
                 ),
                 const SizedBox(height: BunoSpace.s5),
-                BunoInfoRow(tr('أول ساعة', 'First hour'), tr('[السعر]', '[Price]'), verticalPadding: BunoSpace.s1),
-                BunoInfoRow(tr('بعدها', 'After that'), tr('[السعر] / دقيقة', '[Price] / min'), verticalPadding: BunoSpace.s1),
+                if (_returning)
+                  Text(
+                    tr('حطه في الخانة المنوّرة. الكابل يدخل الأول، والخانة هتتقفل لوحدها.', 'Put it in the lit bay. Cable goes in first, and the bay locks by itself.'),
+                    style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary, fontWeight: FontWeight.w600),
+                  )
+                else ...[
+                  BunoInfoRow(tr('أول ساعة', 'First hour'), tr('[السعر]', '[Price]'), verticalPadding: BunoSpace.s1),
+                  BunoInfoRow(tr('بعدها', 'After that'), tr('[السعر] / دقيقة', '[Price] / min'), verticalPadding: BunoSpace.s1),
+                ],
               ],
             ),
           ),
         ),
-        BunoPrimaryButton(
-          label: best == null ? tr('مفيش وحدات جاهزة', 'No units ready') : tr('خد الـ ${station.bays[best]}%', 'Take the ${station.bays[best]}%'),
-          icon: BunoIcons.scan,
-          onPressed: best == null
-              ? null
-              : () => Navigator.of(context).pushNamed(
-                    AppRoutes.confirm,
-                    arguments: (station, best),
-                  ),
-        ),
+        _cta(),
       ],
     );
   }
@@ -211,12 +245,13 @@ class _HeartButtonState extends State<_HeartButton> {
 }
 
 /// 2 rows × 4 bays, numbered from the start side. Only ready bays respond
-/// to taps.
+/// to taps, or only empty ones when [returning].
 class _BayGrid extends StatelessWidget {
-  const _BayGrid({required this.station, required this.highlight, required this.onSelect});
+  const _BayGrid({required this.station, required this.highlight, required this.returning, required this.onSelect});
 
   final Station station;
   final int? highlight;
+  final bool returning;
   final ValueChanged<int> onSelect;
 
   @override
@@ -249,7 +284,7 @@ class _BayGrid extends StatelessWidget {
         number: i + 1,
         charge: station.bays[i],
         selected: highlight == i,
-        onTap: station.isReady(i) ? () => onSelect(i) : null,
+        onTap: (returning ? station.bays[i] == null : station.isReady(i)) ? () => onSelect(i) : null,
       );
 }
 

@@ -4,6 +4,7 @@ import 'package:buno/main.dart';
 import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/rental/receipt_screen.dart';
 import 'package:buno/screens/station/station_screen.dart';
+import 'package:buno/screens/stations/all_stations_screen.dart';
 import 'package:buno/screens/stations/stations_screen.dart';
 import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_bottom_nav.dart';
@@ -135,11 +136,11 @@ void main() {
     expect(tester.widget<StationScreen>(find.byType(StationScreen)).code, target.code);
   });
 
-  testWidgets('home "show all nearby stations" opens /stations', (tester) async {
+  testWidgets('home "all stations" chip opens /stations/all', (tester) async {
     await _pumpRoute(tester, AppRoutes.home);
-    await tester.tap(find.text('وريني كل المحطات القريبة'));
+    await tester.tap(find.text('كل المحطات'));
     await tester.pumpAndSettle();
-    expect(find.byType(StationsScreen), findsOneWidget);
+    expect(find.byType(AllStationsScreen), findsOneWidget);
   });
 
   testWidgets('/return "take me to the nearest station" opens /stations', (tester) async {
