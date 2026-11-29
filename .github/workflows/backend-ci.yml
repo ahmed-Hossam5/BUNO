@@ -1,0 +1,90 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - master
+      - dev
+      - testing
+      - staging
+      - 'f/**'
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - master
+      - dev
+      - testing
+      - staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Build, tests, and database checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      CI: true
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      BUNO_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build NestJS application
+        run: npm run build
+
+      - name: Type-check the full project
+        run: node ./node_modules/typescript/bin/tsc --noEmit --incremental false -p tsconfig.json
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Check Drizzle migration history
+        run: npm run db:check
+
+      - name: Check for schema drift
+        run: |
+          npx drizzle-kit generate --name=ci-schema-drift
+          if [ -n "$(git status --porcelain -- drizzle)" ]; then
+            echo "::error::Drizzle detected schema drift. Review the generated migration and snapshot."
+            git status --short -- drizzle
+            exit 1
+          fi
+
+      - name: Run PostgreSQL end-to-end tests
+        run: npm run test:e2e
