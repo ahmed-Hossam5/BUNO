@@ -1,7 +1,12 @@
+
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
+
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { DatabaseModule } from './database/database.module.js';
+
 import { UsersModule } from './modules/users/users.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { StationsModule } from './modules/stations/stations.module.js';
@@ -14,18 +19,29 @@ import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { SupportModule } from './modules/support/support.module.js';
 import { AuditLogsModule } from './modules/audit-logs/audit-logs.module.js';
+import { PortsModule } from './modules/ports/ports.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+
+    // Required by @Interval() jobs (notification worker,
+    // device command sweeper). Without forRoot() they never run.
+    ScheduleModule.forRoot(),
+
+    DatabaseModule,
+
     ObserveModule.forRoot({
       appKey: 'YOUR_APP_KEY',
       appSecret: 'YOUR_APP_SECRET',
       serviceId: 'Back-end',
     }),
+
     UsersModule,
     AuthModule,
     StationsModule,
@@ -38,6 +54,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsModule,
     SupportModule,
     AuditLogsModule,
+    PortsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
