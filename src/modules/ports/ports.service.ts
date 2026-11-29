@@ -7,24 +7,24 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import {
-  and,
-  asc,
-  eq,
-  inArray,
-  or,
-} from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import { DATABASE_CONNECTION } from '../../database/database.constants.js';
 import type { databaseProvider } from '../../database/database.provider.js';
 
 import { ports } from '../../database/schema/ports.schema.js';
 import { stations } from '../../database/schema/stations.schema.js';
-import { powerBanks } from '../../database/schema/power-banks.schema.js';
-import { rentals } from '../../database/schema/rentals.schema.js';
-import { transferMissionItems } from '../../database/schema/transfer-mission-items.schema.js';
 
-import { UpdatePortStatusDto } from './dto/update-port-status.dto.js';
+import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
+import {
+  assertInventoryUnreserved,
+  assertNoActiveDeviceCommand,
+  assertNoActiveMaintenance,
+  assertPortUnoccupied,
+  lockInventoryPorts,
+  type InventoryActor,
+} from '../inventory/inventory-state.js';
+import { MANUAL_PORT_STATUSES, UpdatePortStatusDto } from './dto/update-port-status.dto.js';
 
 type DatabaseConnection = Awaited<
   ReturnType<typeof databaseProvider.useFactory>
@@ -35,6 +35,7 @@ export class PortsService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly connection: DatabaseConnection,
+    private readonly auditLogs: AuditLogsService,
   ) {}
 
   // ==========================================
@@ -97,117 +98,39 @@ export class PortsService {
   // UPDATE PORT STATUS
   // ==========================================
 
-  async updateStatus(
-    id: string,
-    dto: UpdatePortStatusDto,
-  ) {
+  async updateStatus(id: string, dto: UpdatePortStatusDto, actor: InventoryActor) {
+    if (!MANUAL_PORT_STATUSES.includes(dto.status)) {
+      throw new BadRequestException('Status must be EMPTY or DISABLED');
+    }
+
     return this.connection.db.transaction(async (tx) => {
-
-      // 1. Find and lock port
-      const [port] = await tx
-        .select()
-        .from(ports)
-        .where(eq(ports.id, id))
-        .limit(1)
-        .for('update');
-
-      if (!port) {
-        throw new NotFoundException('Port not found');
+      const [port] = await lockInventoryPorts(tx, [id]);
+      await assertNoActiveMaintenance(tx, 'PORT', port.id);
+      if (port.status !== 'EMPTY' && port.status !== 'DISABLED') {
+        throw new ConflictException('Only EMPTY or DISABLED ports can be changed manually');
       }
+      await assertPortUnoccupied(tx, port.id);
 
-      // 2. OCCUPIED is managed automatically
-      if (dto.status === 'OCCUPIED') {
-        throw new BadRequestException(
-          'OCCUPIED status is managed automatically by Power Bank operations',
-        );
-      }
-
-      // 3. Check if status is already the same
       if (port.status === dto.status) {
         return port;
       }
+      await assertInventoryUnreserved(tx, { portId: port.id });
+      await assertNoActiveDeviceCommand(tx, port.stationId, port.id);
 
-      // 4. Check if a Power Bank exists in this port
-      const [powerBank] = await tx
-        .select({
-          id: powerBanks.id,
-        })
-        .from(powerBanks)
-        .where(eq(powerBanks.currentPortId, id))
-        .limit(1);
-
-      if (powerBank) {
-        throw new ConflictException(
-          'Cannot change status: port contains a Power Bank',
-        );
-      }
-
-      // 5. Check active rental reservations
-      const [rental] = await tx
-        .select({
-          id: rentals.id,
-        })
-        .from(rentals)
-        .where(
-          or(
-            and(
-              eq(rentals.status, 'PENDING'),
-              eq(rentals.pickupPortId, id),
-            ),
-            and(
-              eq(rentals.status, 'ACTIVE'),
-              eq(rentals.returnPortId, id),
-            ),
-          ),
-        )
-        .limit(1);
-
-      if (rental) {
-        throw new ConflictException(
-          'Cannot change status: port is reserved by a rental',
-        );
-      }
-
-      // 6. Check active transfer operations
-      const [transferItem] = await tx
-        .select({
-          id: transferMissionItems.id,
-        })
-        .from(transferMissionItems)
-        .where(
-          and(
-            inArray(transferMissionItems.status, [
-              'PENDING',
-              'IN_TRANSIT',
-              'FAILED',
-            ]),
-            or(
-              eq(transferMissionItems.fromPortId, id),
-              eq(transferMissionItems.toPortId, id),
-            ),
-          ),
-        )
-        .limit(1);
-
-      if (transferItem) {
-        throw new ConflictException(
-          'Cannot change status: port is involved in an active transfer',
-        );
-      }
-
-      // 7. Update port status
-      const [updatedPort] = await tx
-        .update(ports)
-        .set({
-          status: dto.status,
-          updatedAt: new Date(),
-        })
-        .where(eq(ports.id, id))
+      const [updatedPort] = await tx.update(ports)
+        .set({ status: dto.status, updatedAt: new Date() })
+        .where(eq(ports.id, port.id))
         .returning();
 
-      if (!updatedPort) {
-        throw new NotFoundException('Port not found');
-      }
+      await this.auditLogs.record({
+        userId: actor.userId,
+        action: 'STATUS_CHANGE',
+        entityType: 'port',
+        entityId: port.id,
+        oldValues: { status: port.status },
+        newValues: { status: updatedPort.status },
+        ipAddress: actor.ip,
+      }, tx);
 
       return updatedPort;
     });

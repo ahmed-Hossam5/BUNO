@@ -50,14 +50,8 @@ export class NotificationDeliveryWorker {
         );
       }
 
-    } catch (error) {
-      this.logger.error(
-        'Notification Worker execution failed',
-        error instanceof Error
-          ? error.stack
-          : String(error),
-      );
-
+    } catch {
+      this.logger.error('Notification Worker execution failed');
     } finally {
       this.isRunning = false;
     }

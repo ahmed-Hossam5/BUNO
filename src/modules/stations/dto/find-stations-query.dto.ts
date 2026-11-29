@@ -26,7 +26,7 @@ export class FindStationsQueryDto {
   @Max(100)
   limit = 10;
 
-  // Search by name or station code
+  // Search by public station name
   @IsOptional()
   @IsString()
   @MaxLength(150)

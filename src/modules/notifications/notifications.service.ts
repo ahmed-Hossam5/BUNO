@@ -11,11 +11,14 @@ import {
   asc,
   desc,
   eq,
+  gt,
   inArray,
+  isNull,
   lte,
   or,
   sql,
 } from 'drizzle-orm';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 
 import {
   notifications,
@@ -40,6 +43,7 @@ import type {
 
 import {
   FirebaseMessagingService,
+  type DevicePushResult,
 } from './firebase/firebase-messaging.service.js';
 
 // ==========================================
@@ -71,8 +75,8 @@ export interface CreateNotificationInput {
 
 interface ClaimedDelivery {
   deliveryId: string;
-  attemptCount: number;
-  maxAttempts: number;
+  leaseGeneration: bigint;
+  sendAttemptCount: number;
 
   deviceId: string;
   fcmToken: string;
@@ -87,7 +91,8 @@ type DeliveryOutcome =
   | 'SENT'
   | 'RETRY_SCHEDULED'
   | 'FAILED'
-  | 'CANCELLED';
+  | 'CANCELLED'
+  | 'CLAIM_LOST';
 
 // ==========================================
 // NOTIFICATIONS SERVICE
@@ -100,6 +105,7 @@ export class NotificationsService {
   );
 
   private readonly DELIVERY_LEASE_MS = 120_000;
+  private readonly SEND_WAIT_MS = 90_000;
 
   private readonly MAX_PROCESSING_BATCH = 50;
 
@@ -260,6 +266,7 @@ export class NotificationsService {
         retryScheduled: 0,
         failed: 0,
         cancelled: 0,
+        claimLost: 0,
         processingErrors: 0,
       };
     }
@@ -278,6 +285,7 @@ export class NotificationsService {
       retryScheduled: 0,
       failed: 0,
       cancelled: 0,
+      claimLost: 0,
       processingErrors: 0,
     };
 
@@ -285,12 +293,7 @@ export class NotificationsService {
       if (result.status === 'rejected') {
         summary.processingErrors++;
 
-        this.logger.error(
-          'Delivery processing failed',
-          result.reason instanceof Error
-            ? result.reason.stack
-            : String(result.reason),
-        );
+        this.logger.error('Delivery processing failed');
 
         continue;
       }
@@ -311,6 +314,10 @@ export class NotificationsService {
         case 'CANCELLED':
           summary.cancelled++;
           break;
+
+        case 'CLAIM_LOST':
+          summary.claimLost++;
+          break;
       }
     }
 
@@ -321,357 +328,188 @@ export class NotificationsService {
   // 5. CLAIM PENDING DELIVERIES
   // ==========================================
 
-  private async claimPendingDeliveries(
-    batchSize: number,
-  ): Promise<ClaimedDelivery[]> {
-    const now = new Date();
-
-    const lockedUntil = new Date(
-      now.getTime() + this.DELIVERY_LEASE_MS,
+  private async claimPendingDeliveries(batchSize: number): Promise<ClaimedDelivery[]> {
+    const clock = sql<Date>`clock_timestamp()`;
+    const expired = and(
+      eq(notificationDeliveries.status, 'PROCESSING'),
+      or(isNull(notificationDeliveries.lockedUntil), lte(notificationDeliveries.lockedUntil, clock)),
     );
+    const pending = eq(notificationDeliveries.status, 'PENDING');
+    const sendsRemaining = sql`${notificationDeliveries.sendAttemptCount} < ${notificationDeliveries.maxAttempts}`;
+    const sendsExhausted = sql`${notificationDeliveries.sendAttemptCount} >= ${notificationDeliveries.maxAttempts}`;
 
-    return this.connection.db.transaction(
-      async (tx) => {
+    return this.connection.db.transaction(async (tx) => {
+      // The reaper only takes exhausted pending rows or expired ownership.
+      // PostgreSQL rechecks the predicate against a concurrently updated row.
+      await tx.update(notificationDeliveries).set({
+        status: 'FAILED',
+        failedAt: clock,
+        lockedUntil: null,
+        lastErrorCode: 'DELIVERY_ATTEMPTS_EXHAUSTED',
+        lastErrorMessage: 'Maximum delivery attempts reached.',
+        updatedAt: clock,
+      }).where(and(or(pending, expired), sendsExhausted));
 
-        // Mark exhausted expired deliveries as FAILED
+      const candidates = await tx.select({ id: notificationDeliveries.id })
+        .from(notificationDeliveries)
+        .where(and(
+          or(and(pending, lte(notificationDeliveries.nextAttemptAt, clock)), expired),
+          sendsRemaining,
+        ))
+        .orderBy(asc(notificationDeliveries.nextAttemptAt), asc(notificationDeliveries.createdAt))
+        .limit(batchSize)
+        .for('update', { skipLocked: true });
 
-        await tx
-          .update(notificationDeliveries)
-          .set({
-            status: 'FAILED',
-            failedAt: now,
-            lockedUntil: null,
-            lastErrorCode: 'DELIVERY_ATTEMPTS_EXHAUSTED',
-            lastErrorMessage:
-              'Maximum delivery attempts reached.',
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(
-                notificationDeliveries.status,
-                'PROCESSING',
-              ),
-              lte(
-                notificationDeliveries.lockedUntil,
-                now,
-              ),
-              sql`${notificationDeliveries.attemptCount} >= ${notificationDeliveries.maxAttempts}`,
-            ),
-          );
+      if (candidates.length === 0) return [];
+      const ids = candidates.map(({ id }) => id);
 
-        // Also clean exhausted PENDING records
+      await tx.update(notificationDeliveries).set({
+        status: 'PROCESSING',
+        leaseGeneration: sql`${notificationDeliveries.leaseGeneration} + 1`,
+        lockedUntil: this.leaseDeadline(),
+        updatedAt: clock,
+      }).where(inArray(notificationDeliveries.id, ids));
 
-        await tx
-          .update(notificationDeliveries)
-          .set({
-            status: 'FAILED',
-            failedAt: now,
-            lockedUntil: null,
-            lastErrorCode: 'DELIVERY_ATTEMPTS_EXHAUSTED',
-            lastErrorMessage:
-              'Maximum delivery attempts reached.',
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(
-                notificationDeliveries.status,
-                'PENDING',
-              ),
-              sql`${notificationDeliveries.attemptCount} >= ${notificationDeliveries.maxAttempts}`,
-            ),
-          );
+      return tx.select({
+        deliveryId: notificationDeliveries.id,
+        leaseGeneration: notificationDeliveries.leaseGeneration,
+        sendAttemptCount: notificationDeliveries.sendAttemptCount,
+        deviceId: userDevices.id,
+        fcmToken: userDevices.fcmToken,
+        deviceIsActive: userDevices.isActive,
+        title: notifications.title,
+        message: notifications.message,
+        notificationData: notifications.data,
+      }).from(notificationDeliveries)
+        .innerJoin(notifications, eq(notificationDeliveries.notificationId, notifications.id))
+        .innerJoin(userDevices, eq(notificationDeliveries.userDeviceId, userDevices.id))
+        .where(inArray(notificationDeliveries.id, ids));
+    });
+  }
 
-        // Find eligible deliveries
+  private leaseDeadline() {
+    return sql<Date>`clock_timestamp() + ${this.DELIVERY_LEASE_MS} * interval '1 millisecond'`;
+  }
 
-        const candidates = await tx
-          .select({
-            id: notificationDeliveries.id,
-          })
-          .from(notificationDeliveries)
-          .where(
-            or(
-              and(
-                eq(
-                  notificationDeliveries.status,
-                  'PENDING',
-                ),
-                lte(
-                  notificationDeliveries.nextAttemptAt,
-                  now,
-                ),
-                sql`${notificationDeliveries.attemptCount} < ${notificationDeliveries.maxAttempts}`,
-              ),
-
-              and(
-                eq(
-                  notificationDeliveries.status,
-                  'PROCESSING',
-                ),
-                lte(
-                  notificationDeliveries.lockedUntil,
-                  now,
-                ),
-                sql`${notificationDeliveries.attemptCount} < ${notificationDeliveries.maxAttempts}`,
-              ),
-            ),
-          )
-          .orderBy(
-            asc(notificationDeliveries.nextAttemptAt),
-            asc(notificationDeliveries.createdAt),
-          )
-          .limit(batchSize)
-          .for('update', {
-            skipLocked: true,
-          });
-
-        if (candidates.length === 0) {
-          return [];
-        }
-
-        const ids = candidates.map(
-          (item) => item.id,
-        );
-
-        // Claim selected records
-
-        await tx
-          .update(notificationDeliveries)
-          .set({
-            status: 'PROCESSING',
-
-            attemptCount: sql`
-              ${notificationDeliveries.attemptCount} + 1
-            `,
-
-            lastAttemptAt: now,
-
-            lockedUntil,
-
-            updatedAt: now,
-          })
-          .where(
-            inArray(
-              notificationDeliveries.id,
-              ids,
-            ),
-          );
-
-        // Load notification and device information
-
-        return tx
-          .select({
-            deliveryId: notificationDeliveries.id,
-
-            attemptCount:
-              notificationDeliveries.attemptCount,
-
-            maxAttempts:
-              notificationDeliveries.maxAttempts,
-
-            deviceId: userDevices.id,
-
-            fcmToken: userDevices.fcmToken,
-
-            deviceIsActive: userDevices.isActive,
-
-            title: notifications.title,
-
-            message: notifications.message,
-
-            notificationData: notifications.data,
-          })
-          .from(notificationDeliveries)
-          .innerJoin(
-            notifications,
-            eq(
-              notificationDeliveries.notificationId,
-              notifications.id,
-            ),
-          )
-          .innerJoin(
-            userDevices,
-            eq(
-              notificationDeliveries.userDeviceId,
-              userDevices.id,
-            ),
-          )
-          .where(
-            inArray(
-              notificationDeliveries.id,
-              ids,
-            ),
-          );
-      },
+  private ownsClaim(delivery: ClaimedDelivery) {
+    return and(
+      eq(notificationDeliveries.id, delivery.deliveryId),
+      eq(notificationDeliveries.status, 'PROCESSING'),
+      eq(notificationDeliveries.leaseGeneration, delivery.leaseGeneration),
+      gt(notificationDeliveries.lockedUntil, sql`clock_timestamp()`),
     );
   }
 
-  // ==========================================
-  // 6. SEND ONE DELIVERY
-  // ==========================================
+  private async reserveSendAttempt(delivery: ClaimedDelivery) {
+    const clock = sql<Date>`clock_timestamp()`;
+    const [reservation] = await this.connection.db.update(notificationDeliveries)
+      .set({
+        sendAttemptCount: sql`${notificationDeliveries.sendAttemptCount} + 1`,
+        lastAttemptAt: clock,
+        lockedUntil: this.leaseDeadline(),
+        updatedAt: clock,
+      })
+      .where(and(
+        this.ownsClaim(delivery),
+        eq(notificationDeliveries.sendAttemptCount, delivery.sendAttemptCount),
+        sql`${notificationDeliveries.sendAttemptCount} < ${notificationDeliveries.maxAttempts}`,
+      ))
+      .returning({
+        sendAttemptCount: notificationDeliveries.sendAttemptCount,
+        maxAttempts: notificationDeliveries.maxAttempts,
+      });
+    return reservation;
+  }
 
-  private async deliverOne(
+  private async finishClaim(
     delivery: ClaimedDelivery,
-  ): Promise<DeliveryOutcome> {
+    changes: PgUpdateSetSource<typeof notificationDeliveries>,
+    executor: Pick<DatabaseConnection['db'], 'update'> = this.connection.db,
+  ) {
+    const [updated] = await executor.update(notificationDeliveries)
+      .set({ ...changes, lockedUntil: null, updatedAt: sql`clock_timestamp()` })
+      .where(this.ownsClaim(delivery))
+      .returning({ id: notificationDeliveries.id });
+    return Boolean(updated);
+  }
 
-    // Device may have been deactivated
-    // after the delivery was created.
-
+  private async deliverOne(delivery: ClaimedDelivery): Promise<DeliveryOutcome> {
     if (!delivery.deviceIsActive) {
-      await this.connection.db
-        .update(notificationDeliveries)
-        .set({
-          status: 'CANCELLED',
-          lockedUntil: null,
-          updatedAt: new Date(),
-        })
-        .where(
-          eq(
-            notificationDeliveries.id,
-            delivery.deliveryId,
-          ),
-        );
-
-      return 'CANCELLED';
+      return await this.finishClaim(delivery, { status: 'CANCELLED' })
+        ? 'CANCELLED' : 'CLAIM_LOST';
     }
 
-    const result =
-      await this.firebaseMessagingService.sendToDevice(
-        {
-          deviceId: delivery.deviceId,
-          token: delivery.fcmToken,
-        },
-        {
-          title: delivery.title,
-          body: delivery.message,
-          data: this.toFcmData(
-            delivery.notificationData,
-          ),
-        },
-      );
-
-    const now = new Date();
-
-    // ========================================
-    // SUCCESS
-    // ========================================
+    // Renew the lease and reserve at most one invocation for this claim.
+    const reservation = await this.reserveSendAttempt(delivery);
+    if (!reservation) return 'CLAIM_LOST';
+    const result = await this.sendWithDeadline(delivery);
+    const clock = sql<Date>`clock_timestamp()`;
 
     if (result.success) {
-      await this.connection.db
-        .update(notificationDeliveries)
-        .set({
-          status: 'SENT',
-          sentAt: now,
-          lockedUntil: null,
-          lastErrorCode: null,
-          lastErrorMessage: null,
-          updatedAt: now,
-        })
-        .where(
-          eq(
-            notificationDeliveries.id,
-            delivery.deliveryId,
-          ),
-        );
-
-      return 'SENT';
+      return await this.finishClaim(delivery, {
+        status: 'SENT', sentAt: clock, lastErrorCode: null, lastErrorMessage: null,
+      }) ? 'SENT' : 'CLAIM_LOST';
     }
 
-    // ========================================
-    // INVALID TOKEN
-    // ========================================
-
+    const errorCode = result.errorCode && /^messaging\/[a-z-]{1,80}$/.test(result.errorCode)
+      ? result.errorCode : 'messaging/unknown-error';
     if (result.invalidToken) {
-      await this.connection.db.transaction(
-        async (tx) => {
+      return this.connection.db.transaction(async (tx) => {
+        const updated = await this.finishClaim(delivery, {
+          status: 'FAILED',
+          failedAt: clock,
+          lastErrorCode: errorCode,
+          lastErrorMessage: 'Firebase rejected the device registration token.',
+        }, tx);
+        if (!updated) return 'CLAIM_LOST';
 
-          // Deactivate invalid device
-
-          await tx
-            .update(userDevices)
-            .set({
-              isActive: false,
-              updatedAt: now,
-            })
-            .where(
-              eq(
-                userDevices.id,
-                delivery.deviceId,
-              ),
-            );
-
-          // Mark delivery as permanently failed
-
-          await tx
-            .update(notificationDeliveries)
-            .set({
-              status: 'FAILED',
-              failedAt: now,
-              lockedUntil: null,
-              lastErrorCode: result.errorCode,
-              lastErrorMessage: result.errorMessage,
-              updatedAt: now,
-            })
-            .where(
-              eq(
-                notificationDeliveries.id,
-                delivery.deliveryId,
-              ),
-            );
-        },
-      );
-
-      return 'FAILED';
+        // Avoid disabling a replacement token registered during the send.
+        await tx.update(userDevices).set({ isActive: false, updatedAt: clock })
+          .where(and(
+            eq(userDevices.id, delivery.deviceId),
+            eq(userDevices.fcmToken, delivery.fcmToken),
+          ));
+        return 'FAILED';
+      });
     }
 
-    // ========================================
-    // RETRY OR FINAL FAILURE
-    // ========================================
+    const exhausted = reservation.sendAttemptCount >= reservation.maxAttempts;
+    const updated = await this.finishClaim(delivery, {
+      status: exhausted ? 'FAILED' : 'PENDING',
+      failedAt: exhausted ? clock : null,
+      nextAttemptAt: exhausted ? clock : this.calculateNextRetry(reservation.sendAttemptCount),
+      lastErrorCode: errorCode,
+      lastErrorMessage: 'Firebase delivery did not complete successfully.',
+    });
+    if (!updated) return 'CLAIM_LOST';
+    return exhausted ? 'FAILED' : 'RETRY_SCHEDULED';
+  }
 
-    const exhausted =
-      delivery.attemptCount >= delivery.maxAttempts;
-
-    const nextAttemptAt = exhausted
-      ? null
-      : this.calculateNextRetry(
-          delivery.attemptCount,
-        );
-
-    await this.connection.db
-      .update(notificationDeliveries)
-      .set({
-        status: exhausted
-          ? 'FAILED'
-          : 'PENDING',
-
-        failedAt: exhausted ? now : null,
-
-        nextAttemptAt:
-          nextAttemptAt ?? now,
-
-        lockedUntil: null,
-
-        lastErrorCode:
-          result.errorCode ??
-          'messaging/unknown-error',
-
-        lastErrorMessage:
-          result.errorMessage ??
-          'Unknown Firebase error',
-
-        updatedAt: now,
-      })
-      .where(
-        eq(
-          notificationDeliveries.id,
-          delivery.deliveryId,
+  private async sendWithDeadline(delivery: ClaimedDelivery) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timeout = new Promise<DevicePushResult>((resolve) => {
+        timer = setTimeout(() => resolve({
+          deviceId: delivery.deviceId,
+          success: false,
+          invalidToken: false,
+          errorCode: 'messaging/worker-timeout',
+        }), this.SEND_WAIT_MS);
+      });
+      return await Promise.race([
+        this.firebaseMessagingService.sendToDevice(
+          { deviceId: delivery.deviceId, token: delivery.fcmToken },
+          {
+            title: delivery.title,
+            body: delivery.message,
+            data: this.toFcmData(delivery.notificationData),
+          },
         ),
-      );
-
-    return exhausted
-      ? 'FAILED'
-      : 'RETRY_SCHEDULED';
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // ==========================================
@@ -679,7 +517,7 @@ export class NotificationsService {
   // ==========================================
 
   private calculateNextRetry(
-    attemptCount: number,
+    sendAttemptCount: number,
   ): Date {
     const baseDelay = 5_000;
 
@@ -687,7 +525,7 @@ export class NotificationsService {
 
     const exponent = Math.max(
       0,
-      attemptCount - 1,
+      sendAttemptCount - 1,
     );
 
     const delay = Math.min(

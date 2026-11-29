@@ -3,6 +3,7 @@ import {
   pgEnum,
   pgTable,
   uuid,
+  bigint,
   integer,
   varchar,
   text,
@@ -62,8 +63,16 @@ export const notificationDeliveries = pgTable(
       .default('PENDING')
       .notNull(),
 
-    // Retry configuration
+    // Frozen historical claim count used to seed the two new counters.
     attemptCount: integer('attempt_count')
+      .default(0)
+      .notNull(),
+
+    leaseGeneration: bigint('lease_generation', { mode: 'bigint' })
+      .default(sql`0`)
+      .notNull(),
+
+    sendAttemptCount: integer('send_attempt_count')
       .default(0)
       .notNull(),
 
@@ -78,7 +87,7 @@ export const notificationDeliveries = pgTable(
       .defaultNow()
       .notNull(),
 
-    // Last delivery attempt
+    // Last reserved send, or last claim for history predating the split.
     lastAttemptAt: timestamp('last_attempt_at', {
       withTimezone: true,
     }),
@@ -144,6 +153,17 @@ export const notificationDeliveries = pgTable(
       'notification_deliveries_attempt_count_check',
       sql`${table.attemptCount} >= 0
         AND ${table.attemptCount} <= ${table.maxAttempts}`,
+    ),
+
+    check(
+      'notification_deliveries_lease_generation_check',
+      sql`${table.leaseGeneration} >= 0`,
+    ),
+
+    check(
+      'notification_deliveries_send_attempt_count_check',
+      sql`${table.sendAttemptCount} >= 0
+        AND ${table.sendAttemptCount} <= ${table.maxAttempts}`,
     ),
 
     check(

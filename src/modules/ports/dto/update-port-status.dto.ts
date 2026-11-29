@@ -1,11 +1,11 @@
 
 import { IsIn } from 'class-validator';
 
-import { portStatusEnum } from '../../../database/schema/ports.schema.js';
+export const MANUAL_PORT_STATUSES = ['EMPTY', 'DISABLED'] as const;
 
 export class UpdatePortStatusDto {
-  @IsIn([...portStatusEnum.enumValues], {
-    message: `Status must be one of: ${portStatusEnum.enumValues.join(', ')}`,
+  @IsIn(MANUAL_PORT_STATUSES, {
+    message: `Status must be one of: ${MANUAL_PORT_STATUSES.join(', ')}`,
   })
-  status!: (typeof portStatusEnum.enumValues)[number];
+  status!: (typeof MANUAL_PORT_STATUSES)[number];
 }

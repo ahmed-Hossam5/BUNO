@@ -8,24 +8,31 @@ import {
 } from '@nestjs/common';
 
 import {
-  and,
   asc,
   desc,
   eq,
-  inArray,
-  or,
 } from 'drizzle-orm';
 
 import { DATABASE_CONNECTION } from '../../database/database.constants.js';
+import { isUniqueViolation } from '../../database/database-errors.js';
 import type { databaseProvider } from '../../database/database.provider.js';
 
 import { powerBanks } from '../../database/schema/power-banks.schema.js';
 import { ports } from '../../database/schema/ports.schema.js';
 import { stations } from '../../database/schema/stations.schema.js';
 import { powerBankMovements } from '../../database/schema/power-bank-movements.schema.js';
-import { rentals } from '../../database/schema/rentals.schema.js';
-import { transferMissionItems } from '../../database/schema/transfer-mission-items.schema.js';
 
+import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
+import {
+  assertInventoryUnreserved,
+  assertNoActiveDeviceCommand,
+  assertNoActiveMaintenance,
+  assertPortUnoccupied,
+  lockInventoryBank,
+  lockInventoryPorts,
+  type InventoryActor,
+} from '../inventory/inventory-state.js';
+import type { RelocatePowerBankDto } from './dto/relocate-power-bank.dto.js';
 import { CreatePowerBankDto } from './dto/create-power-bank.dto.js';
 import { PlacePowerBankDto } from './dto/place-power-bank.dto.js';
 
@@ -38,6 +45,7 @@ export class PowerBanksService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly connection: DatabaseConnection,
+    private readonly auditLogs: AuditLogsService,
   ) {}
 
   // ==========================================
@@ -97,7 +105,7 @@ export class PowerBanksService {
   // CREATE POWER BANK
   // ==========================================
 
-  async create(dto: CreatePowerBankDto) {
+  async create(dto: CreatePowerBankDto, actor: InventoryActor) {
     const deviceIdentifier = dto.deviceIdentifier.trim();
 
     if (!deviceIdentifier) {
@@ -107,22 +115,21 @@ export class PowerBanksService {
     }
 
     try {
-      const [powerBank] = await this.connection.db
-        .insert(powerBanks)
-        .values({
-          deviceIdentifier,
-        })
-        .returning();
-
-      return powerBank;
+      return await this.connection.db.transaction(async (tx) => {
+        const [powerBank] = await tx.insert(powerBanks).values({ deviceIdentifier }).returning();
+        await this.auditLogs.record({
+          userId: actor.userId,
+          action: 'CREATE',
+          entityType: 'power_bank',
+          entityId: powerBank.id,
+          newValues: powerBank,
+          ipAddress: actor.ip,
+        }, tx);
+        return powerBank;
+      });
 
     } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === '23505'
-      ) {
+      if (isUniqueViolation(error)) {
         throw new ConflictException(
           'A Power Bank with this identifier already exists',
         );
@@ -137,227 +144,101 @@ export class PowerBanksService {
   // Place Power Bank inside a Port
   // ==========================================
 
-  async place(
+  async place(id: string, dto: PlacePowerBankDto, actor: InventoryActor) {
+    return this.move(id, null, dto.portId, 'INITIAL_PLACEMENT', actor);
+  }
+
+  async relocate(id: string, dto: RelocatePowerBankDto, actor: InventoryActor) {
+    return this.move(id, dto.fromPortId?.toLowerCase() ?? null, dto.toPortId, 'RELOCATION', actor);
+  }
+
+  private async move(
     id: string,
-    dto: PlacePowerBankDto,
+    fromPortId: string | null,
+    toPortId: string,
+    movementType: 'INITIAL_PLACEMENT' | 'RELOCATION',
+    actor: InventoryActor,
   ) {
+    if (fromPortId === toPortId.toLowerCase()) {
+      throw new BadRequestException('Source and destination ports must differ');
+    }
+
     return this.connection.db.transaction(async (tx) => {
-
-      // 1. Find and lock Power Bank
-
-      const [powerBank] = await tx
-        .select()
-        .from(powerBanks)
-        .where(eq(powerBanks.id, id))
-        .limit(1)
-        .for('update');
-
-      if (!powerBank) {
-        throw new NotFoundException(
-          'Power Bank not found',
-        );
+      const bank = await lockInventoryBank(tx, id);
+      if (bank.status !== 'AVAILABLE') {
+        throw new ConflictException('Power Bank must be AVAILABLE to change its placement');
+      }
+      if (bank.currentPortId !== fromPortId) {
+        throw new ConflictException('Power Bank is not assigned to the specified source');
       }
 
-      // 2. Check Power Bank status
-
-      if (powerBank.status !== 'AVAILABLE') {
-        throw new ConflictException(
-          'Power Bank is not available for placement',
-        );
+      const [previousMovement] = await tx.select({ id: powerBankMovements.id })
+        .from(powerBankMovements).where(eq(powerBankMovements.powerBankId, bank.id)).limit(1);
+      if (movementType === 'INITIAL_PLACEMENT' && previousMovement) {
+        throw new ConflictException('Initial placement has already been performed for this Power Bank');
+      }
+      if (movementType === 'RELOCATION' && !previousMovement) {
+        throw new ConflictException('Power Bank has no movement history. Use initial placement');
       }
 
-      // 3. Check Power Bank is not already placed
+      await assertNoActiveMaintenance(tx, 'POWER_BANK', bank.id);
+      await assertInventoryUnreserved(tx, { bankId: bank.id });
 
-      if (powerBank.currentPortId !== null) {
-        throw new ConflictException(
-          'Power Bank is already assigned to a port',
-        );
+      const [destination, source] = await lockInventoryPorts(
+        tx, fromPortId ? [toPortId, fromPortId] : [toPortId],
+      );
+      for (const port of source ? [source, destination] : [destination]) {
+        await assertNoActiveMaintenance(tx, 'PORT', port.id);
+        await assertInventoryUnreserved(tx, { portId: port.id });
+        await assertNoActiveDeviceCommand(tx, port.stationId, port.id);
       }
-
-      // 4. Ensure this is the first placement
-
-      const [previousMovement] = await tx
-        .select({
-          id: powerBankMovements.id,
-        })
-        .from(powerBankMovements)
-        .where(
-          eq(powerBankMovements.powerBankId, id),
-        )
-        .limit(1);
-
-      if (previousMovement) {
-        throw new ConflictException(
-          'Initial placement has already been performed for this Power Bank',
-        );
+      if (source && source.status !== 'OCCUPIED') {
+        throw new ConflictException('Source port occupancy is inconsistent');
       }
-
-      // 5. Find and lock destination Port
-
-      const [port] = await tx
-        .select()
-        .from(ports)
-        .where(eq(ports.id, dto.portId))
-        .limit(1)
-        .for('update');
-
-      if (!port) {
-        throw new NotFoundException(
-          'Port not found',
-        );
+      if (destination.status !== 'EMPTY') {
+        throw new ConflictException('Destination port is not EMPTY');
       }
+      await assertPortUnoccupied(tx, destination.id);
 
-      // 6. Port must be EMPTY
-
-      if (port.status !== 'EMPTY') {
-        throw new ConflictException(
-          'Port is not available for placement',
-        );
+      const updatedAt = new Date();
+      if (source) {
+        await tx.update(ports).set({ status: 'EMPTY', updatedAt }).where(eq(ports.id, source.id));
       }
+      const [currentPort] = await tx.update(ports)
+        .set({ status: 'OCCUPIED', updatedAt }).where(eq(ports.id, destination.id)).returning();
+      const [updatedBank] = await tx.update(powerBanks)
+        .set({ currentPortId: destination.id, updatedAt }).where(eq(powerBanks.id, bank.id)).returning();
+      const [movement] = await tx.insert(powerBankMovements).values({
+        powerBankId: bank.id,
+        fromStationId: source?.stationId ?? null,
+        fromPortId,
+        toStationId: destination.stationId,
+        toPortId: destination.id,
+        performedBy: actor.userId,
+        movementType,
+        notes: movementType === 'INITIAL_PLACEMENT' ? 'Initial Power Bank placement' : null,
+      }).returning();
 
-      // 7. Check actual Power Bank occupancy
-
-      const [existingPowerBank] = await tx
-        .select({
-          id: powerBanks.id,
-        })
-        .from(powerBanks)
-        .where(
-          eq(powerBanks.currentPortId, port.id),
-        )
-        .limit(1);
-
-      if (existingPowerBank) {
-        throw new ConflictException(
-          'Port already contains a Power Bank',
-        );
-      }
-
-      // 8. Check active rentals for Power Bank
-
-      const [activeRental] = await tx
-        .select({
-          id: rentals.id,
-        })
-        .from(rentals)
-        .where(
-          and(
-            eq(rentals.powerBankId, id),
-            inArray(rentals.status, [
-              'PENDING',
-              'ACTIVE',
-            ]),
-          ),
-        )
-        .limit(1);
-
-      if (activeRental) {
-        throw new ConflictException(
-          'Power Bank has an active rental',
-        );
-      }
-
-      // 9. Check destination Port reservations
-
-      const [portRental] = await tx
-        .select({
-          id: rentals.id,
-        })
-        .from(rentals)
-        .where(
-          or(
-            and(
-              eq(rentals.status, 'PENDING'),
-              eq(rentals.pickupPortId, port.id),
-            ),
-            and(
-              eq(rentals.status, 'ACTIVE'),
-              eq(rentals.returnPortId, port.id),
-            ),
-          ),
-        )
-        .limit(1);
-
-      if (portRental) {
-        throw new ConflictException(
-          'Port is reserved by an active rental',
-        );
-      }
-
-      // 10. Check active transfer operations
-
-      const [transferItem] = await tx
-        .select({
-          id: transferMissionItems.id,
-        })
-        .from(transferMissionItems)
-        .where(
-          and(
-            inArray(transferMissionItems.status, [
-              'PENDING',
-              'IN_TRANSIT',
-              'FAILED',
-            ]),
-            or(
-              eq(transferMissionItems.powerBankId, id),
-              eq(transferMissionItems.fromPortId, port.id),
-              eq(transferMissionItems.toPortId, port.id),
-            ),
-          ),
-        )
-        .limit(1);
-
-      if (transferItem) {
-        throw new ConflictException(
-          'Power Bank or Port is involved in an active transfer',
-        );
-      }
-
-      // 11. Assign Power Bank to Port
-
-      const [updatedPowerBank] = await tx
-        .update(powerBanks)
-        .set({
-          currentPortId: port.id,
-          updatedAt: new Date(),
-        })
-        .where(eq(powerBanks.id, id))
-        .returning();
-
-      // 12. Update Port status
-
-      const [updatedPort] = await tx
-        .update(ports)
-        .set({
-          status: 'OCCUPIED',
-          updatedAt: new Date(),
-        })
-        .where(eq(ports.id, port.id))
-        .returning();
-
-      // 13. Record Initial Placement
-
-      const [movement] = await tx
-        .insert(powerBankMovements)
-        .values({
-          powerBankId: id,
-
-          toStationId: port.stationId,
-          toPortId: port.id,
-
-          movementType: 'INITIAL_PLACEMENT',
-
-          notes: 'Initial Power Bank placement',
-        })
-        .returning();
-
-      // 14. Return complete result
-
-      return {
-        ...updatedPowerBank,
-        currentPort: updatedPort,
-        movement,
-      };
+      await this.auditLogs.record({
+        userId: actor.userId,
+        action: 'UPDATE',
+        entityType: 'power_bank',
+        entityId: bank.id,
+        oldValues: {
+          currentPortId: bank.currentPortId,
+          sourcePortStatus: source?.status ?? null,
+          destinationPortStatus: destination.status,
+        },
+        newValues: {
+          currentPortId: updatedBank.currentPortId,
+          sourcePortStatus: source ? 'EMPTY' : null,
+          destinationPortStatus: currentPort.status,
+          movementId: movement.id,
+          movementType,
+        },
+        ipAddress: actor.ip,
+      }, tx);
+      return { ...updatedBank, currentPort, movement };
     });
   }
 

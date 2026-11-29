@@ -29,6 +29,7 @@ export const powerBankMovementTypeEnum = pgEnum(
     'TRANSFER_IN',
     'MAINTENANCE_OUT',
     'MAINTENANCE_RETURN',
+    'RELOCATION',
   ],
 );
 

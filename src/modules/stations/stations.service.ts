@@ -13,18 +13,26 @@ import {
   count,
   eq,
   ilike,
-  or,
 } from 'drizzle-orm';
 
 import { FindStationsQueryDto } from './dto/find-stations-query.dto.js';
 import { DATABASE_CONNECTION } from '../../database/database.constants.js';
+import { isUniqueViolation } from '../../database/database-errors.js';
 import type { databaseProvider } from '../../database/database.provider.js';
 
 import { stations } from '../../database/schema/stations.schema.js';
 import { ports } from '../../database/schema/ports.schema.js';
 
+import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
+import type { InventoryActor } from '../inventory/inventory-state.js';
 import { CreateStationDto } from './dto/create-station.dto.js';
 import { UpdateStationDto } from './dto/update-station.dto.js';
+
+const stationDiscoveryFields = {
+  id: stations.id,
+  name: stations.name,
+  status: stations.status,
+};
 
 type DatabaseConnection = Awaited<
   ReturnType<typeof databaseProvider.useFactory>
@@ -35,18 +43,24 @@ export class StationsService {
   constructor(
     @Inject(DATABASE_CONNECTION)
     private readonly connection: DatabaseConnection,
+    private readonly auditLogs: AuditLogsService,
   ) {}
 
   // Create a station with its ports
-  async create(dto: CreateStationDto) {
+  async create(dto: CreateStationDto, actor: InventoryActor) {
+    const stationCode = dto.stationCode.trim();
+    const name = dto.name.trim();
+    if (!stationCode || !name) {
+      throw new BadRequestException('Station code and name must not be blank');
+    }
     try {
       return await this.connection.db.transaction(async (tx) => {
         // 1. Create station
         const [station] = await tx
           .insert(stations)
           .values({
-            stationCode: dto.stationCode.trim(),
-            name: dto.name.trim(),
+            stationCode,
+            name,
             totalPorts: dto.totalPorts ?? 4,
           })
           .returning();
@@ -66,19 +80,19 @@ export class StationsService {
           .values(portValues)
           .returning();
 
-        // 4. Return station with ports
-        return {
-          ...station,
-          ports: createdPorts,
-        };
+        const result = { ...station, ports: createdPorts };
+        await this.auditLogs.record({
+          userId: actor.userId,
+          action: 'CREATE',
+          entityType: 'station',
+          entityId: station.id,
+          newValues: result,
+          ipAddress: actor.ip,
+        }, tx);
+        return result;
       });
     } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === '23505'
-      ) {
+      if (isUniqueViolation(error)) {
         throw new ConflictException(
           'A station with this station code already exists',
         );
@@ -88,9 +102,7 @@ export class StationsService {
     }
   }
 
-  // Get all stations
-  
-  // Get all stations with pagination, search and filtering
+  // Public station discovery with pagination and filtering.
   async findAll(query: FindStationsQueryDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
@@ -101,12 +113,7 @@ export class StationsService {
 
     // Build filters
     const whereCondition = and(
-      search
-        ? or(
-            ilike(stations.name, `%${search}%`),
-            ilike(stations.stationCode, `%${search}%`),
-          )
-        : undefined,
+      search ? ilike(stations.name, `%${search}%`) : undefined,
 
       query.status
         ? eq(stations.status, query.status)
@@ -116,7 +123,7 @@ export class StationsService {
     // Fetch data and total count
     const [data, countResult] = await Promise.all([
       this.connection.db
-        .select()
+        .select(stationDiscoveryFields)
         .from(stations)
         .where(whereCondition)
         .orderBy(
@@ -153,78 +160,50 @@ export class StationsService {
   }
 
 
-  // Get one station with its ports
   async findOne(id: string) {
-    // 1. Find station
     const [station] = await this.connection.db
-      .select()
+      .select(stationDiscoveryFields)
       .from(stations)
       .where(eq(stations.id, id))
       .limit(1);
-
-    // 2. Check if station exists
-    if (!station) {
-      throw new NotFoundException('Station not found');
-    }
-
-    // 3. Get station ports
-    const stationPorts = await this.connection.db
-      .select()
-      .from(ports)
-      .where(eq(ports.stationId, id))
-      .orderBy(asc(ports.portNumber));
-
-    // 4. Return station with ports
-    return {
-      ...station,
-      ports: stationPorts,
-    };
+    if (!station) throw new NotFoundException('Station not found');
+    return station;
   }
 
-  // Update station
-  async update(id: string, dto: UpdateStationDto) {
-    // 1. Check that at least one field was provided
-    if (
-      dto.stationCode === undefined &&
-      dto.name === undefined
-    ) {
-      throw new BadRequestException(
-        'At least one field must be provided',
-      );
+  async update(id: string, dto: UpdateStationDto, actor: InventoryActor) {
+    const stationCode = dto.stationCode?.trim();
+    const name = dto.name?.trim();
+    if (stationCode === undefined && name === undefined) {
+      throw new BadRequestException('At least one field must be provided');
+    }
+    if (stationCode === '' || name === '') {
+      throw new BadRequestException('Station code and name must not be blank');
     }
 
     try {
-      // 2. Update station
-      const [updatedStation] = await this.connection.db
-        .update(stations)
-        .set({
-          ...(dto.stationCode !== undefined && {
-            stationCode: dto.stationCode.trim(),
-          }),
+      return await this.connection.db.transaction(async (tx) => {
+        const [station] = await tx.select().from(stations)
+          .where(eq(stations.id, id)).for('no key update');
+        if (!station) throw new NotFoundException('Station not found');
 
-          ...(dto.name !== undefined && {
-            name: dto.name.trim(),
-          }),
+        const [updatedStation] = await tx.update(stations)
+          .set({ stationCode, name, updatedAt: new Date() })
+          .where(eq(stations.id, id))
+          .returning();
 
-          updatedAt: new Date(),
-        })
-        .where(eq(stations.id, id))
-        .returning();
-
-      // 3. Check if station exists
-      if (!updatedStation) {
-        throw new NotFoundException('Station not found');
-      }
-
-      return updatedStation;
-
+        await this.auditLogs.record({
+          userId: actor.userId,
+          action: 'UPDATE',
+          entityType: 'station',
+          entityId: station.id,
+          oldValues: { stationCode: station.stationCode, name: station.name },
+          newValues: { stationCode: updatedStation.stationCode, name: updatedStation.name },
+          ipAddress: actor.ip,
+        }, tx);
+        return updatedStation;
+      });
     } catch (error) {
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        error.code === '23505'
-      ) {
+      if (isUniqueViolation(error)) {
         throw new ConflictException(
           'A station with this station code already exists',
         );

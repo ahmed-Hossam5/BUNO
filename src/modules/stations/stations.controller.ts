@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 
 import { StationsService } from './stations.service.js';
@@ -15,6 +16,12 @@ import { StationsService } from './stations.service.js';
 import { CreateStationDto } from './dto/create-station.dto.js';
 import { UpdateStationDto } from './dto/update-station.dto.js';
 import { FindStationsQueryDto } from './dto/find-stations-query.dto.js';
+import { ClientIp } from '../audit-logs/decorators/client-ip.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy.js';
 
 @Controller('stations')
 export class StationsController {
@@ -24,8 +31,14 @@ export class StationsController {
 
   // POST /stations
   @Post()
-  create(@Body() dto: CreateStationDto) {
-    return this.stationsService.create(dto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  create(
+    @Body() dto: CreateStationDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @ClientIp() ip: string | null,
+  ) {
+    return this.stationsService.create(dto, { userId: user.userId, ip });
   }
 
   // GET /stations
@@ -46,10 +59,14 @@ export class StationsController {
 
   // PATCH /stations/:id
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStationDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @ClientIp() ip: string | null,
   ) {
-    return this.stationsService.update(id, dto);
+    return this.stationsService.update(id, dto, { userId: user.userId, ip });
   }
 }
