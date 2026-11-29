@@ -86,5 +86,8 @@ jobs:
             exit 1
           fi
 
+      - name: Apply database migrations
+        run: npm run db:migrate
+
       - name: Run PostgreSQL end-to-end tests
         run: npm run test:e2e
