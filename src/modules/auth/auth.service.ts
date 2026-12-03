@@ -39,6 +39,10 @@ import {
   DATABASE_CONNECTION,
 } from '../../database/database.constants.js';
 
+import {
+  isUniqueViolation,
+} from '../../database/database-errors.js';
+
 import type {
   databaseProvider,
 } from '../../database/database.provider.js';
@@ -290,134 +294,110 @@ export class AuthService {
       dto.refreshToken,
     );
 
-    const now = new Date();
+    return this.connection.db.transaction(
+      async (tx) => {
+        const [candidate] = await tx
+          .select({
+            sessionId: authSessions.id,
+            userId: authSessions.userId,
+          })
+          .from(authSessions)
+          .where(eq(authSessions.refreshTokenHash, oldHash))
+          .limit(1);
 
-    // Find valid session and its owner.
+        if (!candidate) {
+          throw new UnauthorizedException('Invalid or expired refresh token');
+        }
 
-    const [record] = await this.connection.db
-      .select({
-        sessionId: authSessions.id,
+        // Lock the user before the session. The shared lock keeps the account
+        // active through commit and conflicts with account deactivation.
+        const [account] = await tx
+          .select({
+            id: users.id,
+            fullName: users.fullName,
+            email: users.email,
+            phone: users.phone,
+            role: users.role,
+            isActive: users.isActive,
+          })
+          .from(users)
+          .where(eq(users.id, candidate.userId))
+          .for('share');
 
-        userId: users.id,
+        if (!account?.isActive) {
+          throw new UnauthorizedException('Invalid or expired refresh token');
+        }
 
-        fullName: users.fullName,
+        const [session] = await tx
+          .select({
+            userId: authSessions.userId,
+            refreshTokenHash: authSessions.refreshTokenHash,
+            revokedAt: authSessions.revokedAt,
+            expiresAt: authSessions.expiresAt,
+          })
+          .from(authSessions)
+          .where(eq(authSessions.id, candidate.sessionId))
+          .for('update');
 
-        email: users.email,
+        const now = new Date();
+        if (
+          !session ||
+          session.userId !== account.id ||
+          session.revokedAt !== null ||
+          session.expiresAt <= now
+        ) {
+          throw new UnauthorizedException('Invalid or expired refresh token');
+        }
+        if (session.refreshTokenHash !== oldHash) {
+          throw new UnauthorizedException('Refresh token has already been used');
+        }
 
-        phone: users.phone,
+        const newRefreshToken = randomBytes(48).toString('base64url');
+        const newExpiresAt = new Date(now.getTime() + this.REFRESH_TOKEN_TTL);
 
-        role: users.role,
-      })
-      .from(authSessions)
-      .innerJoin(
-        users,
-        eq(authSessions.userId, users.id),
-      )
-      .where(
-        and(
-          eq(
-            authSessions.refreshTokenHash,
-            oldHash,
-          ),
-
-          isNull(authSessions.revokedAt),
-
-          gt(authSessions.expiresAt, now),
-
-          eq(users.isActive, true),
-        ),
-      )
-      .limit(1);
-
-    if (!record) {
-      throw new UnauthorizedException(
-        'Invalid or expired refresh token',
-      );
-    }
-
-    // Generate replacement refresh token.
-
-    const newRefreshToken = randomBytes(48)
-      .toString('base64url');
-
-    const newHash = this.hashRefreshToken(
-      newRefreshToken,
-    );
-
-    const newExpiresAt = new Date(
-      now.getTime() + this.REFRESH_TOKEN_TTL,
-    );
-
-    // Generate access token before changing
-    // the existing database session.
-
-    const accessToken =
-      await this.jwtService.signAsync({
-        sub: record.userId,
-        sid: record.sessionId,
-      });
-
-    // Atomic token rotation.
-    // Only one concurrent request can succeed.
-
-    const [updatedSession] =
-      await this.connection.db
-        .update(authSessions)
-        .set({
-          refreshTokenHash: newHash,
-
-          expiresAt: newExpiresAt,
-
-          lastUsedAt: now,
-
-          updatedAt: now,
-        })
-        .where(
-          and(
-            eq(
-              authSessions.id,
-              record.sessionId,
-            ),
-
-            eq(
-              authSessions.refreshTokenHash,
-              oldHash,
-            ),
-
+        const [updatedSession] = await tx
+          .update(authSessions)
+          .set({
+            refreshTokenHash: this.hashRefreshToken(newRefreshToken),
+            expiresAt: newExpiresAt,
+            lastUsedAt: now,
+            updatedAt: now,
+          })
+          .where(and(
+            eq(authSessions.id, candidate.sessionId),
+            eq(authSessions.userId, account.id),
+            eq(authSessions.refreshTokenHash, oldHash),
             isNull(authSessions.revokedAt),
-
             gt(authSessions.expiresAt, now),
-          ),
-        )
-        .returning({
-          id: authSessions.id,
+          ))
+          .returning({ id: authSessions.id });
+
+        if (!updatedSession) {
+          throw new UnauthorizedException('Refresh token has already been used');
+        }
+
+        const accessToken = await this.jwtService.signAsync({
+          sub: account.id,
+          sid: updatedSession.id,
         });
 
-    if (!updatedSession) {
-      throw new UnauthorizedException(
-        'Refresh token has already been used',
-      );
-    }
-
-    return {
-      user: {
-        id: record.userId,
-        fullName: record.fullName,
-        email: record.email,
-        phone: record.phone,
-        role: record.role,
+        return {
+          user: {
+            id: account.id,
+            fullName: account.fullName,
+            email: account.email,
+            phone: account.phone,
+            role: account.role,
+          },
+          accessToken,
+          refreshToken: newRefreshToken,
+          tokenType: 'Bearer',
+          expiresIn: this.ACCESS_TOKEN_EXPIRES_IN,
+          refreshTokenExpiresAt: newExpiresAt,
+        };
       },
-
-      accessToken,
-
-      refreshToken: newRefreshToken,
-
-      tokenType: 'Bearer',
-
-      expiresIn: this.ACCESS_TOKEN_EXPIRES_IN,
-
-      refreshTokenExpiresAt: newExpiresAt,
-    };
+      { isolationLevel: 'read committed' },
+    );
   }
 
   // ==========================================
@@ -504,11 +484,6 @@ export class AuthService {
   private isUniqueViolation(
     error: unknown,
   ): boolean {
-    return (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      error.code === '23505'
-    );
+    return isUniqueViolation(error);
   }
 }

@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 import { PassportStrategy } from '@nestjs/passport';
+import { isUUID } from 'class-validator';
 
 import {
   ExtractJwt,
@@ -103,7 +104,11 @@ export class JwtStrategy extends PassportStrategy(
     if (
       !payload ||
       typeof payload.sub !== 'string' ||
-      typeof payload.sid !== 'string'
+      payload.sub.length !== 36 ||
+      !isUUID(payload.sub, 'all') ||
+      typeof payload.sid !== 'string' ||
+      payload.sid.length !== 36 ||
+      !isUUID(payload.sid, 'all')
     ) {
       throw new UnauthorizedException(
         'Invalid access token',
