@@ -78,5 +78,87 @@ jobs:
             exit 1
           fi
 
+      - name: Install PostgreSQL 18.6 for authentication tests
+        run: |
+          set -euo pipefail
+          build_dir="$(mktemp -d "$RUNNER_TEMP/postgresql-build.XXXXXXXX")"
+          trap 'rm -rf -- "$build_dir"' EXIT
+          cd "$build_dir"
+          archive=postgresql-18.6.tar.bz2
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$archive" "https://ftp.postgresql.org/pub/source/v18.6/$archive"
+          printf '%s  %s\n' 555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f "$archive" \
+            | sha256sum --check
+          tar -xf "$archive"
+          cd postgresql-18.6
+          ./configure --prefix="$RUNNER_TEMP/postgresql-18.6" \
+            --without-icu --without-readline --without-zlib
+          make --quiet -j "$(nproc)"
+          make --quiet install
+
+      - name: Start isolated PostgreSQL for authentication tests
+        run: |
+          set -euo pipefail
+          umask 077
+          pg_bin="$RUNNER_TEMP/postgresql-18.6/bin"
+          suffix="$(openssl rand -hex 16)"
+          cluster_dir="/tmp/buno-auth-e2e-$suffix"
+          data_dir="$cluster_dir/data"
+          database_name="buno_auth_e2e_$suffix"
+          mkdir -- "$cluster_dir"
+          # Register the directory before initializing PostgreSQL so cleanup also handles setup failures.
+          printf 'BUNO_AUTH_E2E_DATA_DIRECTORY=%s\n' "$data_dir" >> "$GITHUB_ENV"
+
+          password="$(openssl rand -hex 32)"
+          printf '::add-mask::%s\n' "$password"
+          printf '%s\n' "$password" > "$cluster_dir/password"
+          "$pg_bin/initdb" -D "$data_dir" --username=buno_auth_test \
+            --pwfile="$cluster_dir/password" --auth=scram-sha-256 --encoding=UTF8 --no-locale
+          rm -- "$cluster_dir/password"
+
+          port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+          [[ "$port" -gt 1024 && "$port" -ne 5432 ]]
+          "$pg_bin/pg_ctl" -D "$data_dir" -l "$cluster_dir/postgresql.log" \
+            -o "-h 127.0.0.1 -p $port -c unix_socket_directories=" -w -t 30 start
+          PGPASSWORD="$password" "$pg_bin/createdb" --host=127.0.0.1 --port="$port" \
+            --username=buno_auth_test --maintenance-db=postgres --no-password "$database_name"
+
+          {
+            printf 'BUNO_AUTH_E2E_DATABASE_URL=postgresql://buno_auth_test:%s@127.0.0.1:%s/%s\n' \
+              "$password" "$port" "$database_name"
+            printf 'BUNO_AUTH_E2E_DATABASE_NAME=%s\n' "$database_name"
+            printf 'BUNO_AUTH_E2E_PORT=%s\n' "$port"
+          } >> "$GITHUB_ENV"
+
       - name: Run PostgreSQL end-to-end tests
+        env:
+          TMPDIR: /tmp
         run: npm run test:e2e
+
+      - name: Stop and remove isolated PostgreSQL
+        if: always()
+        run: |
+          set -euo pipefail
+          data_dir="${BUNO_AUTH_E2E_DATA_DIRECTORY:-}"
+          if [[ -z "$data_dir" ]]; then
+            exit 0
+          fi
+          if [[ ! "$data_dir" =~ ^/tmp/buno-auth-e2e-[0-9a-f]{32}/data$ ]]; then
+            echo '::error::Unexpected authentication PostgreSQL data directory'
+            exit 1
+          fi
+          cluster_dir="${data_dir%/data}"
+          if [[ ! -d "$cluster_dir" ]]; then
+            exit 0
+          fi
+          if [[ "$(realpath -- "$cluster_dir")" != "$cluster_dir" || ! -O "$cluster_dir" ]]; then
+            echo '::error::Cannot verify ownership of the authentication PostgreSQL directory'
+            exit 1
+          fi
+          if [[ -f "$data_dir/postmaster.pid" ]]; then
+            pg_ctl="$RUNNER_TEMP/postgresql-18.6/bin/pg_ctl"
+            "$pg_ctl" -D "$data_dir" -m fast -w -t 30 stop \
+              || "$pg_ctl" -D "$data_dir" -m immediate -w -t 15 stop
+          fi
+          rm -rf -- "$cluster_dir"
+          test ! -e "$cluster_dir"
