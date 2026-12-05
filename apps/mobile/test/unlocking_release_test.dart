@@ -46,6 +46,7 @@ Future<void> _passChecks(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump(VerifyingScreen.checkDuration);
   }
+  await tester.pump(rentalSession.unlockDelay);
 }
 
 Finder _stage(String title, String status) =>
@@ -110,7 +111,7 @@ void main() {
     expect(find.byType(UnlockingScreen), findsOneWidget);
     expect(find.bySemanticsLabel('خانة 5'), findsOneWidget);
     expect(_stage('الطلب اتبعت', 'جاري'), findsOneWidget);
-    expect(_stage('المحطة استلمت الأمر', 'لسه'), findsOneWidget);
+    expect(_stage('بنراجع الخانة', 'لسه'), findsOneWidget);
     expect(
       find.text('مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.'),
       findsOneWidget,
@@ -118,7 +119,7 @@ void main() {
 
     await tester.pump(UnlockingScreen.stageDuration);
     expect(_stage('الطلب اتبعت', 'تم'), findsOneWidget);
-    expect(_stage('المحطة استلمت الأمر', 'جاري'), findsOneWidget);
+    expect(_stage('بنراجع الخانة', 'جاري'), findsOneWidget);
     expect(_stage('القفل بيفتح', 'لسه'), findsOneWidget);
 
     await tester.pump(UnlockingScreen.stageDuration);

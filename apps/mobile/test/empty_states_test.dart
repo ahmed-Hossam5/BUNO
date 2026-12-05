@@ -3,7 +3,6 @@ import 'package:buno/data/mock_loading.dart';
 import 'package:buno/data/mock_offline_code.dart';
 import 'package:buno/data/mock_rental.dart';
 import 'package:buno/data/mock_settings.dart';
-import 'package:buno/data/mock_topup.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/offline/no_internet_screen.dart';
@@ -26,13 +25,20 @@ import 'fake_scan_camera.dart';
 import 'home_screen_test.dart' show loadBunoFonts;
 import 'reduced_motion.dart';
 
-Future<void> _pumpRoute(WidgetTester tester, String route, {Size size = const Size(390, 844), Object? arguments}) async {
+Future<void> _pumpRoute(
+  WidgetTester tester,
+  String route, {
+  Size size = const Size(390, 844),
+  Object? arguments,
+}) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(BunoApp(key: UniqueKey()));
   await tester.pumpAndSettle();
-  tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route, arguments: arguments);
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(route, arguments: arguments);
   await tester.pumpAndSettle();
 }
 
@@ -65,18 +71,17 @@ final Map<String, _Reach> _states = {
     await _pumpRoute(t, AppRoutes.returnUnit, size: size);
     await _tapLink(t, 'تجربة: المحطة مليانة');
   },
-  '31 top-up declined': (t, size) async {
-    await _pumpRoute(t, AppRoutes.topupPending, size: size);
-    await _tapLink(t, 'تجربة: التحويل اترفض');
-  },
   '33 no history': (t, size) async {
     t.view.physicalSize = size * 3;
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: HistoryScreen(session: RentalSession()),
-    ));
+    await t.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            Directionality(textDirection: TextDirection.rtl, child: child!),
+        home: HistoryScreen(session: RentalSession()),
+      ),
+    );
     await t.pumpAndSettle();
   },
 };
@@ -112,41 +117,62 @@ void main() {
         expect(Directionality.of(tester.element(state)), TextDirection.rtl);
         // One primary button, at the bottom.
         expect(find.byType(BunoPrimaryButton), findsOneWidget);
-        expect(tester.getBottomLeft(find.byType(BunoPrimaryButton)).dy, greaterThan(size.height * 0.7));
+        expect(
+          tester.getBottomLeft(find.byType(BunoPrimaryButton)).dy,
+          greaterThan(size.height * 0.7),
+        );
         // Drain the mock timers (unlock, top-up review) before teardown.
         await tester.pump(const Duration(seconds: 3));
       });
     }
 
-    testWidgets('32 loading skeleton then /stations: no overflow and RTL at $at', (tester) async {
-      tester.view.physicalSize = size * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(BunoApp(key: UniqueKey()));
-      await tester.pumpAndSettle();
-      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(AppRoutes.stations);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.takeException(), isNull);
-      expect(find.byType(BunoSkeletonList), findsOneWidget);
-      expect(Directionality.of(tester.element(find.byType(BunoSkeletonList))), TextDirection.rtl);
-      expect(find.byType(StationChargePin), findsNothing);
+    testWidgets(
+      '32 loading skeleton then /stations: no overflow and RTL at $at',
+      (tester) async {
+        tester.view.physicalSize = size * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(BunoApp(key: UniqueKey()));
+        await tester.pumpAndSettle();
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushNamed(AppRoutes.stations);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(BunoSkeletonList), findsOneWidget);
+        expect(
+          Directionality.of(tester.element(find.byType(BunoSkeletonList))),
+          TextDirection.rtl,
+        );
+        expect(find.byType(StationChargePin), findsNothing);
 
-      await tester.pumpAndSettle();
-      expect(find.byType(BunoSkeletonList), findsNothing);
-      expect(find.byType(StationChargePin), findsNWidgets(mockStations.length));
-    });
+        await tester.pumpAndSettle();
+        expect(find.byType(BunoSkeletonList), findsNothing);
+        expect(
+          find.byType(StationChargePin),
+          findsNWidgets(mockStations.length),
+        );
+      },
+    );
 
     testWidgets('/offline-code: no overflow and RTL at $at', (tester) async {
       await _pumpRoute(tester, AppRoutes.offlineCode, size: size);
       expect(tester.takeException(), isNull);
-      expect(Directionality.of(tester.element(find.byType(OfflineCodeScreen))), TextDirection.rtl);
+      expect(
+        Directionality.of(tester.element(find.byType(OfflineCodeScreen))),
+        TextDirection.rtl,
+      );
     });
   }
 
-  testWidgets('/history shows the skeleton for the mock load delay', (tester) async {
+  testWidgets('/history shows the skeleton for the mock load delay', (
+    tester,
+  ) async {
     await _pumpRoute(tester, AppRoutes.home);
-    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(AppRoutes.history);
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.history);
     await tester.pump();
     await tester.pump(mockLoadDelay - const Duration(milliseconds: 100));
     expect(find.byType(BunoSkeletonList), findsOneWidget);
@@ -155,7 +181,9 @@ void main() {
     expect(find.text('[السعر]'), findsNWidgets(rentalSession.history.length));
   });
 
-  testWidgets('no internet: link opens /offline-code, retry goes back', (tester) async {
+  testWidgets('no internet: link opens /offline-code, retry goes back', (
+    tester,
+  ) async {
     await _pumpRoute(tester, AppRoutes.offline);
     await _tapLink(tester, 'افتح بكود من غير نت');
     expect(find.byType(OfflineCodeScreen), findsOneWidget);
@@ -167,32 +195,53 @@ void main() {
   });
 
   test('offline code: six digits, steady within a window, new in the next', () {
-    final t0 = DateTime.fromMillisecondsSinceEpoch(offlineCodePeriod.inMilliseconds * 1000);
+    final t0 = DateTime.fromMillisecondsSinceEpoch(
+      offlineCodePeriod.inMilliseconds * 1000,
+    );
     final code = offlineCode(t0);
     expect(code, matches(RegExp(r'^\d{6}$')));
     expect(offlineCode(t0.add(const Duration(seconds: 29))), code);
     expect(offlineCode(t0.add(offlineCodePeriod)), isNot(code));
     expect(offlineCodeRemaining(t0), 1);
-    expect(offlineCodeRemaining(t0.add(const Duration(seconds: 15))), closeTo(0.5, 1e-9));
+    expect(
+      offlineCodeRemaining(t0.add(const Duration(seconds: 15))),
+      closeTo(0.5, 1e-9),
+    );
   });
 
-  testWidgets('/offline-code changes the code when the 30 s window rolls over', (tester) async {
-    var now = DateTime.fromMillisecondsSinceEpoch(offlineCodePeriod.inMilliseconds * 1000 + 29000);
-    await tester.pumpWidget(MaterialApp(
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: OfflineCodeScreen(clock: () => now),
-    ));
-    final first = offlineCode(now);
-    expect(find.bySemanticsLabel('الكود ${first.split('').join(' ')}'), findsOneWidget);
+  testWidgets(
+    '/offline-code changes the code when the 30 s window rolls over',
+    (tester) async {
+      var now = DateTime.fromMillisecondsSinceEpoch(
+        offlineCodePeriod.inMilliseconds * 1000 + 29000,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: OfflineCodeScreen(clock: () => now),
+        ),
+      );
+      final first = offlineCode(now);
+      expect(
+        find.bySemanticsLabel('الكود ${first.split('').join(' ')}'),
+        findsOneWidget,
+      );
 
-    now = now.add(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    final next = offlineCode(now);
-    expect(next, isNot(first));
-    expect(find.bySemanticsLabel('الكود ${next.split('').join(' ')}'), findsOneWidget);
-  });
+      now = now.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      final next = offlineCode(now);
+      expect(next, isNot(first));
+      expect(
+        find.bySemanticsLabel('الكود ${next.split('').join(' ')}'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('scan failed: retry resumes the camera, link opens /scan/code', (tester) async {
+  testWidgets('scan failed: retry resumes the camera, link opens /scan/code', (
+    tester,
+  ) async {
     await _pumpRoute(tester, AppRoutes.scan);
     FakeScanCamera.last!.detect('hello');
     await tester.pumpAndSettle();
@@ -210,43 +259,43 @@ void main() {
     expect(find.byType(ScanCodeScreen), findsOneWidget);
   });
 
-  testWidgets('fake QR: a foreign link warns, report opens /report, scan another resumes', (tester) async {
-    expect(ScanScreen.isForeignLink('https://evil.example/BUN-01'), isTrue);
-    expect(ScanScreen.isForeignLink('https://buno.app/s/BUN-01'), isFalse);
-    expect(ScanScreen.isForeignLink('https://s.buno.app/BUN-01'), isFalse);
-    expect(ScanScreen.isForeignLink('BUN-01'), isFalse);
-    expect(ScanScreen.isForeignLink('hello'), isFalse);
+  testWidgets(
+    'fake QR: a foreign link warns, report opens /report, scan another resumes',
+    (tester) async {
+      expect(ScanScreen.isForeignLink('https://evil.example/BUN-01'), isTrue);
+      expect(ScanScreen.isForeignLink('https://buno.app/s/BUN-01'), isFalse);
+      expect(ScanScreen.isForeignLink('https://s.buno.app/BUN-01'), isFalse);
+      expect(ScanScreen.isForeignLink('BUN-01'), isFalse);
+      expect(ScanScreen.isForeignLink('hello'), isFalse);
 
-    await _pumpRoute(tester, AppRoutes.scan);
-    FakeScanCamera.last!.detect('https://example.com/pay?BUN-01');
-    await tester.pumpAndSettle();
-    expect(find.text('الكود ده مش بتاع بونو'), findsOneWidget);
-    expect(find.text('الكود مش واضح'), findsNothing);
+      await _pumpRoute(tester, AppRoutes.scan);
+      FakeScanCamera.last!.detect('https://example.com/pay?BUN-01');
+      await tester.pumpAndSettle();
+      expect(find.text('الكود ده مش بتاع بونو'), findsOneWidget);
+      expect(find.text('الكود مش واضح'), findsNothing);
 
-    await tester.tap(find.text('بلّغ عن الكود'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReportScreen), findsOneWidget);
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('بلّغ عن الكود'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportScreen), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
 
-    await _tapLink(tester, 'امسح كود تاني');
-    expect(find.byType(BunoEmptyState), findsNothing);
-    expect(FakeScanCamera.last!.paused, isFalse);
+      await _tapLink(tester, 'امسح كود تاني');
+      expect(find.byType(BunoEmptyState), findsNothing);
+      expect(FakeScanCamera.last!.paused, isFalse);
 
-    // A plain non-Buno QR still gets the ordinary scan-failed state.
-    FakeScanCamera.last!.detect('hello');
-    await tester.pumpAndSettle();
-    expect(find.text('الكود مش واضح'), findsOneWidget);
-  });
+      // A plain non-Buno QR still gets the ordinary scan-failed state.
+      FakeScanCamera.last!.detect('hello');
+      await tester.pumpAndSettle();
+      expect(find.text('الكود مش واضح'), findsOneWidget);
+    },
+  );
 
-  testWidgets('bay stuck: report link, retry restarts, back cancels the rental', (tester) async {
+  testWidgets('bay stuck: retry sends a new request, back cancels the rental', (
+    tester,
+  ) async {
     await _pumpRoute(tester, AppRoutes.unlocking);
     await _tapLink(tester, 'تجربة: الخانة علقت');
-    await _tapLink(tester, 'عندي مشكلة');
-    expect(find.byType(ReportScreen), findsOneWidget);
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pumpAndSettle();
-
     await tester.tap(find.text('جرّب تاني'));
     await tester.pumpAndSettle();
     expect(find.byType(BunoEmptyState), findsNothing);
@@ -254,8 +303,12 @@ void main() {
 
     await _tapLink(tester, 'تجربة: الخانة علقت');
     await tester.pump(const Duration(seconds: 3));
-    expect(find.byType(BunoEmptyState), findsOneWidget, reason: 'stays stuck after the mock unlock completes');
-    await tester.tap(find.bySemanticsLabel('رجوع'));
+    expect(
+      find.byType(BunoEmptyState),
+      findsOneWidget,
+      reason: 'stays stuck after the mock unlock completes',
+    );
+    await tester.tap(find.text('رجوع'));
     await tester.pumpAndSettle();
     expect(find.byType(UnlockingScreen), findsNothing);
     expect(rentalSession.state, RentalState.idle);
@@ -270,49 +323,51 @@ void main() {
     expect(find.byType(StationsScreen), findsOneWidget);
   });
 
-  testWidgets('top-up declined: balance unchanged, button reopens the transfer', (tester) async {
-    final before = rentalSession.balance;
-    await _pumpRoute(tester, AppRoutes.topupPending);
-    await _tapLink(tester, 'تجربة: التحويل اترفض');
-    await tester.pump(topupReviewDelay);
-    await tester.pumpAndSettle();
-    expect(find.byType(BunoEmptyState), findsOneWidget);
-    expect(rentalSession.balance, before);
+  testWidgets(
+    'top-up declined: button reopens the transfer with the same top-up',
+    (tester) async {
+      await _pumpRoute(tester, AppRoutes.topupDeclined);
+      expect(find.text('الشحن متقبلش'), findsOneWidget);
+      await tester.tap(find.byType(BunoPrimaryButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransferScreen), findsOneWidget);
+    },
+  );
 
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pumpAndSettle();
-    expect(find.byType(TransferScreen), findsOneWidget);
-  });
+  testWidgets(
+    'debug "من غير نت" in /settings: home scan and /confirm open /offline',
+    (tester) async {
+      // Charged phone: home's main button scans (below 20% it reserves).
+      useFakeBattery(level: 80);
+      await _pumpRoute(tester, AppRoutes.settings);
+      await _tapLink(tester, 'تجربة: من غير نت');
+      expect(MockSettings.simulateOffline.value, isTrue);
 
-  testWidgets('debug "من غير نت" in /settings: home scan and /confirm open /offline', (tester) async {
+      await _pumpRoute(tester, AppRoutes.home);
+      await tester.tap(find.bySemanticsLabel('امسح'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NoInternetScreen), findsOneWidget);
+      expect(find.byType(ScanScreen), findsNothing);
+
+      await _pumpRoute(tester, AppRoutes.confirm);
+      await tester.tap(find.text('تمام، افتح الخانة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NoInternetScreen), findsOneWidget);
+      expect(find.byType(UnlockingScreen), findsNothing);
+      expect(rentalSession.state, RentalState.idle);
+
+      await _tapLink(tester, 'افتح بكود من غير نت');
+      expect(find.byType(OfflineCodeScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets('with "من غير نت" off, home scan opens /scan as usual', (
+    tester,
+  ) async {
     // Charged phone: home's main button scans (below 20% it reserves).
     useFakeBattery(level: 80);
-    await _pumpRoute(tester, AppRoutes.settings);
-    await _tapLink(tester, 'تجربة: من غير نت');
-    expect(MockSettings.simulateOffline.value, isTrue);
-
     await _pumpRoute(tester, AppRoutes.home);
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pumpAndSettle();
-    expect(find.byType(NoInternetScreen), findsOneWidget);
-    expect(find.byType(ScanScreen), findsNothing);
-
-    await _pumpRoute(tester, AppRoutes.confirm);
-    await tester.tap(find.text('تمام، افتح الخانة'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NoInternetScreen), findsOneWidget);
-    expect(find.byType(UnlockingScreen), findsNothing);
-    expect(rentalSession.state, RentalState.idle);
-
-    await _tapLink(tester, 'افتح بكود من غير نت');
-    expect(find.byType(OfflineCodeScreen), findsOneWidget);
-  });
-
-  testWidgets('with "من غير نت" off, home scan opens /scan as usual', (tester) async {
-    // Charged phone: home's main button scans (below 20% it reserves).
-    useFakeBattery(level: 80);
-    await _pumpRoute(tester, AppRoutes.home);
-    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.tap(find.bySemanticsLabel('امسح'));
     await tester.pumpAndSettle();
     expect(find.byType(ScanScreen), findsOneWidget);
   });

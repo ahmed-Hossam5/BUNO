@@ -231,6 +231,7 @@ void main() {
     expect(rentalSession.state, RentalState.unlocking);
     expect(rentalSession.station, same(station));
     expect(rentalSession.bayIndex, 2);
+    await tester.pump(rentalSession.unlockDelay);
     await tester.pumpAndSettle();
     expect(find.byType(UnlockingScreen), findsOneWidget);
     // Let the mock unlock delay and stages finish.

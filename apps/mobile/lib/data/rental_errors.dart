@@ -47,3 +47,18 @@ class RentalBusyError extends RentalError {
   String get message =>
       tr('عندك إيجار شغّال بالفعل', 'You already have an active rental');
 }
+
+class UnknownStationError extends RentalError {
+  const UnknownStationError();
+  @override
+  String get message => tr('المحطة مش موجودة', 'Station not found');
+}
+
+class UnlockFailedError extends RentalError {
+  const UnlockFailedError();
+  @override
+  String get message => tr(
+    'الخانة مفتحتش · مفيش فلوس اتخصمت',
+    "The bay did not open · nothing was charged",
+  );
+}

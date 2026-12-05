@@ -40,6 +40,7 @@ Future<void> _finishVerifying(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump(VerifyingScreen.checkDuration);
   }
+  await tester.pump(rentalSession.unlockDelay);
   await tester.pumpAndSettle();
   for (var i = 0; i < 5; i++) {
     await tester.pump(UnlockingScreen.stageDuration);
@@ -189,16 +190,13 @@ void main() {
         1,
       ));
 
-      expect(_check('الكود بتاع بونو', 'جاري'), findsOneWidget);
-      expect(_check('حسابك ورصيدك', 'لسه'), findsOneWidget);
-      expect(
-        find.textContaining('آخر نبضة', findRichText: true),
-        findsOneWidget,
-      );
+      expect(_check('المحطة موجودة', 'جاري'), findsOneWidget);
+      expect(_check('الرصيد كفاية', 'لسه'), findsOneWidget);
+      expect(find.textContaining('آخر نبضة', findRichText: true), findsNothing);
 
       await tester.pump(VerifyingScreen.checkDuration);
-      expect(_check('الكود بتاع بونو', 'تم'), findsOneWidget);
-      expect(_check('المحطة متصلة دلوقتي', 'جاري'), findsOneWidget);
+      expect(_check('المحطة موجودة', 'تم'), findsOneWidget);
+      expect(_check('المحطة مفتوحة', 'جاري'), findsOneWidget);
 
       // System back does nothing while checking.
       await tester.binding.handlePopRoute();
@@ -207,11 +205,12 @@ void main() {
 
       await tester.pump(VerifyingScreen.checkDuration);
       await tester.pump(VerifyingScreen.checkDuration);
-      expect(_check('الكود لسه صالح', 'تم'), findsOneWidget);
-      expect(_check('حسابك ورصيدك', 'جاري'), findsOneWidget);
+      expect(_check('الوحدة جاهزة', 'تم'), findsOneWidget);
+      expect(_check('الرصيد كفاية', 'جاري'), findsOneWidget);
       expect(rentalSession.state, RentalState.idle);
 
       await tester.pump(VerifyingScreen.checkDuration);
+      await tester.pump(rentalSession.unlockDelay);
       await tester.pumpAndSettle();
       expect(find.byType(VerifyingScreen), findsNothing);
       expect(find.byType(UnlockingScreen), findsOneWidget);

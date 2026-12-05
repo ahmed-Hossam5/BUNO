@@ -13,7 +13,6 @@ import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_step_row.dart';
 import '../../widgets/buno_text.dart';
 import '../../widgets/buno_text_link.dart';
-import '../../widgets/buno_title_bar.dart';
 import '../../l10n/buno_locale.dart';
 
 /// /unlocking (reference 06_unlocking): the bay number and four stages that
@@ -22,7 +21,12 @@ import '../../l10n/buno_locale.dart';
 /// simulates a stuck bay (reference 29_state_bay_stuck): retry restarts the
 /// stages, back cancels the rental.
 class UnlockingScreen extends StatefulWidget {
-  const UnlockingScreen({super.key});
+  const UnlockingScreen({
+    super.key,
+    this.timeout = const Duration(seconds: 10),
+  });
+
+  final Duration timeout;
 
   /// Mock pace of the stages.
   static const stageDuration = Duration(milliseconds: 800);
@@ -47,6 +51,10 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   /// count once all are done.
   int _current = 0;
   Timer? _timer;
+  Timer? _deadline;
+  RentalError? _error;
+  late Station _station;
+  late int _bay;
 
   /// The bay didn't open (simulated); stages are on hold.
   bool _stuck = false;
@@ -54,19 +62,55 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   @override
   void initState() {
     super.initState();
-    // Opened directly (`--route /unlocking`): unlock the mock's best bay.
-    final s = rentalSession.state;
-    if (s == RentalState.idle || s == RentalState.returned) {
-      final station = Repos.stations.all.first;
-      unawaited(rentalSession.unlock(station, station.bestBayIndex!));
-    }
+    _station = rentalSession.station ?? Repos.stations.all.first;
+    _bay = rentalSession.bayIndex ?? _station.bestBayIndex ?? 0;
     rentalSession.addListener(_onSession);
+    if (rentalSession.state == RentalState.idle ||
+        rentalSession.state == RentalState.returned ||
+        rentalSession.state == RentalState.kept) {
+      unawaited(_request());
+    } else {
+      _startDeadline();
+      _schedule();
+    }
+  }
+
+  void _startDeadline() {
+    _deadline?.cancel();
+    if (_released) return;
+    _deadline = Timer(widget.timeout, () => _fail(const UnlockFailedError()));
+  }
+
+  Future<void> _request() async {
+    _startDeadline();
     _schedule();
+    try {
+      await rentalSession.unlock(_station, _bay);
+    } on RentalError catch (error) {
+      if (mounted && !_stuck) _fail(error);
+    }
+  }
+
+  void _fail(RentalError error) {
+    _timer?.cancel();
+    _timer = null;
+    _deadline?.cancel();
+    if (rentalSession.state == RentalState.unlocking ||
+        rentalSession.state == RentalState.released) {
+      rentalSession.reset();
+    }
+    if (mounted) {
+      setState(() {
+        _stuck = true;
+        _error = error;
+      });
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _deadline?.cancel();
     rentalSession.removeListener(_onSession);
     super.dispose();
   }
@@ -74,6 +118,7 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   bool get _released => rentalSession.state == RentalState.released;
 
   void _onSession() {
+    if (_released) _deadline?.cancel();
     if (_released && _timer == null && !_stuck) _schedule();
   }
 
@@ -93,31 +138,57 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
     });
   }
 
-  void _simulateStuck() {
-    _timer?.cancel();
-    _timer = null;
-    setState(() => _stuck = true);
-  }
+  void _simulateStuck() => _fail(const UnlockFailedError());
 
   void _retry() {
     setState(() {
       _stuck = false;
+      _error = null;
       _current = 0;
     });
-    _schedule();
+    unawaited(_request());
   }
 
-  /// Leaving a stuck bay cancels the rental; nothing was charged.
+  void _back() {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+    } else {
+      AppRoutes.enterApp(context);
+    }
+  }
+
   void _onPop(bool didPop, Object? _) {
-    if (didPop) rentalSession.reset();
+    if (didPop &&
+        (rentalSession.state == RentalState.unlocking ||
+            rentalSession.state == RentalState.released)) {
+      rentalSession.reset();
+    }
   }
 
   List<_Stage> get _stages => [
-        _Stage(tr('الطلب اتبعت', 'Request sent'), tr('من موبايلك للسيرفر', 'From your phone to the server'), 'shield'),
-        _Stage(tr('المحطة استلمت الأمر', 'Station got the command'), tr('${rentalSession.station?.code ?? ''} · متصلة', '${rentalSession.station?.code ?? ''} · online')),
-        _Stage(tr('القفل بيفتح', 'Lock opening'), tr('عادةً أقل من ثانيتين', 'Usually under two seconds'), 'unlock'),
-        _Stage(tr('اسحب الوحدة', 'Pull the unit'), tr('الحساس هيأكد إنها خرجت', "The sensor will confirm it's out")),
-      ];
+    _Stage(
+      tr('الطلب اتبعت', 'Request sent'),
+      tr('طلب في المحاكاة المحلية', 'Request in the local simulator'),
+      'shield',
+    ),
+    _Stage(
+      tr('بنراجع الخانة', 'Checking the bay'),
+      tr('${_station.code} · محاكاة', '${_station.code} · simulation'),
+    ),
+    _Stage(
+      tr('القفل بيفتح', 'Lock opening'),
+      tr(
+        'مستنيين تأكيد الفتح من المحاكاة',
+        'Waiting for the simulated opening confirmation',
+      ),
+      'unlock',
+    ),
+    _Stage(
+      tr('اسحب الوحدة', 'Pull the unit'),
+      tr('أكد الاستلام في الخطوة الجاية', 'Confirm pickup in the next step'),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -133,15 +204,19 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
               child: BunoEmptyState(
-                header: BunoTitleBar(tr('الخانة', 'Bay')),
-                icon: const BunoLottieIcon(name: 'unlock', size: 40, color: BunoColors.warning, playKey: 0),
+                header: Text(tr('الخانة', 'Bay'), style: BunoType.title),
+                icon: const BunoLottieIcon(
+                  name: 'unlock',
+                  size: 40,
+                  color: BunoColors.warning,
+                  playKey: 0,
+                ),
                 title: tr('الخانة مفتحتش', "The bay didn't open"),
-                body: tr('خانة #$bay مستجابتش، ومفيش فلوس اتخصمت. ', "Bay #$bay didn't respond, and nothing was charged. ") +
-                    tr('جرّب تاني، ولو فضلت مقفولة اطلب من موظف المكان يفتحها بكود المساعدة.', 'Try again. If it stays locked, ask the staff to open it with the help code.'),
+                body: _error?.message ?? const UnlockFailedError().message,
                 actionLabel: tr('جرّب تاني', 'Try again'),
                 onAction: _retry,
-                linkLabel: tr('عندي مشكلة', 'I have a problem'),
-                onLink: () => Navigator.of(context).pushNamed(AppRoutes.report),
+                linkLabel: tr('رجوع', 'Back'),
+                onLink: _back,
               ),
             ),
           ),
@@ -160,12 +235,19 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
               children: [
                 SizedBox(
                   height: BunoSize.touchMin,
-                  child: Center(child: Text(tr('بنفتح الخانة', 'Opening the bay'), style: BunoType.title)),
+                  child: Center(
+                    child: Text(
+                      tr('بنفتح الخانة', 'Opening the bay'),
+                      style: BunoType.title,
+                    ),
+                  ),
                 ),
                 Expanded(
                   child: Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: BunoSpace.s6,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -197,8 +279,8 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                               status: i < _current
                                   ? BunoStepStatus.done
                                   : i == _current
-                                      ? BunoStepStatus.current
-                                      : BunoStepStatus.next,
+                                  ? BunoStepStatus.current
+                                  : BunoStepStatus.next,
                               last: i == stages.length - 1,
                             ),
                         ],
@@ -207,11 +289,20 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                   ),
                 ),
                 if (kDebugMode)
-                  BunoTextLink(tr('تجربة: الخانة علقت', 'Test: bay stuck'), onTap: _simulateStuck, color: BunoColors.info),
+                  BunoTextLink(
+                    tr('تجربة: الخانة علقت', 'Test: bay stuck'),
+                    onTap: _simulateStuck,
+                    color: BunoColors.info,
+                  ),
                 Text(
-                  tr('مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.', "Nothing is charged until the unit is actually out."),
+                  tr(
+                    'مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.',
+                    "Nothing is charged until the unit is actually out.",
+                  ),
                   textAlign: TextAlign.center,
-                  style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
+                  style: BunoType.caption.copyWith(
+                    color: BunoDark.text_secondary,
+                  ),
                 ),
               ],
             ),

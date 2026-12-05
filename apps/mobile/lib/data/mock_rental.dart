@@ -318,7 +318,11 @@ enum RentalState { idle, unlocking, released, active, returned, kept }
 /// The user's current rental. Screens listen to [rentalSession] and call
 /// [unlock] / [confirmPickup] / [returnTo] / [finish] / [reset]; nothing is
 /// sent anywhere.
+enum MockUnlockOutcome { success, failure, timeout }
+
 class RentalSession extends ChangeNotifier {
+  /// Local simulator controls; never a real station command.
+  MockUnlockOutcome debugUnlockOutcome = MockUnlockOutcome.success;
   RentalSession({
     this.balance = 0,
     this.unlockDelay = const Duration(milliseconds: 700),
@@ -414,6 +418,7 @@ class RentalSession extends ChangeNotifier {
   /// Once the bay opens, any [reservation] is released.
   Future<void> unlock(Station station, int bayIndex) async {
     validateUnlock(station, bayIndex);
+    final outcome = debugUnlockOutcome;
     final charge = station.bays[bayIndex]!;
     _clear();
     _station = station;
@@ -425,6 +430,12 @@ class RentalSession extends ChangeNotifier {
     await Future<void>.delayed(unlockDelay);
     // Cancelled (reset) while the bay was unlocking.
     if (_state != RentalState.unlocking || _station != station) return;
+    if (outcome == MockUnlockOutcome.failure) {
+      reset();
+      throw const UnlockFailedError();
+    }
+    // The request was accepted, but the mock station never acknowledges opening.
+    if (outcome == MockUnlockOutcome.timeout) return;
     reservation?.cancel();
     _setState(RentalState.released);
   }
