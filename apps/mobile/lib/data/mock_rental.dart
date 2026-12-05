@@ -30,13 +30,17 @@ class Station {
     required this._walkMinutes,
     required List<int?> bays,
     List<UnitTag?>? units,
-  })  : bays = List.of(bays, growable: false),
-        units = List.of(units ?? [for (final b in bays) b == null ? null : _generatedTag()], growable: false) {
+  }) : bays = List.of(bays, growable: false),
+       units = List.of(
+         units ?? [for (final b in bays) b == null ? null : _generatedTag()],
+         growable: false,
+       ) {
     assert(this.units.length == this.bays.length, 'One tag slot per bay');
   }
 
   static var _nextTag = 900;
-  static UnitTag _generatedTag() => UnitTag('PB-${(_nextTag++).toString().padLeft(4, '0')}', 30);
+  static UnitTag _generatedTag() =>
+      UnitTag('PB-${(_nextTag++).toString().padLeft(4, '0')}', 30);
 
   final String id;
 
@@ -47,6 +51,11 @@ class Station {
 
   /// In the app language; [_name] alone when there is no English name.
   String get name => _nameEn == null ? _name : tr(_name, _nameEn);
+
+  /// [name] in both languages, for text saved and shown later (the
+  /// notifications list).
+  Tr get names => Tr(_name, _nameEn ?? _name);
+
   /// Used when the station has no map position ([placeOf]).
   final int _walkMinutes;
 
@@ -54,14 +63,18 @@ class Station {
   /// minutes ([walkMinutesBetween]).
   int get walkMinutes {
     final place = placeOf(this);
-    return place == null ? _walkMinutes : walkMinutesBetween(UserLocation.shared.center, place);
+    return place == null
+        ? _walkMinutes
+        : walkMinutesBetween(UserLocation.shared.center, place);
   }
 
   /// Straight-line metres from the user's location; null when the station
   /// has no map position ([placeOf]).
   double? get metersAway {
     final place = placeOf(this);
-    return place == null ? null : distanceMeters(UserLocation.shared.center, place);
+    return place == null
+        ? null
+        : distanceMeters(UserLocation.shared.center, place);
   }
 
   final List<int?> bays;
@@ -73,7 +86,8 @@ class Station {
   bool isReady(int i) => (bays[i] ?? -1) >= minReadyCharge;
 
   /// Bays holding a unit ready to rent.
-  int get readyCount => Iterable<int>.generate(bays.length).where(isReady).length;
+  int get readyCount =>
+      Iterable<int>.generate(bays.length).where(isReady).length;
 
   /// Bays a power bank can be returned to.
   int get emptyCount => bays.where((b) => b == null).length;
@@ -113,20 +127,84 @@ class Station {
 
 /// Stand-in station list until the real backend exists. One of each case on
 /// /stations: best ready 92% (green), 41% (amber), only low units (red),
-/// empty (grey).
+/// empty (grey); plus one out of service and one far away.
 final mockStations = [
-  Station(id: 'st-01', code: 'BUN-01', name: 'محطة التحرير', nameEn: 'Tahrir Station', walkMinutes: 4, bays: [92, 88, 15, 71, null, 64, 9, null], units: [
-    UnitTag('PB-0417', 31), UnitTag('PB-0398', 30), UnitTag('PB-0405', 27), UnitTag('PB-0421', 29), //
-    null, UnitTag('PB-0433', 30), UnitTag('PB-0388', 26), null,
-  ]),
-  Station(id: 'st-02', code: 'BUN-02', name: 'محطة الزمالك', nameEn: 'Zamalek Station', walkMinutes: 9, bays: [15, null, null, 9, null, null, null, null], units: [
-    UnitTag('PB-0512', 28), null, null, UnitTag('PB-0507', 27), null, null, null, null,
-  ]),
-  Station(id: 'st-03', code: 'BUN-03', name: 'محطة مدينة نصر', nameEn: 'Nasr City Station', walkMinutes: 15, bays: [null, null, null, null, null, null, null, null]),
-  Station(id: 'st-04', code: 'BUN-04', name: 'محطة المعادي', nameEn: 'Maadi Station', walkMinutes: 22, bays: [41, 33, 27, null, 25, 22, 12, null], units: [
-    UnitTag('PB-0611', 32), UnitTag('PB-0604', 31), UnitTag('PB-0619', 30), null, //
-    UnitTag('PB-0608', 33), UnitTag('PB-0615', 29), UnitTag('PB-0602', 28), null,
-  ]),
+  Station(
+    id: 'st-01',
+    code: 'BUN-01',
+    name: 'محطة التحرير',
+    nameEn: 'Tahrir Station',
+    walkMinutes: 4,
+    bays: [92, 88, 15, null],
+    units: [
+      UnitTag('PB-0417', 31),
+      UnitTag('PB-0398', 30),
+      UnitTag('PB-0405', 27),
+      null,
+    ],
+  ),
+  Station(
+    id: 'st-02',
+    code: 'BUN-02',
+    name: 'محطة الزمالك',
+    nameEn: 'Zamalek Station',
+    walkMinutes: 9,
+    bays: [15, null, null, 9, null, null, null, null],
+    units: [
+      UnitTag('PB-0512', 28),
+      null,
+      null,
+      UnitTag('PB-0507', 27),
+      null,
+      null,
+      null,
+      null,
+    ],
+  ),
+  Station(
+    id: 'st-03',
+    code: 'BUN-03',
+    name: 'محطة مدينة نصر',
+    nameEn: 'Nasr City Station',
+    walkMinutes: 15,
+    bays: [null, null, null, null, null, null, null, null],
+  ),
+  Station(
+    id: 'st-04',
+    code: 'BUN-04',
+    name: 'محطة المعادي',
+    nameEn: 'Maadi Station',
+    walkMinutes: 22,
+    bays: [41, 33, 27, null, 25, 22, 12, null],
+    units: [
+      UnitTag('PB-0611', 32),
+      UnitTag('PB-0604', 31),
+      UnitTag('PB-0619', 30),
+      null, //
+      UnitTag('PB-0608', 33),
+      UnitTag('PB-0615', 29),
+      UnitTag('PB-0602', 28),
+      null,
+    ],
+  ),
+  // Out of service whatever the hour ([StationInfo.closedReason]).
+  Station(
+    id: 'st-05',
+    code: 'BUN-05',
+    name: 'محطة الهندسة',
+    nameEn: 'Engineering Station',
+    walkMinutes: 7,
+    bays: [76, 58, null, 34, null, null, 81, null],
+  ),
+  // About 4.5 km away: the "nothing near" case.
+  Station(
+    id: 'st-06',
+    code: 'BUN-06',
+    name: 'محطة التجمع',
+    nameEn: 'New Cairo Station',
+    walkMinutes: 56,
+    bays: [90, 85, 60, null, null, 47, null, null],
+  ),
 ];
 
 /// The station whose code appears in [raw] (a typed `BUN-01`, or QR text that
@@ -146,7 +224,11 @@ Station? stationByCode(String? raw) {
 Station? nearestReturnStation() {
   Station? best;
   for (final s in mockStations) {
-    if (s.emptyCount > 0 && isStationOpen(s) && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
+    if (s.emptyCount > 0 &&
+        isStationOpen(s) &&
+        (best == null || s.walkMinutes < best.walkMinutes)) {
+      best = s;
+    }
   }
   return best;
 }
@@ -241,8 +323,8 @@ class RentalSession extends ChangeNotifier {
     DateTime Function()? clock,
     List<FinishedTrip> history = const [],
     this.reservation,
-  })  : _clock = clock ?? DateTime.now,
-        _history = List.of(history);
+  }) : _clock = clock ?? DateTime.now,
+       _history = List.of(history);
 
   /// Simulated time for the bay to release the power bank.
   final Duration unlockDelay;
@@ -302,7 +384,9 @@ class RentalSession extends ChangeNotifier {
   /// bay that holds a ready unit ([Station.isReady]). Nothing is charged yet.
   /// Once the bay opens, any [reservation] is released.
   Future<void> unlock(Station station, int bayIndex) async {
-    if (_state != RentalState.idle && _state != RentalState.returned && _state != RentalState.kept) {
+    if (_state != RentalState.idle &&
+        _state != RentalState.returned &&
+        _state != RentalState.kept) {
       throw StateError('Already renting (state: $_state)');
     }
     final charge = station.bays[bayIndex];
@@ -310,7 +394,11 @@ class RentalSession extends ChangeNotifier {
       throw ArgumentError.value(bayIndex, 'bayIndex', 'Bay is empty');
     }
     if (!station.isReady(bayIndex)) {
-      throw ArgumentError.value(bayIndex, 'bayIndex', 'Unit is below $minReadyCharge%');
+      throw ArgumentError.value(
+        bayIndex,
+        'bayIndex',
+        'Unit is below $minReadyCharge%',
+      );
     }
     _clear();
     _station = station;
@@ -340,29 +428,34 @@ class RentalSession extends ChangeNotifier {
   }
 
   /// Time since the power bank was taken; zero unless active.
-  Duration get elapsed => _state == RentalState.active ? _now().difference(_startedAt!) : Duration.zero;
+  Duration get elapsed => _state == RentalState.active
+      ? _now().difference(_startedAt!)
+      : Duration.zero;
 
   /// Length of the rental: running while active, fixed once returned
   /// ([finish]) or kept; null before pickup.
   Duration? get duration => switch (_state) {
-        RentalState.active => elapsed,
-        RentalState.returned || RentalState.kept => _endedAt!.difference(_startedAt!),
-        _ => null,
-      };
+    RentalState.active => elapsed,
+    RentalState.returned ||
+    RentalState.kept => _endedAt!.difference(_startedAt!),
+    _ => null,
+  };
 
   /// Late-return stage reached so far: [LateStage.kept] once closed by
   /// [closeIfOverdue]; null when not late or not renting.
   LateStage? get lateStage => switch (_state) {
-        RentalState.active => LateStage.reachedAt(elapsed),
-        RentalState.kept => LateStage.kept,
-        _ => null,
-      };
+    RentalState.active => LateStage.reachedAt(elapsed),
+    RentalState.kept => LateStage.kept,
+    _ => null,
+  };
 
   /// Every stage this rental has passed, oldest first (one notification
   /// each on /notifications).
   List<LateStage> get lateStagesReached {
     final stage = lateStage;
-    return stage == null ? const [] : LateStage.values.sublist(0, stage.index + 1);
+    return stage == null
+        ? const []
+        : LateStage.values.sublist(0, stage.index + 1);
   }
 
   /// Closes an active rental that has run [LateStage.kept]'s 24 h: the unit
@@ -370,12 +463,19 @@ class RentalSession extends ChangeNotifier {
   /// kept) and a kept trip ([FinishedTrip.kept]) is added to [history].
   /// Returns whether it closed. /rental calls this as its timer ticks.
   bool closeIfOverdue({double fee = mockNoReturnFee}) {
-    if (_state != RentalState.active || elapsed < LateStage.kept.at) return false;
+    if (_state != RentalState.active || elapsed < LateStage.kept.at) {
+      return false;
+    }
     balance -= fee;
     _endedAt = _startedAt!.add(LateStage.kept.at);
     _history.insert(
       0,
-      FinishedTrip(station: _station!, returnStation: null, startedAt: _startedAt!, endedAt: _endedAt!),
+      FinishedTrip(
+        station: _station!,
+        returnStation: null,
+        startedAt: _startedAt!,
+        endedAt: _endedAt!,
+      ),
     );
     _setState(RentalState.kept);
     return true;
@@ -441,6 +541,21 @@ class RentalSession extends ChangeNotifier {
     _setState(RentalState.idle);
   }
 
+  /// Sets [balance] and tells listeners (wallet top-ups, 🧪 Test).
+  void setBalance(double value) {
+    balance = value;
+    notifyListeners();
+  }
+
+  /// Debug only (🧪 Test → Wallet → Empty wallet, tests): replaces the
+  /// finished trips.
+  void debugSetHistory(List<FinishedTrip> trips) {
+    _history
+      ..clear()
+      ..addAll(trips);
+    notifyListeners();
+  }
+
   void _clear() {
     _station = null;
     _bayIndex = null;
@@ -461,7 +576,11 @@ class RentalSession extends ChangeNotifier {
 }
 
 /// The one session the screens read.
-final rentalSession = RentalSession(balance: 50, history: _seedTrips(), reservation: reservationSession);
+final rentalSession = RentalSession(
+  balance: 50,
+  history: _seedTrips(),
+  reservation: reservationSession,
+);
 
 /// How long a reservation holds a bay. Placeholder until the real rule
 /// exists; screens say `[المدة]`, only the countdown uses the value.
@@ -472,14 +591,22 @@ const mockReserveHold = Duration(minutes: 10);
 Station? nearestReadyStation() {
   Station? best;
   for (final s in mockStations) {
-    if (s.readyCount > 0 && isStationOpen(s) && (best == null || s.walkMinutes < best.walkMinutes)) best = s;
+    if (s.readyCount > 0 &&
+        isStationOpen(s) &&
+        (best == null || s.walkMinutes < best.walkMinutes)) {
+      best = s;
+    }
   }
   return best;
 }
 
 /// A bay held for the user until [until] (/reserve, /reserved).
 class Reservation {
-  const Reservation({required this.station, required this.bayIndex, required this.until});
+  const Reservation({
+    required this.station,
+    required this.bayIndex,
+    required this.until,
+  });
 
   final Station station;
   final int bayIndex;
@@ -488,7 +615,8 @@ class Reservation {
 
 /// The user's reservation, if any. One at a time; nothing is sent anywhere.
 class ReservationSession extends ChangeNotifier {
-  ReservationSession({this.hold = mockReserveHold, DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  ReservationSession({this.hold = mockReserveHold, DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   final Duration hold;
   final DateTime Function() _clock;
@@ -513,8 +641,14 @@ class ReservationSession extends ChangeNotifier {
     if (current != null) throw StateError('Already holding a bay');
     expireIfDue();
     final bay = station.bestBayIndex;
-    if (bay == null) throw ArgumentError.value(station.id, 'station', 'No ready unit');
-    _current = Reservation(station: station, bayIndex: bay, until: _clock().add(hold));
+    if (bay == null) {
+      throw ArgumentError.value(station.id, 'station', 'No ready unit');
+    }
+    _current = Reservation(
+      station: station,
+      bayIndex: bay,
+      until: _clock().add(hold),
+    );
     notifyListeners();
     return _current!;
   }

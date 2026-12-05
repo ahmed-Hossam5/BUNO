@@ -71,6 +71,43 @@ void main() {
     }
   });
 
+  for (final station in [mockStations.first, mockStations[1]]) {
+    testWidgets(
+      'return diagram uses ${station.bays.length} bays in physical order',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: ReturnScreen(station: station),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (var i = 1; i <= station.bays.length; i++) {
+          expect(find.byKey(ValueKey('return-bay-$i')), findsOneWidget);
+        }
+        expect(
+          find.byKey(ValueKey('return-bay-${station.bays.length + 1}')),
+          findsNothing,
+        );
+        final one = tester.getCenter(
+          find.byKey(const ValueKey('return-bay-1')),
+        );
+        final two = tester.getCenter(
+          find.byKey(const ValueKey('return-bay-2')),
+        );
+        final three = tester.getCenter(
+          find.byKey(const ValueKey('return-bay-3')),
+        );
+        expect(one.dx, lessThan(two.dx));
+        expect(three.dx, one.dx);
+        expect(three.dy, greaterThan(one.dy));
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   // Same phone sizes as home_screen_test.dart.
   const sizes = [
     Size(390, 844),
@@ -95,36 +132,60 @@ void main() {
         await _pumpRoute(tester, size, route);
         expect(tester.takeException(), isNull);
         expect(find.byType(type), findsOneWidget);
-        expect(Directionality.of(tester.element(find.byType(type))), TextDirection.rtl);
+        expect(
+          Directionality.of(tester.element(find.byType(type))),
+          TextDirection.rtl,
+        );
         expect(find.byType(BunoPrimaryButton), findsOneWidget);
       });
     }
 
-    testWidgets('/station while renting (return mode): no overflow and RTL at $at', (tester) async {
-      await _pumpRoute(tester, size, '/');
-      await _startRental(tester);
-      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/station', arguments: 'BUN-01');
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(Directionality.of(tester.element(find.byType(StationScreen))), TextDirection.rtl);
-      expect(_primary(tester).label, 'حطيته في خانة 1');
-    });
+    testWidgets(
+      '/station while renting (return mode): no overflow and RTL at $at',
+      (tester) async {
+        await _pumpRoute(tester, size, '/');
+        await _startRental(tester);
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .pushNamed('/station', arguments: 'BUN-01');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          Directionality.of(tester.element(find.byType(StationScreen))),
+          TextDirection.rtl,
+        );
+        expect(_primary(tester).label, 'حطيته في خانة 1');
+      },
+    );
 
-    testWidgets('hour-warning sheet: no overflow and RTL at $at', (tester) async {
+    testWidgets('hour-warning sheet: no overflow and RTL at $at', (
+      tester,
+    ) async {
       await _pumpRoute(tester, size, '/rental');
       await _tapText(tester, 'تجربة: تنبيه الساعة');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(HourWarningSheet), findsOneWidget);
-      expect(Directionality.of(tester.element(find.byType(HourWarningSheet))), TextDirection.rtl);
+      expect(
+        Directionality.of(tester.element(find.byType(HourWarningSheet))),
+        TextDirection.rtl,
+      );
     });
   }
 
-  testWidgets('hour warning opens at 50 minutes; CTA goes to /return', (tester) async {
+  testWidgets('hour warning opens at 50 minutes; CTA goes to /return', (
+    tester,
+  ) async {
     await _pumpRoute(tester, const Size(390, 844), '/');
-    tester.state<NavigatorState>(find.byType(Navigator)).push(MaterialPageRoute<void>(
-          builder: (_) => const ActiveRentalScreen(initialElapsed: Duration(minutes: 49, seconds: 58)),
-        ));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const ActiveRentalScreen(
+              initialElapsed: Duration(minutes: 49, seconds: 58),
+            ),
+          ),
+        );
     await tester.pumpAndSettle();
     expect(find.byType(HourWarningSheet), findsNothing);
 
@@ -164,7 +225,9 @@ void main() {
     expect(find.byType(ReportScreen), findsOneWidget);
   });
 
-  testWidgets('/report: send needs a choice, then snackbar and back', (tester) async {
+  testWidgets('/report: send needs a choice, then snackbar and back', (
+    tester,
+  ) async {
     await _pumpRoute(tester, const Size(390, 844), '/report');
     expect(_primary(tester).onPressed, isNull);
     expect(find.text('العداد وقف من لحظة البلاغ.'), findsOneWidget);
@@ -190,7 +253,10 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/return');
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('الخانة المنوّرة رقم ${bay + 1}'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('الخانة المنوّرة رقم ${bay + 1}'),
+      findsOneWidget,
+    );
 
     await _tapText(tester, 'تجربة: حطيته في الخانة');
     await tester.pumpAndSettle();
@@ -230,43 +296,51 @@ void main() {
   // Regression: in profile/release builds the only way on from /return is
   // "nearest station" → /stations → /station, whose CTA used to open /confirm
   // and hit the "already renting" guard. It must return the unit instead.
-  testWidgets('active rental: /return → nearest station → pick a bay → returned', (tester) async {
-    await _pumpRoute(tester, const Size(390, 844), '/');
-    await _startRental(tester);
-    final dropoff = nearestReturnStation()!;
-    final emptyBays = [for (var i = 0; i < 8; i++) if (dropoff.bays[i] == null) i];
-    final bay = emptyBays.last;
+  testWidgets(
+    'active rental: /return → nearest station → pick a bay → returned',
+    (tester) async {
+      await _pumpRoute(tester, const Size(390, 844), '/');
+      await _startRental(tester);
+      final dropoff = nearestReturnStation()!;
+      final emptyBays = [
+        for (var i = 0; i < dropoff.bays.length; i++)
+          if (dropoff.bays[i] == null) i,
+      ];
+      final bay = emptyBays.last;
 
-    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/return');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ودّيني لأقرب محطة'));
-    await tester.pumpAndSettle();
-    expect(find.byType(StationsScreen), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/return');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ودّيني لأقرب محطة'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StationsScreen), findsOneWidget);
 
-    // The map preselects the nearest return station; its card opens /station.
-    await tester.tap(find.bySemanticsLabel(RegExp('^${dropoff.name}،')));
-    await tester.pumpAndSettle();
-    expect(find.byType(StationScreen), findsOneWidget);
-    expect(_primary(tester).label, 'حطيته في خانة ${emptyBays.first + 1}');
+      // The map preselects the nearest return station; its card opens /station.
+      await tester.tap(find.bySemanticsLabel(RegExp('^${dropoff.name}،')));
+      await tester.pumpAndSettle();
+      expect(find.byType(StationScreen), findsOneWidget);
+      expect(_primary(tester).label, 'حطيته في خانة ${emptyBays.first + 1}');
 
-    // Choose another empty bay; ready bays can't be picked for a return.
-    await tester.tap(find.bySemanticsLabel('خانة ${bay + 1} فاضية'));
-    await tester.pumpAndSettle();
-    expect(_primary(tester).label, 'حطيته في خانة ${bay + 1}');
+      // Choose another empty bay; ready bays can't be picked for a return.
+      await tester.tap(find.bySemanticsLabel('خانة ${bay + 1} فاضية'));
+      await tester.pumpAndSettle();
+      expect(_primary(tester).label, 'حطيته في خانة ${bay + 1}');
 
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pumpAndSettle();
-    expect(find.text('عندك إيجار شغّال بالفعل'), findsNothing);
-    expect(find.byType(VerifyingScreen), findsNothing);
-    expect(find.byType(ReturnDoneScreen), findsOneWidget);
-    expect(rentalSession.state, RentalState.returned);
-    expect(rentalSession.returnStation, dropoff);
-    expect(rentalSession.returnBayIndex, bay);
-    expect(dropoff.bays[bay], rentalSession.unitCharge);
-    expect(dropoff.units[bay], rentalSession.unit);
-  });
+      await tester.tap(find.byType(BunoPrimaryButton));
+      await tester.pumpAndSettle();
+      expect(find.text('عندك إيجار شغّال بالفعل'), findsNothing);
+      expect(find.byType(VerifyingScreen), findsNothing);
+      expect(find.byType(ReturnDoneScreen), findsOneWidget);
+      expect(rentalSession.state, RentalState.returned);
+      expect(rentalSession.returnStation, dropoff);
+      expect(rentalSession.returnBayIndex, bay);
+      expect(dropoff.bays[bay], rentalSession.unitCharge);
+      expect(dropoff.units[bay], rentalSession.unit);
+    },
+  );
 
-  testWidgets('active rental: a second rental is still blocked', (tester) async {
+  testWidgets('active rental: a second rental is still blocked', (
+    tester,
+  ) async {
     await _pumpRoute(tester, const Size(390, 844), '/');
     await _startRental(tester);
     final other = mockStations[3];
@@ -274,7 +348,9 @@ void main() {
 
     expect(() => rentalSession.unlock(other, bay), throwsStateError);
 
-    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/confirm', arguments: (other, bay));
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed('/confirm', arguments: (other, bay));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();
@@ -284,7 +360,9 @@ void main() {
     expect(other.bays[bay], isNotNull);
   });
 
-  testWidgets('/return: simulate does nothing without an active rental', (tester) async {
+  testWidgets('/return: simulate does nothing without an active rental', (
+    tester,
+  ) async {
     await _pumpRoute(tester, const Size(390, 844), '/return');
     await _tapText(tester, 'تجربة: حطيته في الخانة');
     await tester.pump();

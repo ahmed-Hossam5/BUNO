@@ -17,21 +17,25 @@ import 'home_screen_test.dart' show loadBunoFonts;
 import 'reduced_motion.dart';
 
 /// Home's location-off card (reference 110) and its button.
-const _pill = 'شغّل الموقع عشان نوريك الأقرب ليك';
-const _enable = 'شغّل الموقع';
+const _pill = 'فعّل اللوكيشن عشان نلاقيلك أقرب محطة';
+const _enable = 'فعّل اللوكيشن';
 
 /// Somewhere far from the default point (Alexandria).
 const _here = LatLng(31.2001, 29.9187);
 
+/// الخريطة, where the location shows.
 Future<void> _pumpHome(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844) * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(BunoApp(key: UniqueKey()));
+  await tester.pumpWidget(
+    BunoApp(key: UniqueKey(), initialRoute: AppRoutes.map),
+  );
   await tester.pumpAndSettle();
 }
 
-LatLng _mapUser(WidgetTester tester) => tester.widget<HomeMap>(find.byType(HomeMap)).user;
+LatLng _mapUser(WidgetTester tester) =>
+    tester.widget<HomeMap>(find.byType(HomeMap)).user;
 
 void main() {
   setUpAll(loadBunoFonts);
@@ -52,63 +56,100 @@ void main() {
       expect(walkMinutesBetween(a, a), 1, reason: 'never "0 min"');
     });
 
-    test('mock stations sit 150 m to 1 km around the first fix', () {
-      for (final s in mockStations) {
-        final d = distanceMeters(UserLocation.shared.origin, placeOf(s)!);
-        expect(d, inInclusiveRange(150, 1000), reason: s.code);
-      }
-      expect(mockStations.map((s) => s.code), ['BUN-01', 'BUN-02', 'BUN-03', 'BUN-04']);
-    });
+    test(
+      'mock stations sit 150 m to 1 km around the first fix, BUN-06 4.5 km out',
+      () {
+        for (final s in mockStations.where((s) => s.code != 'BUN-06')) {
+          final d = distanceMeters(UserLocation.shared.origin, placeOf(s)!);
+          expect(d, inInclusiveRange(150, 1000), reason: s.code);
+        }
+        expect(
+          distanceMeters(
+            UserLocation.shared.origin,
+            placeOf(mockStations.last)!,
+          ),
+          closeTo(4500, 10),
+        );
+        expect(mockStations.map((s) => s.code), [
+          'BUN-01',
+          'BUN-02',
+          'BUN-03',
+          'BUN-04',
+          'BUN-05',
+          'BUN-06',
+        ]);
+      },
+    );
   });
 
-  testWidgets('allowed: map on the real position, stations around it, no pill', (tester) async {
-    final location = useFakeLocation();
-    await _pumpHome(tester);
-    location.move(_here);
-    await tester.pumpAndSettle();
+  testWidgets(
+    'allowed: map on the real position, stations around it, no pill',
+    (tester) async {
+      final location = useFakeLocation();
+      await _pumpHome(tester);
+      location.move(_here);
+      await tester.pumpAndSettle();
 
-    expect(_mapUser(tester), _here);
-    expect(UserLocation.shared.origin, _here);
-    expect(distanceMeters(_here, placeOf(mockStations.first)!), closeTo(330, 2));
-    expect(find.bySemanticsLabel('4 دقايق مشي'), findsOneWidget);
-    expect(find.textContaining(_pill, findRichText: true), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      expect(_mapUser(tester), _here);
+      expect(UserLocation.shared.origin, _here);
+      expect(
+        distanceMeters(_here, placeOf(mockStations.first)!),
+        closeTo(330, 2),
+      );
+      expect(find.byType(HomeUserDot), findsOneWidget);
+      expect(find.textContaining(_pill, findRichText: true), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('denied: asks once, default point, pill opens settings, rest still works', (tester) async {
-    final location = useFakeLocation(access: LocationAccess.denied);
-    await _pumpHome(tester);
+  testWidgets(
+    'denied: asks once, default point, the button asks again, rest still works',
+    (tester) async {
+      final location = useFakeLocation(access: LocationAccess.denied);
+      await _pumpHome(tester);
 
-    expect(location.requests, 1);
-    expect(_mapUser(tester), mockUserLocation);
-    // No known location: no ring and no walk; the pins stay.
-    expect(find.bySemanticsLabel('4 دقايق مشي'), findsNothing);
-    expect(find.byType(HomeUserRing), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('أقرب محطة، التحرير')), findsOneWidget);
-    expect(find.text('الخريطة على وسط الحرم'), findsOneWidget);
-    await tester.tap(find.text(_enable));
-    await tester.pumpAndSettle();
-    expect(location.opened, [LocationAccess.denied]);
+      expect(location.requests, 1);
+      expect(_mapUser(tester), mockUserLocation);
+      // No known location: no dot; the station pins stay.
+      expect(find.byType(HomeUserDot), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^التحرير، ')), findsOneWidget);
+      await tester.tap(find.text(_enable));
+      await tester.pumpAndSettle();
+      expect(
+        location.requests,
+        2,
+        reason: 'still askable: the prompt again, not settings',
+      );
 
-    // Back from settings with location allowed: the pill goes.
-    location.access = LocationAccess.granted;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pumpAndSettle();
-    expect(find.textContaining(_pill, findRichText: true), findsNothing);
-    expect(location.requests, 1, reason: 'asked once per run');
-  });
+      // Back from settings with location allowed: the pill goes.
+      location.access = LocationAccess.granted;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(_pill, findRichText: true), findsNothing);
+      expect(
+        location.requests,
+        2,
+        reason: 'asked once per run, then once by the button',
+      );
+    },
+  );
 
-  testWidgets('location off: pill opens the location settings', (tester) async {
+  testWidgets('location off: the button opens the location settings', (
+    tester,
+  ) async {
     final location = useFakeLocation(access: LocationAccess.serviceOff);
     await _pumpHome(tester);
     expect(location.requests, 0);
     expect(find.textContaining(_pill, findRichText: true), findsOneWidget);
     await tester.tap(find.text(_enable));
+    await tester.pump();
     expect(location.opened, [LocationAccess.serviceOff]);
   });
 
-  testWidgets('moving: map follows, stations stay, walk times update', (tester) async {
+  testWidgets('moving: map follows, stations stay, walk times update', (
+    tester,
+  ) async {
     final location = useFakeLocation();
     await _pumpHome(tester);
     location.move(_here);
@@ -120,15 +161,28 @@ void main() {
     location.move(there);
     await tester.pumpAndSettle();
     expect(_mapUser(tester), there);
-    expect(placeOf(mockStations.first), tahrir, reason: 'stations stay around the first fix');
+    expect(
+      placeOf(mockStations.first),
+      tahrir,
+      reason: 'stations stay around the first fix',
+    );
     expect(mockStations.first.walkMinutes, 1);
 
     // /stations shows the new walk.
-    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(AppRoutes.stations);
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .pushNamed(AppRoutes.stations);
     await tester.pumpAndSettle();
     await tester.tap(find.text('قايمة'));
     await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is BunoText && w.text == 'مشي 1 د · 4 جاهزين'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is BunoText &&
+            w.text == 'مشي 1 د · ${mockStations.first.readyCount} جاهزين',
+      ),
+      findsOneWidget,
+    );
 
     // Location switched off on the way: back on the default point's walks, pill on home.
     location.switchOff();
@@ -137,30 +191,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('/permissions: the location switch asks for the real permission', (tester) async {
-    final location = useFakeLocation(access: LocationAccess.denied, afterRequest: LocationAccess.granted);
-    MockPermissions.reset();
-    addTearDown(MockPermissions.reset);
-    tester.view.physicalSize = const Size(390, 844) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    // Straight to /permissions: home would ask on its own.
-    await tester.pumpWidget(BunoApp(key: UniqueKey(), initialRoute: AppRoutes.permissions));
-    await tester.pumpAndSettle();
+  testWidgets(
+    '/permissions: the location switch asks for the real permission',
+    (tester) async {
+      final location = useFakeLocation(
+        access: LocationAccess.denied,
+        afterRequest: LocationAccess.granted,
+      );
+      MockPermissions.reset();
+      addTearDown(MockPermissions.reset);
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      // Straight to /permissions: home would ask on its own.
+      await tester.pumpWidget(
+        BunoApp(key: UniqueKey(), initialRoute: AppRoutes.permissions),
+      );
+      await tester.pumpAndSettle();
 
-    expect(MockPermissions.location.value, isFalse, reason: 'shows the real permission');
-    await tester.tap(find.byType(Switch).first);
-    await tester.pumpAndSettle();
-    expect(location.requests, 1);
-    expect(MockPermissions.location.value, isTrue);
-  });
+      expect(
+        MockPermissions.location.value,
+        isFalse,
+        reason: 'shows the real permission',
+      );
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      expect(location.requests, 1);
+      expect(MockPermissions.location.value, isTrue);
+    },
+  );
 
-  testWidgets('/permissions: refused for good opens the settings', (tester) async {
+  testWidgets('/permissions: refused for good opens the settings', (
+    tester,
+  ) async {
     final location = useFakeLocation(access: LocationAccess.blocked);
     MockPermissions.reset();
     addTearDown(MockPermissions.reset);
     // Straight to /permissions: home would ask on its own.
-    await tester.pumpWidget(BunoApp(key: UniqueKey(), initialRoute: AppRoutes.permissions));
+    await tester.pumpWidget(
+      BunoApp(key: UniqueKey(), initialRoute: AppRoutes.permissions),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(Switch).first);

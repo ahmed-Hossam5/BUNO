@@ -14,7 +14,7 @@ import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import 'ops_scaffold.dart';
 
-/// One station's 8 bays for the ops team (reference 93): unit id, charge,
+/// One station's bays for the ops team (reference 93): unit id, charge,
 /// temperature, health, and a lock on bays out of service. Tap a bay to
 /// select it, then open or lock it; "نقل" moves units to another station.
 /// Takes the station code (String) as `arguments`; default the first.
@@ -28,7 +28,8 @@ class OpsStationScreen extends StatefulWidget {
 }
 
 class _OpsStationScreenState extends State<OpsStationScreen> {
-  late final Station _station = stationByCode(widget.code) ?? mockStations.first;
+  late final Station _station =
+      stationByCode(widget.code) ?? mockStations.first;
 
   /// Starts on the first locked bay (the hot one), if any.
   late int? _selected = () {
@@ -54,11 +55,17 @@ class _OpsStationScreenState extends State<OpsStationScreen> {
             Flexible(
               child: OpsSubtitle(
                 online
-                    ? tr('${s.code} · آخر نبضة من ${MockOps.lastBeatSeconds} ث', '${s.code} · last beat ${MockOps.lastBeatSeconds}s ago')
+                    ? tr(
+                        '${s.code} · آخر نبضة من ${MockOps.lastBeatSeconds} ث',
+                        '${s.code} · last beat ${MockOps.lastBeatSeconds}s ago',
+                      )
                     : s.code,
               ),
             ),
-            Text(' · ', style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
+            Text(
+              ' · ',
+              style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
+            ),
             Text(
               online ? tr('متصلة', 'Online') : tr('مش متصلة', 'Offline'),
               style: BunoType.bodySm.copyWith(
@@ -75,6 +82,7 @@ class _OpsStationScreenState extends State<OpsStationScreen> {
           for (var row = 0; row < bays.length; row += 2) ...[
             IntrinsicHeight(
               child: Row(
+                textDirection: TextDirection.ltr,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = row; i < row + 2 && i < bays.length; i++) ...[
@@ -83,7 +91,9 @@ class _OpsStationScreenState extends State<OpsStationScreen> {
                       child: _BayCard(
                         bay: bays[i],
                         selected: _selected == i,
-                        onTap: () => setState(() => _selected = _selected == i ? null : i),
+                        onTap: () => setState(
+                          () => _selected = _selected == i ? null : i,
+                        ),
                       ),
                     ),
                   ],
@@ -103,7 +113,9 @@ class _OpsStationScreenState extends State<OpsStationScreen> {
               child: _Action(
                 label: tr('افتح خانة', 'Open bay'),
                 icon: BunoIcons.lock,
-                onPressed: bay != null && bay.locked ? () => _setLocked(false) : null,
+                onPressed: bay != null && bay.locked
+                    ? () => _setLocked(false)
+                    : null,
               ),
             ),
             const SizedBox(width: BunoSpace.s3),
@@ -111,7 +123,9 @@ class _OpsStationScreenState extends State<OpsStationScreen> {
               child: _Action(
                 label: tr('اقفل خانة', 'Lock bay'),
                 icon: BunoIcons.lock,
-                onPressed: bay != null && !bay.locked ? () => _setLocked(true) : null,
+                onPressed: bay != null && !bay.locked
+                    ? () => _setLocked(true)
+                    : null,
               ),
             ),
             const SizedBox(width: BunoSpace.s3),
@@ -136,7 +150,11 @@ class _OpsStationScreenState extends State<OpsStationScreen> {
 
 /// Secondary button, faded while it does nothing.
 class _Action extends StatelessWidget {
-  const _Action({required this.label, required this.icon, required this.onPressed});
+  const _Action({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
 
   final String label;
   final BunoIcons icon;
@@ -160,7 +178,11 @@ class _Action extends StatelessWidget {
 }
 
 class _BayCard extends StatelessWidget {
-  const _BayCard({required this.bay, required this.selected, required this.onTap});
+  const _BayCard({
+    required this.bay,
+    required this.selected,
+    required this.onTap,
+  });
 
   final OpsBay bay;
   final bool selected;
@@ -175,15 +197,20 @@ class _BayCard extends StatelessWidget {
     final border = selected
         ? BunoColors.primary
         : bay.hot
-            ? BunoColors.error
-            : BunoDark.border;
-    final lock = bay.locked ? tr('مقفولة', 'locked') : tr('شغّالة', 'in service');
+        ? BunoColors.error
+        : BunoDark.border;
+    final lock = bay.locked
+        ? tr('مقفولة', 'locked')
+        : tr('شغّالة', 'in service');
     return Semantics(
       selected: selected,
       button: true,
       label: unit == null
           ? tr('خانة $number فاضية، $lock', 'Bay $number empty, $lock')
-          : tr('خانة $number، ${unit.id}، ${bay.charge}%، $lock', 'Bay $number, ${unit.id}, ${bay.charge}%, $lock'),
+          : tr(
+              'خانة $number، ${unit.id}، ${bay.charge}%، $lock',
+              'Bay $number, ${unit.id}, ${bay.charge}%, $lock',
+            ),
       excludeSemantics: true,
       child: BunoPressable(
         onTap: onTap,
@@ -193,13 +220,19 @@ class _BayCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: BunoDark.card,
             borderRadius: BorderRadius.circular(BunoRadius.lg),
-            border: Border.all(color: border, width: selected ? BunoStroke.defaultWidth : BunoStroke.hairline),
+            border: Border.all(
+              color: border,
+              width: selected ? BunoStroke.defaultWidth : BunoStroke.hairline,
+            ),
           ),
           child: unit == null
               ? Center(
                   child: Text(
                     tr('فاضية', 'Empty'),
-                    style: BunoType.body.copyWith(fontWeight: FontWeight.w600, color: BunoDark.text_secondary),
+                    style: BunoType.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: BunoDark.text_secondary,
+                    ),
                   ),
                 )
               : Column(
@@ -211,19 +244,40 @@ class _BayCard extends StatelessWidget {
                           child: BunoText(
                             tr('خانة $number', 'Bay $number'),
                             maxLines: 1,
-                            style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoDark.text_secondary),
+                            style: BunoType.bodySm.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: BunoDark.text_secondary,
+                            ),
                           ),
                         ),
-                        if (bay.locked) const BunoIcon(BunoIcons.lock, size: BunoSize.iconSm, color: BunoColors.error),
+                        if (bay.locked)
+                          const BunoIcon(
+                            BunoIcons.lock,
+                            size: BunoSize.iconSm,
+                            color: BunoColors.error,
+                          ),
                       ],
                     ),
-                    BunoText(unit.id, maxLines: 1, style: BunoType.title.copyWith(fontWeight: FontWeight.w700)),
+                    BunoText(
+                      unit.id,
+                      maxLines: 1,
+                      style: BunoType.title.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     BunoText(
                       '${bay.charge}%',
-                      style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w700, color: chargeColor(bay.charge)),
+                      style: BunoType.bodySm.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: chargeColor(bay.charge),
+                      ),
                     ),
                     const SizedBox(height: BunoSpace.s1),
-                    BunoChargeBar(value: bay.charge! / 100, width: double.infinity, color: chargeColor(bay.charge)),
+                    BunoChargeBar(
+                      value: bay.charge! / 100,
+                      width: double.infinity,
+                      color: chargeColor(bay.charge),
+                    ),
                     const SizedBox(height: BunoSpace.s2),
                     Row(
                       children: [
@@ -231,7 +285,9 @@ class _BayCard extends StatelessWidget {
                           opsDegrees(bay.temperature!),
                           style: BunoType.caption.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: bay.hot ? BunoColors.error : BunoDark.text_secondary,
+                            color: bay.hot
+                                ? BunoColors.error
+                                : BunoDark.text_secondary,
                           ),
                         ),
                         const Spacer(),
@@ -240,7 +296,9 @@ class _BayCard extends StatelessWidget {
                           maxLines: 1,
                           style: BunoType.caption.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: bay.worn ? BunoColors.warning : BunoDark.text_secondary,
+                            color: bay.worn
+                                ? BunoColors.warning
+                                : BunoDark.text_secondary,
                           ),
                         ),
                       ],

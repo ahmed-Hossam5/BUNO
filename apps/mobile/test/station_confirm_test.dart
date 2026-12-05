@@ -17,13 +17,20 @@ import 'fake_scan_camera.dart';
 import 'home_screen_test.dart' show loadBunoFonts;
 import 'reduced_motion.dart';
 
-Future<void> _pumpRoute(WidgetTester tester, Size size, String route, [Object? args]) async {
+Future<void> _pumpRoute(
+  WidgetTester tester,
+  Size size,
+  String route, [
+  Object? args,
+]) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(BunoApp(key: UniqueKey()));
   await tester.pumpAndSettle();
-  tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route, arguments: args);
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(route, arguments: args);
   await tester.pumpAndSettle();
 }
 
@@ -59,11 +66,15 @@ void main() {
     testWidgets('/station: no overflow and RTL at $label', (tester) async {
       await _pumpRoute(tester, size, '/station', 'BUN-01');
       expect(tester.takeException(), isNull);
-      expect(Directionality.of(tester.element(find.byType(StationScreen))), TextDirection.rtl);
-      // Bay 1 sits on the right in RTL, bay 4 on the left.
+      expect(
+        Directionality.of(tester.element(find.byType(StationScreen))),
+        TextDirection.rtl,
+      );
+      // Physical bay positions stay left-to-right even in Arabic.
       final bay1 = tester.getCenter(find.bySemanticsLabel('خانة 1، 92%'));
-      final bay4 = tester.getCenter(find.bySemanticsLabel('خانة 4، 71%'));
-      expect(bay1.dx, greaterThan(bay4.dx));
+      final bay4 = tester.getCenter(find.bySemanticsLabel('خانة 4 فاضية'));
+      expect(bay1.dx, lessThan(bay4.dx));
+      expect(bay1.dy, lessThan(bay4.dy));
     });
 
     testWidgets('/station not found: no overflow at $label', (tester) async {
@@ -75,7 +86,10 @@ void main() {
     testWidgets('/confirm: no overflow and RTL at $label', (tester) async {
       await _pumpRoute(tester, size, '/confirm', (mockStations.first, 0));
       expect(tester.takeException(), isNull);
-      expect(Directionality.of(tester.element(find.byType(ConfirmScreen))), TextDirection.rtl);
+      expect(
+        Directionality.of(tester.element(find.byType(ConfirmScreen))),
+        TextDirection.rtl,
+      );
     });
 
     testWidgets('low-balance sheet: no overflow at $label', (tester) async {
@@ -97,11 +111,16 @@ void main() {
     expect(chargeColor(null), BunoDark.border);
   });
 
-  testWidgets('/station: 8 bay tiles, best-bay CTA opens /confirm', (tester) async {
+  testWidgets('/station: 4 bay tiles, best-bay CTA opens /confirm', (
+    tester,
+  ) async {
     await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-01');
     expect(find.text('محطة التحرير'), findsOneWidget);
-    expect(find.byType(BunoBayTile), findsNWidgets(8));
-    expect(find.textContaining('\u20664\u2069 جاهزين', findRichText: true), findsOneWidget);
+    expect(find.byType(BunoBayTile), findsNWidgets(4));
+    expect(
+      find.textContaining('\u20662\u2069 جاهزين', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('[السعر]'), findsOneWidget);
     expect(_cta(tester), 'خد الـ 92%');
 
@@ -112,39 +131,56 @@ void main() {
     expect(confirm.bayIndex, 0);
   });
 
-  testWidgets('/station: tapping a ready bay picks it, low and empty bays do nothing', (tester) async {
-    await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-01');
-    BunoBayTile tile(int n) => tester.widget<BunoBayTile>(find.byType(BunoBayTile).at(n - 1));
-    expect(tile(1).selected, isTrue);
+  testWidgets(
+    '/station: tapping a ready bay picks it, low and empty bays do nothing',
+    (tester) async {
+      await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-01');
+      BunoBayTile tile(int n) =>
+          tester.widget<BunoBayTile>(find.byType(BunoBayTile).at(n - 1));
+      expect(tile(1).selected, isTrue);
 
-    // Bay 3 holds 15%, bay 5 is empty: not tappable.
-    expect(tile(3).onTap, isNull);
-    expect(tile(5).onTap, isNull);
-    double opacity(int n) => tester
-        .widget<Opacity>(find.descendant(of: find.byType(BunoBayTile).at(n - 1), matching: find.byType(Opacity)))
-        .opacity;
-    expect(opacity(3), BunoBayTile.lowOpacity);
-    expect([opacity(1), opacity(5)], [1, 1]);
-    await tester.tap(find.bySemanticsLabel('خانة 3، 15%'));
-    await tester.tap(find.bySemanticsLabel('خانة 5 فاضية'));
-    await tester.pumpAndSettle();
-    expect(_cta(tester), 'خد الـ 92%');
-    expect(tile(1).selected, isTrue);
+      // Bay 3 holds 15%, bay 4 is empty: not tappable.
+      expect(tile(3).onTap, isNull);
+      expect(tile(4).onTap, isNull);
+      double opacity(int n) => tester
+          .widget<Opacity>(
+            find.descendant(
+              of: find.byType(BunoBayTile).at(n - 1),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .opacity;
+      expect(opacity(3), BunoBayTile.lowOpacity);
+      expect([opacity(1), opacity(4)], [1, 1]);
+      await tester.tap(find.bySemanticsLabel('خانة 3، 15%'));
+      await tester.tap(find.bySemanticsLabel('خانة 4 فاضية'));
+      await tester.pumpAndSettle();
+      expect(_cta(tester), 'خد الـ 92%');
+      expect(tile(1).selected, isTrue);
 
-    await tester.tap(find.bySemanticsLabel('خانة 2، 88%'));
-    await tester.pumpAndSettle();
-    expect(tile(2).selected, isTrue);
-    expect(tile(1).selected, isFalse);
-    expect(_cta(tester), 'خد الـ 88%');
+      await tester.tap(find.bySemanticsLabel('خانة 2، 88%'));
+      await tester.pumpAndSettle();
+      expect(tile(2).selected, isTrue);
+      expect(tile(1).selected, isFalse);
+      expect(_cta(tester), 'خد الـ 88%');
 
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pumpAndSettle();
-    expect(tester.widget<ConfirmScreen>(find.byType(ConfirmScreen)).bayIndex, 1);
-  });
+      await tester.tap(find.byType(BunoPrimaryButton));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ConfirmScreen>(find.byType(ConfirmScreen)).bayIndex,
+        1,
+      );
+    },
+  );
 
   testWidgets('/station: empty station has no CTA action', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-03');
-    expect(tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).onPressed, isNull);
+    expect(
+      tester
+          .widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton))
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('/station not found: scan again opens /scan', (tester) async {
@@ -154,7 +190,9 @@ void main() {
     expect(find.byType(ScanScreen), findsOneWidget);
   });
 
-  testWidgets('/confirm: CTA verifies, then unlocks and opens /unlocking', (tester) async {
+  testWidgets('/confirm: CTA verifies, then unlocks and opens /unlocking', (
+    tester,
+  ) async {
     rentalSession.balance = 50;
     final station = mockStations[3];
     await _pumpRoute(tester, const Size(390, 844), '/confirm', (station, 2));
@@ -164,7 +202,11 @@ void main() {
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();
     expect(find.byType(VerifyingScreen), findsOneWidget);
-    expect(rentalSession.state, RentalState.idle, reason: 'nothing unlocks before the checks pass');
+    expect(
+      rentalSession.state,
+      RentalState.idle,
+      reason: 'nothing unlocks before the checks pass',
+    );
     for (var i = 0; i < 4; i++) {
       await tester.pump(VerifyingScreen.checkDuration);
     }
@@ -181,22 +223,27 @@ void main() {
     expect(rentalSession.state, RentalState.released);
   });
 
-  testWidgets('/confirm: low balance shows sheet, chip + CTA open /topup', (tester) async {
-    rentalSession.balance = mockMinBalance - 1;
-    await _pumpRoute(tester, const Size(390, 844), '/confirm', (mockStations.first, 0));
-    await tester.tap(find.byType(BunoPrimaryButton));
-    await tester.pumpAndSettle();
-    expect(rentalSession.state, RentalState.idle);
-    expect(find.text('رصيدك مش مكفّي'), findsOneWidget);
-    expect(_cta(tester), 'اشحن 100');
+  testWidgets(
+    '/confirm: low balance shows the sheet, "اشحن دلوقتي" opens /topup',
+    (tester) async {
+      rentalSession.balance = mockMinBalance - 1;
+      await _pumpRoute(tester, const Size(390, 844), '/confirm', (
+        mockStations.first,
+        0,
+      ));
+      await tester.tap(find.byType(BunoPrimaryButton));
+      await tester.pumpAndSettle();
+      expect(rentalSession.state, RentalState.idle);
+      expect(find.text('رصيدك مش كفاية'), findsOneWidget);
+      expect(_cta(tester), 'اشحن دلوقتي');
 
-    await tester.tap(find.textContaining('200', findRichText: true).first);
-    await tester.pumpAndSettle();
-    expect(_cta(tester), 'اشحن 200');
-
-    await tester.tap(find.byType(BunoPrimaryButton).last);
-    await tester.pumpAndSettle();
-    expect(find.byType(LowBalanceSheet), findsNothing);
-    expect(tester.widget<TopupScreen>(find.byType(TopupScreen)).amount, 200);
-  });
+      await tester.tap(find.byType(BunoPrimaryButton).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(LowBalanceSheet), findsNothing);
+      expect(
+        tester.widget<TopupScreen>(find.byType(TopupScreen)).amount,
+        isNull,
+      );
+    },
+  );
 }

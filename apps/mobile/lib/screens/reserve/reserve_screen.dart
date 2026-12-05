@@ -26,7 +26,8 @@ class ReserveScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = station ?? Repos.stations.nearestReady() ?? Repos.stations.all.first;
+    final s =
+        station ?? Repos.stations.nearestReady() ?? Repos.stations.all.first;
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -53,7 +54,9 @@ class ReserveScreen extends StatelessWidget {
               ),
               BunoPrimaryButton(
                 label: tr('احجز وودّيني للمحطة', 'Reserve and take me there'),
-                onPressed: s.bestBayIndex == null ? null : () => _reserve(context, s),
+                onPressed: s.bestBayIndex == null
+                    ? null
+                    : () => _reserve(context, s),
               ),
             ],
           ),
@@ -87,13 +90,28 @@ class _StationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 BunoText(station.name, style: BunoType.title),
-                BunoText(tr('[المسافة] · [الوقت] مشي', '[Distance] · [Time] walk'), style: secondary),
                 BunoText(
-                  tr('${station.readyCount} وحدات جاهزة', '${station.readyCount} units ready'),
-                  style: BunoType.bodySm.copyWith(color: BunoColors.primary, fontWeight: FontWeight.w600),
+                  tr('[المسافة] · [الوقت] مشي', '[Distance] · [Time] walk'),
+                  style: secondary,
+                ),
+                BunoText(
+                  tr(
+                    '${station.readyCount} وحدات جاهزة',
+                    '${station.readyCount} units ready',
+                  ),
+                  style: BunoType.bodySm.copyWith(
+                    color: BunoColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: BunoSpace.s1),
-                BunoText(tr('هنقفل خانة واحدة باسمك لحد ما توصل.', "We'll hold one bay in your name until you arrive."), style: secondary),
+                BunoText(
+                  tr(
+                    'هنقفل خانة واحدة باسمك لحد ما توصل.',
+                    "We'll hold one bay in your name until you arrive.",
+                  ),
+                  style: secondary,
+                ),
               ],
             ),
           ),
@@ -131,24 +149,36 @@ class _BayGrid extends StatelessWidget {
           width: isHeld ? BunoStroke.defaultWidth : BunoStroke.hairline,
         ),
       ),
-      child: isHeld ? const BunoIcon(BunoIcons.lock, size: BunoSize.iconSm, color: BunoColors.primary) : null,
+      child: isHeld
+          ? const BunoIcon(
+              BunoIcons.lock,
+              size: BunoSize.iconSm,
+              color: BunoColors.primary,
+            )
+          : null,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final perRow = (bays / 2).ceil();
+    const perRow = 2;
     Widget row(int from) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = from; i < from + perRow && i < bays; i++) ...[
-              if (i > from) const SizedBox(width: _gap),
-              _cell(i),
-            ],
-          ],
-        );
+      textDirection: TextDirection.ltr,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = from; i < from + perRow && i < bays; i++) ...[
+          if (i > from) const SizedBox(width: _gap),
+          _cell(i),
+        ],
+      ],
+    );
     return Semantics(
-      label: held == null ? tr('مفيش خانة جاهزة', 'No bay ready') : tr('خانة ${held! + 1} هتتحجز ليك', 'Bay ${held! + 1} will be held for you'),
+      label: held == null
+          ? tr('مفيش خانة جاهزة', 'No bay ready')
+          : tr(
+              'خانة ${held! + 1} هتتحجز ليك',
+              'Bay ${held! + 1} will be held for you',
+            ),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(BunoSpace.s2),
@@ -159,7 +189,12 @@ class _BayGrid extends StatelessWidget {
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [row(0), const SizedBox(height: _gap * 2), row(perRow)],
+          children: [
+            for (var start = 0; start < bays; start += perRow) ...[
+              if (start > 0) const SizedBox(height: _gap * 2),
+              row(start),
+            ],
+          ],
         ),
       ),
     );
@@ -188,18 +223,31 @@ class _HoldCard extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: BunoDark.on_primary, width: BunoStroke.emphasis),
+              border: Border.all(
+                color: BunoDark.on_primary,
+                width: BunoStroke.emphasis,
+              ),
             ),
-            child: const BunoIcon(BunoIcons.lock, size: BunoSize.iconLg, color: BunoDark.on_primary),
+            child: const BunoIcon(
+              BunoIcons.lock,
+              size: BunoSize.iconLg,
+              color: BunoDark.on_primary,
+            ),
           ),
           const SizedBox(width: BunoSpace.s4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BunoText(tr('[المدة] محجوزة ليك', 'Held for you for [duration]'), style: BunoType.title.copyWith(color: BunoDark.on_primary)),
                 BunoText(
-                  tr('كفاية تمشي [الوقت] للمحطة براحتك', 'Enough to walk the [time] to the station calmly'),
+                  tr('[المدة] محجوزة ليك', 'Held for you for [duration]'),
+                  style: BunoType.title.copyWith(color: BunoDark.on_primary),
+                ),
+                BunoText(
+                  tr(
+                    'كفاية تمشي [الوقت] للمحطة براحتك',
+                    'Enough to walk the [time] to the station calmly',
+                  ),
                   style: BunoType.bodySm.copyWith(color: BunoDark.on_primary),
                 ),
               ],
@@ -216,8 +264,14 @@ class _RulesCard extends StatelessWidget {
   const _RulesCard();
 
   static List<String> get _rules => [
-    tr('العدّاد بتاع الإيجار مش بيبدأ غير لما تمسح وتاخد الوحدة', "The rental timer doesn't start until you scan and take the unit"),
-    tr('لو مجتش في [المدة]، الحجز بيتلغي لوحده', "If you don't come within [duration], the reservation cancels itself"),
+    tr(
+      'العدّاد بتاع الإيجار مش بيبدأ غير لما تمسح وتاخد الوحدة',
+      "The rental timer doesn't start until you scan and take the unit",
+    ),
+    tr(
+      'لو مجتش في [المدة]، الحجز بيتلغي لوحده',
+      "If you don't come within [duration], the reservation cancels itself",
+    ),
     tr('حجز واحد بس في نفس الوقت', 'Only one reservation at a time'),
   ];
 
@@ -239,11 +293,20 @@ class _RulesCard extends StatelessWidget {
               children: [
                 const Padding(
                   padding: EdgeInsets.only(top: 2),
-                  child: BunoIcon(BunoIcons.check, size: BunoSize.iconSm, color: BunoColors.primary),
+                  child: BunoIcon(
+                    BunoIcons.check,
+                    size: BunoSize.iconSm,
+                    color: BunoColors.primary,
+                  ),
                 ),
                 const SizedBox(width: BunoSpace.s2),
                 Expanded(
-                  child: BunoText(rule, style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
+                  child: BunoText(
+                    rule,
+                    style: BunoType.bodySm.copyWith(
+                      color: BunoDark.text_secondary,
+                    ),
+                  ),
                 ),
               ],
             ),

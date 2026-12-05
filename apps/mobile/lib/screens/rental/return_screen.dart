@@ -10,15 +10,18 @@ import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
+import '../../widgets/buno_text.dart';
 import '../../widgets/buno_title_bar.dart';
 import '../../l10n/buno_locale.dart';
 
 /// /return (reference 10_return_how): how to put the unit back, with the
-/// station's 2×4 bays and one empty bay lit. A debug-only link simulates the
+/// station's data-driven bays and one empty bay lit. A debug-only link simulates the
 /// return into the nearest station and opens /return/done; another shows
 /// the station-full state (reference 30_state_station_full).
 class ReturnScreen extends StatefulWidget {
-  const ReturnScreen({super.key});
+  const ReturnScreen({super.key, this.station});
+
+  final Station? station;
 
   static const _cellWidth = 52.0;
   static const _cellHeight = 84.0;
@@ -38,18 +41,20 @@ class _ReturnScreenState extends State<ReturnScreen> {
   bool _full = false;
 
   void _openNearest() => Navigator.of(context).pushNamed(
-        AppRoutes.stations,
-        arguments: Repos.stations.nearestReturn()?.code,
-      );
+    AppRoutes.stations,
+    arguments: Repos.stations.nearestReturn()?.code,
+  );
 
   void _toast(String text) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   void _simulateReturn() {
@@ -60,7 +65,10 @@ class _ReturnScreenState extends State<ReturnScreen> {
     }
     rentalSession.returnTo(station, station.firstEmptyBay!);
     rentalSession.finish(cost: 0);
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.returnDone, ModalRoute.withName(AppRoutes.home));
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.returnDone,
+      ModalRoute.withName(AppRoutes.home),
+    );
   }
 
   @override
@@ -73,18 +81,35 @@ class _ReturnScreenState extends State<ReturnScreen> {
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
             child: BunoEmptyState(
               header: BunoTitleBar(tr('الإرجاع', 'Return')),
-              icon: const BunoLottieIcon(name: 'warning', size: 40, color: BunoColors.warning, playKey: 0),
+              icon: const BunoLottieIcon(
+                name: 'warning',
+                size: 40,
+                color: BunoColors.warning,
+                playKey: 0,
+              ),
               title: tr('المحطة مليانة', 'Station is full'),
-              body: tr('مفيش خانة فاضية هنا. وقّفنا العدّاد [المدة] لحد ما توصل لمحطة تانية، ', "No free bay here. We've paused the timer for [duration] while you get to another station, ") +
-                  tr('فمش هتدفع عن وقت المشي.', "so you won't pay for the walk."),
-              actionLabel: tr('ودّيني لأقرب محطة فيها مكان', 'Take me to the nearest station with space'),
+              body:
+                  tr(
+                    'مفيش خانة فاضية هنا. وقّفنا العدّاد [المدة] لحد ما توصل لمحطة تانية، ',
+                    "No free bay here. We've paused the timer for [duration] while you get to another station, ",
+                  ) +
+                  tr(
+                    'فمش هتدفع عن وقت المشي.',
+                    "so you won't pay for the walk.",
+                  ),
+              actionLabel: tr(
+                'ودّيني لأقرب محطة فيها مكان',
+                'Take me to the nearest station with space',
+              ),
               onAction: _openNearest,
             ),
           ),
         ),
       );
     }
-    final lit = ReturnScreen.litBay;
+    final station = widget.station ?? Repos.stations.nearestReturn();
+    final lit = station?.firstEmptyBay;
+    final count = station?.bays.length ?? 0;
     return Scaffold(
       backgroundColor: BunoDark.background,
       body: SafeArea(
@@ -102,18 +127,39 @@ class _ReturnScreenState extends State<ReturnScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Semantics(
-                          label: tr('الخانة المنوّرة رقم ${lit + 1}', 'Lit bay number ${lit + 1}'),
+                          label: lit == null
+                              ? tr('مفيش خانة فاضية', 'No free bay')
+                              : tr(
+                                  'الخانة المنوّرة رقم ${lit + 1}',
+                                  'Lit bay number ${lit + 1}',
+                                ),
                           excludeSemantics: true,
                           child: Column(
                             children: [
-                              for (var row = 0; row < 2; row++) ...[
+                              for (
+                                var row = 0;
+                                row < (count / 2).ceil();
+                                row++
+                              ) ...[
                                 if (row > 0) const SizedBox(height: _gap),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
+                                  textDirection: TextDirection.ltr,
                                   children: [
-                                    for (var col = 0; col < 4; col++) ...[
+                                    for (var col = 0; col < 2; col++) ...[
                                       if (col > 0) const SizedBox(width: _gap),
-                                      _BayCell(lit: row * 4 + col == lit),
+                                      if (row * 2 + col < count)
+                                        _BayCell(
+                                          key: ValueKey(
+                                            'return-bay-${row * 2 + col + 1}',
+                                          ),
+                                          number: row * 2 + col + 1,
+                                          lit: row * 2 + col == lit,
+                                        )
+                                      else
+                                        const SizedBox(
+                                          width: ReturnScreen._cellWidth,
+                                        ),
                                     ],
                                   ],
                                 ),
@@ -122,10 +168,17 @@ class _ReturnScreenState extends State<ReturnScreen> {
                           ),
                         ),
                         const SizedBox(height: BunoSpace.s6),
-                        Text(tr('حطه في الخانة المنوّرة', 'Put it in the lit bay'), textAlign: TextAlign.center, style: BunoType.h2),
+                        Text(
+                          tr('حطه في الخانة المنوّرة', 'Put it in the lit bay'),
+                          textAlign: TextAlign.center,
+                          style: BunoType.h2,
+                        ),
                         const SizedBox(height: BunoSpace.s2),
                         Text(
-                          tr('أي محطة بونو. الكابل يدخل الأول، والخانة هتتقفل لوحدها.', 'Any Buno station. Cable goes in first, and the bay locks by itself.'),
+                          tr(
+                            'أي محطة بونو. الكابل يدخل الأول، والخانة هتتقفل لوحدها.',
+                            'Any Buno station. Cable goes in first, and the bay locks by itself.',
+                          ),
                           textAlign: TextAlign.center,
                           style: BunoType.bodySm.copyWith(
                             color: BunoDark.text_secondary,
@@ -135,7 +188,10 @@ class _ReturnScreenState extends State<ReturnScreen> {
                         if (kDebugMode) ...[
                           const SizedBox(height: BunoSpace.s3),
                           BunoTextLink(
-                            tr('تجربة: حطيته في الخانة', 'Test: I put it in the bay'),
+                            tr(
+                              'تجربة: حطيته في الخانة',
+                              'Test: I put it in the bay',
+                            ),
                             onTap: _simulateReturn,
                             color: BunoColors.info,
                           ),
@@ -151,8 +207,14 @@ class _ReturnScreenState extends State<ReturnScreen> {
                 ),
               ),
               BunoPrimaryButton(
-                label: tr('ودّيني لأقرب محطة', 'Take me to the nearest station'),
-                leading: const BunoLottieIcon(name: 'navigate', color: BunoDark.on_primary),
+                label: tr(
+                  'ودّيني لأقرب محطة',
+                  'Take me to the nearest station',
+                ),
+                leading: const BunoLottieIcon(
+                  name: 'navigate',
+                  color: BunoDark.on_primary,
+                ),
                 onPressed: _openNearest,
               ),
               const SizedBox(height: BunoSpace.s2),
@@ -169,7 +231,9 @@ class _ReturnScreenState extends State<ReturnScreen> {
 }
 
 class _BayCell extends StatelessWidget {
-  const _BayCell({required this.lit});
+  const _BayCell({super.key, required this.lit, required this.number});
+
+  final int number;
 
   final bool lit;
 
@@ -178,12 +242,19 @@ class _BayCell extends StatelessWidget {
     return Container(
       width: ReturnScreen._cellWidth,
       height: ReturnScreen._cellHeight,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: lit ? BunoColors.primary_soft : BunoDark.card,
         borderRadius: BorderRadius.circular(BunoRadius.md),
-        border: lit ? Border.all(color: BunoColors.primary, width: BunoStroke.defaultWidth) : null,
+        border: lit
+            ? Border.all(
+                color: BunoColors.primary,
+                width: BunoStroke.defaultWidth,
+              )
+            : null,
         boxShadow: lit ? const [BunoElevation.glow] : null,
       ),
+      child: BunoText('$number', style: BunoType.title),
     );
   }
 }

@@ -2,23 +2,44 @@ import 'package:buno/data/mock_rental.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Fresh stations per test: bays change as units are taken and returned.
-Station _pickup() => Station(id: 'a', code: 'BUN-91', name: 'A', walkMinutes: 3, bays: [80, 95, null]);
-Station _dropoff() => Station(id: 'b', code: 'BUN-92', name: 'B', walkMinutes: 8, bays: [70, null]);
+Station _pickup() => Station(
+  id: 'a',
+  code: 'BUN-91',
+  name: 'A',
+  walkMinutes: 3,
+  bays: [80, 95, null],
+);
+Station _dropoff() => Station(
+  id: 'b',
+  code: 'BUN-92',
+  name: 'B',
+  walkMinutes: 8,
+  bays: [70, null],
+);
 
 void main() {
-  test('mock stations: four, with empty bays as null', () {
-    expect(mockStations, hasLength(4));
-    // BUN-01: 15% and 9% are below minReadyCharge, so not ready.
-    expect(mockStations[0].readyCount, 4);
-    expect(mockStations[0].emptyCount, 2);
+  test('mock stations: six, with empty bays as null', () {
+    expect(mockStations, hasLength(6));
+    // The four-bay prototype includes one low unit and one empty bay.
+    expect(mockStations[0].readyCount, 2);
+    expect(mockStations[0].emptyCount, 1);
     expect(mockStations[1].readyCount, 0, reason: 'only 15% and 9% units');
     expect(mockStations[3].readyCount, 5);
     expect(mockStations[2].readyCount, 0);
-    expect(mockStations.every((s) => s.bays.length == 8), isTrue);
+    expect(mockStations.first.bays, hasLength(4));
+    expect(mockStations.first.units, hasLength(4));
+    expect(mockStations[1].bays, hasLength(8));
   });
 
   test('stations by code, best bay', () {
-    expect(mockStations.map((s) => s.code), ['BUN-01', 'BUN-02', 'BUN-03', 'BUN-04']);
+    expect(mockStations.map((s) => s.code), [
+      'BUN-01',
+      'BUN-02',
+      'BUN-03',
+      'BUN-04',
+      'BUN-05',
+      'BUN-06',
+    ]);
     expect(stationByCode('BUN-02'), same(mockStations[1]));
     expect(stationByCode('bun04'), same(mockStations[3]));
     expect(stationByCode('https://buno.app/s/BUN-01'), same(mockStations[0]));
@@ -30,24 +51,40 @@ void main() {
   });
 
   test('top charge: best ready, else best low, null when empty', () {
-    expect(mockStations.map((s) => s.topCharge), [92, 15, null, 41]);
+    expect(mockStations.map((s) => s.topCharge), [92, 15, null, 41, 81, 90]);
     expect(mockStations[1].bestCharge, isNull);
   });
 
   test('units below minReadyCharge are not ready, never the best bay', () {
-    final s = Station(id: 'c', code: 'BUN-93', name: 'C', walkMinutes: 1, bays: [19, 20, null]);
+    final s = Station(
+      id: 'c',
+      code: 'BUN-93',
+      name: 'C',
+      walkMinutes: 1,
+      bays: [19, 20, null],
+    );
     expect([s.isReady(0), s.isReady(1), s.isReady(2)], [false, true, false]);
     expect(s.readyCount, 1);
     expect(s.emptyCount, 1);
     expect(s.bestBayIndex, 1);
-    final low = Station(id: 'd', code: 'BUN-94', name: 'D', walkMinutes: 1, bays: [5, 19, null]);
+    final low = Station(
+      id: 'd',
+      code: 'BUN-94',
+      name: 'D',
+      walkMinutes: 1,
+      bays: [5, 19, null],
+    );
     expect(low.readyCount, 0);
     expect(low.bestBayIndex, isNull);
   });
 
   test('idle -> unlocking -> released -> active -> returned -> idle', () async {
     var now = DateTime(2026, 10, 24, 12);
-    final session = RentalSession(balance: 50, unlockDelay: Duration.zero, clock: () => now);
+    final session = RentalSession(
+      balance: 50,
+      unlockDelay: Duration.zero,
+      clock: () => now,
+    );
     final states = <RentalState>[];
     session.addListener(() => states.add(session.state));
     final pickup = _pickup();
@@ -101,20 +138,25 @@ void main() {
     ]);
   });
 
-  test('cancelling while released charges nothing and leaves the bay full', () async {
-    final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
-    final pickup = _pickup();
+  test(
+    'cancelling while released charges nothing and leaves the bay full',
+    () async {
+      final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
+      final pickup = _pickup();
 
-    await session.unlock(pickup, 0);
-    session.reset();
+      await session.unlock(pickup, 0);
+      session.reset();
 
-    expect(session.state, RentalState.idle);
-    expect(session.balance, 50);
-    expect(pickup.bays, [80, 95, null]);
-  });
+      expect(session.state, RentalState.idle);
+      expect(session.balance, 50);
+      expect(pickup.bays, [80, 95, null]);
+    },
+  );
 
   test('cancelling while unlocking stays idle once the delay ends', () async {
-    final session = RentalSession(unlockDelay: const Duration(milliseconds: 10));
+    final session = RentalSession(
+      unlockDelay: const Duration(milliseconds: 10),
+    );
 
     final unlocking = session.unlock(_pickup(), 0);
     session.reset();
@@ -139,16 +181,34 @@ void main() {
 
     session.confirmPickup();
     expect(() => session.reset(), throwsStateError);
-    expect(() => session.finish(), throwsStateError, reason: 'not returned yet');
-    expect(() => session.returnTo(dropoff, 0), throwsArgumentError, reason: 'bay is full');
+    expect(
+      () => session.finish(),
+      throwsStateError,
+      reason: 'not returned yet',
+    );
+    expect(
+      () => session.returnTo(dropoff, 0),
+      throwsArgumentError,
+      reason: 'bay is full',
+    );
 
     session.returnTo(dropoff, 1);
-    expect(() => session.returnTo(pickup, 0), throwsStateError, reason: 'already returned');
+    expect(
+      () => session.returnTo(pickup, 0),
+      throwsStateError,
+      reason: 'already returned',
+    );
   });
 
   test('unlock rejects a unit below minReadyCharge', () async {
     final session = RentalSession(unlockDelay: Duration.zero);
-    final station = Station(id: 'e', code: 'BUN-95', name: 'E', walkMinutes: 1, bays: [19, 20]);
+    final station = Station(
+      id: 'e',
+      code: 'BUN-95',
+      name: 'E',
+      walkMinutes: 1,
+      bays: [19, 20],
+    );
 
     await expectLater(session.unlock(station, 0), throwsArgumentError);
     expect(session.state, RentalState.idle);
