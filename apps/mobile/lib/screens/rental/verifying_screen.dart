@@ -76,23 +76,16 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
           return;
         }
         _unlocking = true;
-        await rentalSession
-            .unlock(widget.station, widget.bayIndex)
-            .timeout(const Duration(seconds: 10));
+        await rentalSession.unlock(widget.station, widget.bayIndex);
         _unlocking = false;
         if (!mounted) return;
-        if (rentalSession.state != RentalState.unlocking &&
-            rentalSession.state != RentalState.released) {
+        if (rentalSession.state != RentalState.released) {
           throw const UnlockFailedError();
         }
         Navigator.of(context).pushReplacementNamed(AppRoutes.unlocking);
       } on RentalError catch (error) {
         _unlocking = false;
         if (mounted) setState(() => _error = error);
-      } on TimeoutException {
-        _unlocking = false;
-        if (rentalSession.state == RentalState.unlocking) rentalSession.reset();
-        if (mounted) setState(() => _error = const UnlockFailedError());
       }
     });
   }

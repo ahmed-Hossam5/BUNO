@@ -1,4 +1,5 @@
 import 'package:buno/data/mock_rental.dart';
+import 'package:buno/data/mock_station_info.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/rental/unlocking_screen.dart';
 import 'package:buno/screens/rental/verifying_screen.dart';
@@ -240,6 +241,33 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(rentalSession.state, RentalState.released);
+  });
+
+  testWidgets('/confirm: repeated submit starts one unlock operation', (
+    tester,
+  ) async {
+    stationClock = () => DateTime(2026, 11, 9, 12);
+    addTearDown(() => stationClock = DateTime.now);
+    rentalSession.setBalance(50);
+    await _pumpRoute(tester, const Size(390, 844), '/confirm', (
+      mockStations.first,
+      0,
+    ));
+    final button = tester.widget<BunoPrimaryButton>(
+      find.byType(BunoPrimaryButton),
+    );
+    final before = rentalSession.unlockOperationId;
+    button.onPressed!();
+    button.onPressed!();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(VerifyingScreen), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(VerifyingScreen.checkDuration);
+    }
+    expect(rentalSession.unlockOperationId, before + 1);
+    await tester.pump(rentalSession.unlockDelay);
+    await tester.pumpAndSettle();
   });
 
   testWidgets(

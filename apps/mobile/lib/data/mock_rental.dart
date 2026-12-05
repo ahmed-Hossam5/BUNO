@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'mock_map_places.dart';
@@ -326,6 +328,7 @@ class RentalSession extends ChangeNotifier {
   RentalSession({
     this.balance = 0,
     this.unlockDelay = const Duration(milliseconds: 700),
+    this.unlockTimeout = const Duration(seconds: 10),
     DateTime Function()? clock,
     List<FinishedTrip> history = const [],
     this.reservation,
@@ -334,6 +337,13 @@ class RentalSession extends ChangeNotifier {
 
   /// Simulated time for the bay to release the power bank.
   final Duration unlockDelay;
+  Duration unlockTimeout;
+  int _unlockOperationId = 0;
+  int get unlockOperationId => _unlockOperationId;
+  Timer? _unlockDeadline;
+  Completer<void>? _pendingUnlock;
+  RentalError? _unlockError;
+  RentalError? get unlockError => _unlockError;
 
   /// The user's held bay, if any; it ends once a bay opens for a rental.
   final ReservationSession? reservation;
@@ -418,26 +428,47 @@ class RentalSession extends ChangeNotifier {
   /// Once the bay opens, any [reservation] is released.
   Future<void> unlock(Station station, int bayIndex) async {
     validateUnlock(station, bayIndex);
+    final id = ++_unlockOperationId;
     final outcome = debugUnlockOutcome;
     final charge = station.bays[bayIndex]!;
     _clear();
+    _unlockError = null;
     _station = station;
     _bayIndex = bayIndex;
     _unitCharge = charge;
     _unit = station.units[bayIndex];
     _setState(RentalState.unlocking);
+    final pending = Completer<void>();
+    _pendingUnlock = pending;
+    _unlockDeadline = Timer(unlockTimeout, () {
+      if (id == _unlockOperationId) _failUnlock(const UnlockFailedError());
+    });
+    Future<void>.delayed(unlockDelay, () {
+      if (id != _unlockOperationId || _state != RentalState.unlocking) return;
+      if (outcome == MockUnlockOutcome.failure) {
+        _failUnlock(const UnlockFailedError());
+      } else if (outcome == MockUnlockOutcome.success) {
+        _unlockDeadline?.cancel();
+        _unlockDeadline = null;
+        _pendingUnlock = null;
+        reservation?.cancel();
+        _setState(RentalState.released);
+        pending.complete();
+      }
+    });
+    await pending.future;
+  }
 
-    await Future<void>.delayed(unlockDelay);
-    // Cancelled (reset) while the bay was unlocking.
-    if (_state != RentalState.unlocking || _station != station) return;
-    if (outcome == MockUnlockOutcome.failure) {
-      reset();
-      throw const UnlockFailedError();
-    }
-    // The request was accepted, but the mock station never acknowledges opening.
-    if (outcome == MockUnlockOutcome.timeout) return;
-    reservation?.cancel();
-    _setState(RentalState.released);
+  void _failUnlock(RentalError error) {
+    final pending = _pendingUnlock;
+    _pendingUnlock = null;
+    _unlockDeadline?.cancel();
+    _unlockDeadline = null;
+    _unlockOperationId++;
+    _unlockError = error;
+    _clear();
+    _setState(RentalState.idle);
+    pending?.completeError(error);
   }
 
   /// The user took the unit out of the open bay: the bay empties and the
@@ -563,6 +594,12 @@ class RentalSession extends ChangeNotifier {
     if (_state == RentalState.active) {
       throw StateError('The unit is out; return it first');
     }
+    _unlockOperationId++;
+    _unlockDeadline?.cancel();
+    _unlockDeadline = null;
+    _pendingUnlock?.complete();
+    _pendingUnlock = null;
+    _unlockError = null;
     _clear();
     _setState(RentalState.idle);
   }

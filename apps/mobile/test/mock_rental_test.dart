@@ -194,6 +194,26 @@ void main() {
     expect(session.state, RentalState.idle);
   });
 
+  test('old completion cannot release a newer unlock operation', () async {
+    final session = RentalSession(
+      balance: 50,
+      unlockDelay: const Duration(milliseconds: 100),
+    );
+    addTearDown(session.dispose);
+    final station = _pickup();
+    final first = session.unlock(station, 0);
+    final firstId = session.unlockOperationId;
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    session.reset();
+    await first;
+    final second = session.unlock(station, 0);
+    expect(session.unlockOperationId, greaterThan(firstId));
+    await Future<void>.delayed(const Duration(milliseconds: 70));
+    expect(session.state, RentalState.unlocking);
+    await second;
+    expect(session.state, RentalState.released);
+  });
+
   test('rejects invalid transitions', () async {
     final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
     final pickup = _pickup();

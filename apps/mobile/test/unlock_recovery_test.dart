@@ -19,6 +19,7 @@ void main() {
   });
   tearDown(() {
     rentalSession.debugUnlockOutcome = MockUnlockOutcome.success;
+    rentalSession.unlockTimeout = const Duration(seconds: 10);
     rentalSession.reset();
     stationClock = DateTime.now;
   });
@@ -87,7 +88,8 @@ void main() {
     tester,
   ) async {
     rentalSession.debugUnlockOutcome = MockUnlockOutcome.timeout;
-    await open(tester, const UnlockingScreen(timeout: Duration(seconds: 2)));
+    rentalSession.unlockTimeout = const Duration(seconds: 2);
+    await open(tester, const UnlockingScreen());
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('الخانة مفتحتش · مفيش فلوس اتخصمت'), findsOneWidget);
@@ -110,7 +112,8 @@ void main() {
     tester,
   ) async {
     rentalSession.debugUnlockOutcome = MockUnlockOutcome.timeout;
-    await open(tester, const UnlockingScreen(timeout: Duration(seconds: 1)));
+    rentalSession.unlockTimeout = const Duration(seconds: 1);
+    await open(tester, const UnlockingScreen());
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     await tester.tap(find.text('رجوع').last);

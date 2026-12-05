@@ -21,12 +21,7 @@ import '../../l10n/buno_locale.dart';
 /// simulates a stuck bay (reference 29_state_bay_stuck): retry restarts the
 /// stages, back cancels the rental.
 class UnlockingScreen extends StatefulWidget {
-  const UnlockingScreen({
-    super.key,
-    this.timeout = const Duration(seconds: 10),
-  });
-
-  final Duration timeout;
+  const UnlockingScreen({super.key});
 
   /// Mock pace of the stages.
   static const stageDuration = Duration(milliseconds: 800);
@@ -51,7 +46,6 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   /// count once all are done.
   int _current = 0;
   Timer? _timer;
-  Timer? _deadline;
   RentalError? _error;
   late Station _station;
   late int _bay;
@@ -70,19 +64,11 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
         rentalSession.state == RentalState.kept) {
       unawaited(_request());
     } else {
-      _startDeadline();
       _schedule();
     }
   }
 
-  void _startDeadline() {
-    _deadline?.cancel();
-    if (_released) return;
-    _deadline = Timer(widget.timeout, () => _fail(const UnlockFailedError()));
-  }
-
   Future<void> _request() async {
-    _startDeadline();
     _schedule();
     try {
       await rentalSession.unlock(_station, _bay);
@@ -94,7 +80,6 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   void _fail(RentalError error) {
     _timer?.cancel();
     _timer = null;
-    _deadline?.cancel();
     if (rentalSession.state == RentalState.unlocking ||
         rentalSession.state == RentalState.released) {
       rentalSession.reset();
@@ -110,7 +95,6 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    _deadline?.cancel();
     rentalSession.removeListener(_onSession);
     super.dispose();
   }
@@ -118,7 +102,11 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   bool get _released => rentalSession.state == RentalState.released;
 
   void _onSession() {
-    if (_released) _deadline?.cancel();
+    final error = rentalSession.unlockError;
+    if (error != null && !_stuck) {
+      _fail(error);
+      return;
+    }
     if (_released && _timer == null && !_stuck) _schedule();
   }
 
