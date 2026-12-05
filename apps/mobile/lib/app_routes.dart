@@ -1,15 +1,18 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 
 import 'data/repositories.dart';
 import 'data/mock_rental.dart';
 import 'theme/buno_tokens_ext.dart';
 import 'data/mock_topup.dart';
+import 'data/mock_wallet.dart';
 import 'screens/account/edit_profile_screen.dart';
 import 'screens/account/help_screen.dart';
 import 'screens/account/notifications_screen.dart';
 import 'screens/account/plans_screen.dart';
 import 'screens/account/referral_screen.dart';
 import 'screens/account/settings_screen.dart';
+import 'screens/account/test_notifications_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/signup_screen.dart';
 import 'screens/auth/verify_code_screen.dart';
@@ -17,7 +20,7 @@ import 'screens/auth/verify_uni_screen.dart';
 import 'screens/exam/exam_night_screen.dart';
 import 'screens/favorites/favorites_screen.dart';
 import 'screens/history/history_screen.dart';
-import 'screens/home/home_screen.dart';
+import 'screens/shell/main_shell.dart';
 import 'screens/offline/no_internet_screen.dart';
 import 'screens/offline/offline_code_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
@@ -26,7 +29,6 @@ import 'screens/ops/ops_rebalance_screen.dart';
 import 'screens/ops/ops_station_screen.dart';
 import 'screens/ops/ops_tasks_screen.dart';
 import 'screens/permissions/permissions_screen.dart';
-import 'screens/profile/profile_screen.dart';
 import 'screens/promo/promo_screen.dart';
 import 'screens/rental/active_rental_screen.dart';
 import 'screens/rental/receipt_screen.dart';
@@ -54,14 +56,18 @@ import 'screens/station/station_screen.dart';
 import 'screens/subscription/subscription_screen.dart';
 import 'screens/support/emergency_screen.dart';
 import 'screens/support/guarantee_screen.dart';
+import 'screens/support/how_it_works_screen.dart';
 import 'screens/stations/all_stations_screen.dart';
 import 'screens/stations/stations_screen.dart';
+import 'screens/topup/topup_declined_screen.dart';
 import 'screens/topup/topup_done_screen.dart';
 import 'screens/topup/topup_pending_screen.dart';
 import 'screens/topup/topup_screen.dart';
 import 'screens/topup/transfer_screen.dart';
+import 'screens/wallet/topup_receipt_screen.dart';
+import 'screens/wallet/trip_receipt_screen.dart';
+import 'screens/wallet/wallet_history_screen.dart';
 import 'screens/trust/trust_screen.dart';
-import 'screens/wallet/wallet_screen.dart';
 import 'screens/wrapped/wrapped_screen.dart';
 import 'l10n/buno_locale.dart';
 
@@ -70,7 +76,12 @@ import 'l10n/buno_locale.dart';
 class AppRoutes {
   AppRoutes._();
 
+  /// الرئيسية tab. A [HomeDebugState] argument opens that state; a
+  /// station code (String) opens الخريطة with it selected.
   static const home = '/';
+
+  /// الخريطة tab; a station code (String) selects it.
+  static const map = '/map';
   static const onboarding = '/onboarding';
   static const login = '/login';
   static const signup = '/signup';
@@ -157,23 +168,31 @@ class AppRoutes {
   /// the picked [Station] or [MapPlace].
   static const search = '/search';
 
-  /// Finished trips (رحلاتي tab).
+  /// Finished trips, from home's "آخر رحلة" and /profile.
   static const history = '/history';
 
-  /// Amount and payment method. Takes the preselected amount (int) as
-  /// `arguments`. The flow ends on [topupDone], which pops back to whatever
-  /// opened /topup.
+  /// Amount and payment method (Buno-Wallet W2). Takes the preselected
+  /// amount (int) as `arguments`.
   static const topup = '/topup';
 
-  /// Where to send the money, receipt photo, reference number. Takes a
-  /// [TopupRequest] as `arguments` (default: 100 by Vodafone Cash).
+  /// Summary and receipt photo (W3). Takes a [TopupRequest] as `arguments`
+  /// (default: 100 by Vodafone Cash). Sends a pending top-up.
   static const topupTransfer = '/topup/transfer';
 
-  /// Mock review of a [TopupRequest]; replaces itself with [topupDone].
+  /// The top-up's status (W4 pending, W5 [topupDone], W6
+  /// [topupDeclined]). Each takes the top-up's id (String) as `arguments`.
   static const topupPending = '/topup/pending';
-
-  /// Balance counts up. Takes a [TopupReceipt] as `arguments`.
   static const topupDone = '/topup/done';
+  static const topupDeclined = '/topup/declined';
+
+  /// Every rental and top-up (W7), from the wallet's "السجل".
+  static const walletHistory = '/wallet/history';
+
+  /// A rental's receipt (W8). Takes a [WalletRental] as `arguments`.
+  static const walletTrip = '/wallet/trip';
+
+  /// An added top-up's receipt (W11). Takes its id as `arguments`.
+  static const walletTopup = '/wallet/topup';
 
   /// Account screens, opened from /profile (and /plans from /wallet).
   static const notifications = '/notifications';
@@ -182,6 +201,9 @@ class AppRoutes {
   static const help = '/help';
   static const plans = '/plans';
   static const referral = '/referral';
+
+  /// Debug only: fires each notification type, from /profile's 🧪 row.
+  static const testNotifications = '/notifications/test';
 
   /// No connection (empty state); its link opens [offlineCode].
   static const offline = '/offline';
@@ -219,6 +241,9 @@ class AppRoutes {
   /// Full-station guarantee and the once-a-term free emergency hour, both
   /// from /help.
   static const guarantee = '/guarantee';
+
+  /// The four steps (reference 109), from /stations/all's "?" and /profile.
+  static const howItWorks = '/how-it-works';
   static const emergency = '/emergency';
 
   /// Last month as three story pages, from home's banner at the start of a
@@ -233,7 +258,7 @@ class AppRoutes {
   /// Tasks generated from the mock state, most urgent first.
   static const opsTasks = '/ops/tasks';
 
-  /// One station's 8 bays (open, lock, transfer). Takes the station code
+  /// One station's bays (open, lock, transfer). Takes the station code
   /// (String) as `arguments`.
   static const opsStation = '/ops/station';
 
@@ -241,7 +266,7 @@ class AppRoutes {
   static const opsRebalance = '/ops/rebalance';
 
   /// Bottom-nav tabs, in nav order. `null` = not built yet.
-  static const List<String?> tabs = [home, history, wallet, profile];
+  static const List<String?> tabs = [home, map, wallet, profile];
 
   /// Ops bottom-nav tabs: today, tasks, stations, reports.
   static const List<String?> opsTabs = [ops, opsTasks, null, null];
@@ -256,9 +281,34 @@ class AppRoutes {
   /// Top-up shown when a /topup/* route is opened directly.
   static const _defaultTopup = TopupRequest(amount: 100, method: TopupMethod.vodafoneCash);
 
+  /// The top-up whose id is [id]; opened directly, the newest one in
+  /// [status] (or a mock one).
+  static WalletTopup _topupArg(Object? id, TopupStatus status) =>
+      walletStore.byId(id as String?) ??
+      walletStore.topups.where((t) => t.status == status).firstOrNull ??
+      WalletTopup(id: 'TX-20481', amount: 100, method: TopupMethod.vodafoneCash, sentAt: DateTime.now(), status: status);
+
+  static WalletRental _defaultRental() {
+    final rental = walletStore.items.whereType<WalletRental>().firstOrNull;
+    if (rental != null) return rental;
+    final now = DateTime.now();
+    final s = Repos.stations.all;
+    return WalletRental(
+      FinishedTrip(station: s.first, returnStation: s.last, startedAt: now.subtract(const Duration(hours: 1, minutes: 12)), endedAt: now),
+      'TX-20477',
+    );
+  }
+
   static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     final Widget? page = switch (settings.name) {
-      home => const HomeScreen(),
+      // A station code (String) selects it (favourite notification taps).
+      // A [HomeDebugState] opens it in that state (🧪 Test → Home states).
+      home => switch (settings.arguments) {
+          HomeDebugState state => MainShell(debugState: state),
+          String code => MainShell(tab: MainTab.map, selectCode: code),
+          _ => const MainShell(),
+        },
+      map => MainShell(tab: MainTab.map, selectCode: settings.arguments as String?),
       onboarding => const OnboardingScreen(),
       login => const LoginScreen(),
       signup => const SignupScreen(),
@@ -268,8 +318,8 @@ class AppRoutes {
       verifyUni => const VerifyUniScreen(),
       rental => const ActiveRentalScreen(),
       rentalUnit => const UnitScreen(),
-      wallet => const WalletScreen(),
-      profile => const ProfileScreen(),
+      wallet => const MainShell(tab: MainTab.wallet),
+      profile => const MainShell(tab: MainTab.profile),
       scan => const ScanScreen(),
       scanCode => const ScanCodeScreen(),
       scanMethods => const ScanMethodsScreen(),
@@ -305,16 +355,14 @@ class AppRoutes {
       history => const HistoryScreen(),
       topup => TopupScreen(amount: settings.arguments as int?),
       topupTransfer => TransferScreen(request: settings.arguments as TopupRequest? ?? _defaultTopup),
-      topupPending => TopupPendingScreen(request: settings.arguments as TopupRequest? ?? _defaultTopup),
-      topupDone => TopupDoneScreen(
-          receipt: settings.arguments as TopupReceipt? ??
-              TopupReceipt(
-                request: _defaultTopup,
-                before: rentalSession.balance,
-                after: rentalSession.balance + _defaultTopup.amount,
-              ),
-        ),
+      topupPending => TopupPendingScreen(topup: _topupArg(settings.arguments, TopupStatus.pending)),
+      topupDone => TopupDoneScreen(topup: _topupArg(settings.arguments, TopupStatus.done)),
+      topupDeclined => TopupDeclinedScreen(topup: _topupArg(settings.arguments, TopupStatus.declined)),
+      walletHistory => const WalletHistoryScreen(),
+      walletTrip => TripReceiptScreen(rental: settings.arguments as WalletRental? ?? _defaultRental()),
+      walletTopup => TopupReceiptScreen(topup: _topupArg(settings.arguments, TopupStatus.done)),
       notifications => const NotificationsScreen(),
+      testNotifications => !kReleaseMode ? const TestNotificationsScreen() : null,
       AppRoutes.settings => const SettingsScreen(),
       editProfile => const EditProfileScreen(),
       help => const HelpScreen(),
@@ -325,12 +373,13 @@ class AppRoutes {
       sos => const SosScreen(),
       sosHelp => const SosHelpScreen(),
       sosGot => const SosGotScreen(),
-      exam => const HomeScreen(exam: true),
+      exam => const MainShell(exam: true),
       examNight => const ExamNightScreen(),
       promo => const PromoScreen(),
       trust => const TrustScreen(),
       subscription => const SubscriptionScreen(),
       guarantee => const GuaranteeScreen(),
+      howItWorks => const HowItWorksScreen(),
       emergency => const EmergencyScreen(),
       wrapped => const WrappedScreen(),
       ops => const OpsHomeScreen(),
@@ -386,6 +435,9 @@ class AppRoutes {
   static void leaveOps(BuildContext context) => enterApp(context);
 
   static void _goToTab(BuildContext context, List<String?> tabs, int index, int current) {
+    // Inside the main tabs: switch in place, keeping each tab's state.
+    final shell = MainShell.maybeOf(context);
+    if (shell != null && identical(tabs, AppRoutes.tabs)) return shell.showTab(MainTab.values[index]);
     if (index == current) return;
     final name = tabs[index];
     if (name == null) {

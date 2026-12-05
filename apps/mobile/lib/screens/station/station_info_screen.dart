@@ -90,7 +90,7 @@ class StationInfoScreen extends StatelessWidget {
   }
 }
 
-/// The 8 bays by number; empty ones (where a unit can go back) in green.
+/// The station's bays by number; empty ones (where a unit can go back) in green.
 class _ReturnBays extends StatelessWidget {
   const _ReturnBays({required this.station});
 

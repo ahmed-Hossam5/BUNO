@@ -381,10 +381,6 @@ class RentalSession extends ChangeNotifier {
   Station? get returnStation => _returnStation;
   int? get returnBayIndex => _returnBayIndex;
 
-  /// Unlocks [bayIndex] at [station]: unlocking, then released once
-  /// [unlockDelay] has passed. Only from idle or returned, and only for a
-  /// bay that holds a ready unit ([Station.isReady]). Nothing is charged yet.
-  /// Once the bay opens, any [reservation] is released.
   void validateStation(Station station) {
     if (!isStationOpen(station)) throw const StationClosedError();
   }
@@ -412,6 +408,10 @@ class RentalSession extends ChangeNotifier {
     validateBalance();
   }
 
+  /// Unlocks [bayIndex] at [station]: unlocking, then released once
+  /// [unlockDelay] has passed. Only from idle, returned or kept, and only for a
+  /// bay that holds a ready unit ([Station.isReady]). Nothing is charged yet.
+  /// Once the bay opens, any [reservation] is released.
   Future<void> unlock(Station station, int bayIndex) async {
     validateUnlock(station, bayIndex);
     final charge = station.bays[bayIndex]!;
