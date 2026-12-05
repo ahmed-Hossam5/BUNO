@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import 'mock_map_places.dart';
+import 'rental_errors.dart';
+export 'rental_errors.dart';
 import 'mock_station_info.dart';
 import 'phone_battery.dart';
 import 'user_location.dart';
@@ -383,23 +385,36 @@ class RentalSession extends ChangeNotifier {
   /// [unlockDelay] has passed. Only from idle or returned, and only for a
   /// bay that holds a ready unit ([Station.isReady]). Nothing is charged yet.
   /// Once the bay opens, any [reservation] is released.
-  Future<void> unlock(Station station, int bayIndex) async {
+  void validateStation(Station station) {
+    if (!isStationOpen(station)) throw const StationClosedError();
+  }
+
+  void validateBalance() {
+    if (balance < mockMinBalance) throw const InsufficientBalanceError();
+  }
+
+  void validateBay(Station station, int bayIndex) {
+    if (bayIndex < 0 || bayIndex >= station.bays.length) {
+      throw const InvalidBayError();
+    }
+    if (station.bays[bayIndex] == null) throw const EmptyBayError();
+    if (!station.isReady(bayIndex)) throw const LowChargeError();
+  }
+
+  void validateUnlock(Station station, int bayIndex) {
     if (_state != RentalState.idle &&
         _state != RentalState.returned &&
         _state != RentalState.kept) {
-      throw StateError('Already renting (state: $_state)');
+      throw const RentalBusyError();
     }
-    final charge = station.bays[bayIndex];
-    if (charge == null) {
-      throw ArgumentError.value(bayIndex, 'bayIndex', 'Bay is empty');
-    }
-    if (!station.isReady(bayIndex)) {
-      throw ArgumentError.value(
-        bayIndex,
-        'bayIndex',
-        'Unit is below $minReadyCharge%',
-      );
-    }
+    validateStation(station);
+    validateBay(station, bayIndex);
+    validateBalance();
+  }
+
+  Future<void> unlock(Station station, int bayIndex) async {
+    validateUnlock(station, bayIndex);
+    final charge = station.bays[bayIndex]!;
     _clear();
     _station = station;
     _bayIndex = bayIndex;

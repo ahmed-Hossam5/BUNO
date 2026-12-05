@@ -346,7 +346,10 @@ void main() {
     final other = mockStations[3];
     final bay = other.bestBayIndex!;
 
-    expect(() => rentalSession.unlock(other, bay), throwsStateError);
+    await expectLater(
+      rentalSession.unlock(other, bay),
+      throwsA(isA<RentalBusyError>()),
+    );
 
     tester
         .state<NavigatorState>(find.byType(Navigator))

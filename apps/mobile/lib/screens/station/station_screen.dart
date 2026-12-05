@@ -16,6 +16,8 @@ import '../../widgets/buno_heart.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../wallet/insufficient_balance_sheet.dart' show showLowBalanceSheet;
+import '../../data/mock_station_info.dart';
 import '../../l10n/buno_locale.dart';
 
 /// /station (reference 03_station): the station's bays and prices, with a
@@ -99,6 +101,12 @@ class _StationBodyState extends State<_StationBody> {
         onPressed: best == null ? null : () => _returnHere(best),
       );
     }
+    if (!isStationOpen(station)) {
+      return BunoPrimaryButton(
+        label: tr('المحطة مقفولة دلوقتي', 'Station is closed now'),
+        onPressed: null,
+      );
+    }
     return BunoPrimaryButton(
       label: best == null
           ? tr('مفيش وحدات جاهزة', 'No units ready')
@@ -109,9 +117,15 @@ class _StationBodyState extends State<_StationBody> {
       icon: BunoIcons.scan,
       onPressed: best == null
           ? null
-          : () => Navigator.of(
-              context,
-            ).pushNamed(AppRoutes.confirm, arguments: (station, best)),
+          : () {
+              if (rentalSession.balance < mockMinBalance) {
+                showLowBalanceSheet(context);
+                return;
+              }
+              Navigator.of(
+                context,
+              ).pushNamed(AppRoutes.confirm, arguments: (station, best));
+            },
     );
   }
 

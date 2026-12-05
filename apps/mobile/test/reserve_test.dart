@@ -23,16 +23,21 @@ const _sizes = [
   Size(412, 915),
 ];
 
-Future<void> _pumpApp(WidgetTester tester, String route, {Size size = const Size(390, 844)}) async {
+Future<void> _pumpApp(
+  WidgetTester tester,
+  String route, {
+  Size size = const Size(390, 844),
+}) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(BunoApp(initialRoute: route));
+  await tester.pumpWidget(BunoApp(key: UniqueKey(), initialRoute: route));
   await tester.pumpAndSettle();
 }
 
 /// Removes the app so /reserved's ticker doesn't outlive the test.
-Future<void> _unmount(WidgetTester tester) => tester.pumpWidget(const SizedBox());
+Future<void> _unmount(WidgetTester tester) =>
+    tester.pumpWidget(const SizedBox());
 
 void main() {
   setUpAll(loadBunoFonts);
@@ -47,7 +52,10 @@ void main() {
 
     setUp(() {
       now = DateTime(2026, 10, 26, 12);
-      session = ReservationSession(hold: const Duration(minutes: 10), clock: () => now);
+      session = ReservationSession(
+        hold: const Duration(minutes: 10),
+        clock: () => now,
+      );
     });
 
     test('holds the best ready bay until the hold runs out', () {
@@ -84,8 +92,18 @@ void main() {
     });
 
     test('a bay opening for a rental ends the reservation', () async {
-      final rental = RentalSession(unlockDelay: Duration.zero, reservation: session);
-      final st = Station(id: 't', code: 'BUN-99', name: 't', walkMinutes: 1, bays: [80, 60]);
+      final rental = RentalSession(
+        balance: 50,
+        unlockDelay: Duration.zero,
+        reservation: session,
+      );
+      final st = Station(
+        id: 't',
+        code: 'BUN-99',
+        name: 't',
+        walkMinutes: 1,
+        bays: [80, 60],
+      );
       session.reserve(st);
       final unlocking = rental.unlock(st, 1);
       // Still held while the bay is unlocking.
@@ -102,25 +120,33 @@ void main() {
 
   for (final route in [AppRoutes.reserve, AppRoutes.reserved]) {
     for (final size in _sizes) {
-      testWidgets('$route: no overflow and RTL at ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
-        useFakeBattery();
-        await _pumpApp(tester, route, size: size);
-        expect(tester.takeException(), isNull);
-        final ctx = tester.element(find.byType(BunoPrimaryButton));
-        expect(Directionality.of(ctx), TextDirection.rtl);
-        // One primary button, at the bottom.
-        expect(find.byType(BunoPrimaryButton), findsOneWidget);
-        expect(tester.getCenter(find.byType(BunoPrimaryButton)).dy, greaterThan(size.height / 2));
-        await _unmount(tester);
-      });
+      testWidgets(
+        '$route: no overflow and RTL at ${size.width.toInt()}x${size.height.toInt()}',
+        (tester) async {
+          useFakeBattery();
+          await _pumpApp(tester, route, size: size);
+          expect(tester.takeException(), isNull);
+          final ctx = tester.element(find.byType(BunoPrimaryButton));
+          expect(Directionality.of(ctx), TextDirection.rtl);
+          // One primary button, at the bottom.
+          expect(find.byType(BunoPrimaryButton), findsOneWidget);
+          expect(
+            tester.getCenter(find.byType(BunoPrimaryButton)).dy,
+            greaterThan(size.height / 2),
+          );
+          await _unmount(tester);
+        },
+      );
     }
   }
 
-  testWidgets('phone below 20%: home → reserve → countdown → scan', (tester) async {
+  testWidgets('phone below 20%: home → reserve → countdown → scan', (
+    tester,
+  ) async {
     useFakeBattery(level: 18);
     await _pumpApp(tester, AppRoutes.home);
 
-    await tester.tap(find.text('احجزلي وودّيني'));
+    await tester.tap(find.text('احجزلي بونو'));
     await tester.pumpAndSettle();
     expect(find.byType(ReserveScreen), findsOneWidget);
     expect(find.text('محطة التحرير'), findsOneWidget);
@@ -130,10 +156,17 @@ void main() {
     expect(find.byType(ReservedScreen), findsOneWidget);
     final r = reservationSession.current!;
     expect(r.station.code, 'BUN-01');
-    expect(find.textContaining('#${r.bayIndex + 1}', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('#${r.bayIndex + 1}', findRichText: true),
+      findsOneWidget,
+    );
 
     // The countdown starts from the full hold.
-    expect(find.text('10:00').evaluate().length + find.text('09:59').evaluate().length, 1);
+    expect(
+      find.text('10:00').evaluate().length +
+          find.text('09:59').evaluate().length,
+      1,
+    );
 
     await tester.tap(find.text('وصلت؟ امسح'));
     await tester.pumpAndSettle();
@@ -155,18 +188,22 @@ void main() {
     expect(find.text('اتلغى الحجز'), findsOneWidget);
   });
 
-  testWidgets('charged phone scans; with a bay held, home opens the countdown', (tester) async {
-    useFakeBattery(level: 80);
-    await _pumpApp(tester, AppRoutes.home);
-    expect(find.text('امسح وخد بونو'), findsOneWidget);
-    expect(find.text('احجزلي وودّيني'), findsNothing);
+  testWidgets(
+    'charged phone: no reserve offer; with a bay held, the map opens the countdown',
+    (tester) async {
+      useFakeBattery(level: 80);
+      await _pumpApp(tester, AppRoutes.home);
+      expect(find.text('احجزلي بونو'), findsNothing);
 
-    reservationSession.reserve(mockStations.first);
-    await tester.pump();
-    // Home shows the held bay (reference 112); its ring opens /reserved.
-    await tester.tap(find.bySemanticsLabel(RegExp('^فاضل على الحجز')));
-    await tester.pumpAndSettle();
-    expect(find.byType(ReservedScreen), findsOneWidget);
-    await _unmount(tester);
-  });
+      reservationSession.reserve(mockStations.first);
+      // The app's navigatorKey is global: unmount first so /map starts fresh.
+      await _unmount(tester);
+      await _pumpApp(tester, AppRoutes.map);
+      // الخريطة shows the held bay (reference 112); its countdown opens /reserved.
+      await tester.tap(find.bySemanticsLabel(RegExp('^فاضل على الحجز')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReservedScreen), findsOneWidget);
+      await _unmount(tester);
+    },
+  );
 }

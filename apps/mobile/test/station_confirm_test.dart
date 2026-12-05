@@ -102,6 +102,24 @@ void main() {
     });
   }
 
+  testWidgets('closed station cannot rent; low balance opens top-up sheet', (
+    tester,
+  ) async {
+    await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-05');
+    expect(find.text('المحطة مقفولة دلوقتي'), findsOneWidget);
+    expect(
+      tester
+          .widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton))
+          .onPressed,
+      isNull,
+    );
+    rentalSession.balance = 0;
+    await _pumpRoute(tester, const Size(390, 844), '/station', 'BUN-01');
+    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(LowBalanceSheet), findsOneWidget);
+  });
+
   test('charge colours', () {
     expect(chargeColor(92), BunoColors.success);
     expect(chargeColor(50), BunoColors.success);

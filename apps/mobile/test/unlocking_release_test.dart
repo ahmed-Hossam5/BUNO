@@ -1,4 +1,5 @@
 import 'package:buno/data/mock_rental.dart';
+import 'package:buno/data/mock_station_info.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/rental/active_rental_screen.dart';
 import 'package:buno/screens/rental/release_screen.dart';
@@ -14,13 +15,20 @@ import 'fake_scan_camera.dart';
 import 'home_screen_test.dart' show loadBunoFonts;
 import 'reduced_motion.dart';
 
-Future<void> _pumpRoute(WidgetTester tester, Size size, String route, [Object? args]) async {
+Future<void> _pumpRoute(
+  WidgetTester tester,
+  Size size,
+  String route, [
+  Object? args,
+]) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(BunoApp(key: UniqueKey()));
   await tester.pumpAndSettle();
-  tester.state<NavigatorState>(find.byType(Navigator)).pushNamed(route, arguments: args);
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .pushNamed(route, arguments: args);
   await tester.pumpAndSettle();
 }
 
@@ -40,10 +48,13 @@ Future<void> _passChecks(WidgetTester tester) async {
   }
 }
 
-Finder _stage(String title, String status) => find.bySemanticsLabel('$title، $status');
+Finder _stage(String title, String status) =>
+    find.bySemanticsLabel('$title، $status');
 
 void main() {
   setUpAll(loadBunoFonts);
+  setUp(() => stationClock = () => DateTime(2026, 11, 9, 12));
+  tearDown(() => stationClock = DateTime.now);
   setUp(useFakeBattery);
   setUp(useReducedMotion);
   setUp(useFakeScanCamera);
@@ -72,16 +83,24 @@ void main() {
         '${size.width.toInt()}x${size.height.toInt()}', (tester) async {
       await _pumpRoute(tester, size, '/unlocking');
       expect(tester.takeException(), isNull);
-      expect(Directionality.of(tester.element(find.byType(UnlockingScreen))), TextDirection.rtl);
+      expect(
+        Directionality.of(tester.element(find.byType(UnlockingScreen))),
+        TextDirection.rtl,
+      );
 
       await _finishUnlocking(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(ReleaseScreen), findsOneWidget);
-      expect(Directionality.of(tester.element(find.byType(ReleaseScreen))), TextDirection.rtl);
+      expect(
+        Directionality.of(tester.element(find.byType(ReleaseScreen))),
+        TextDirection.rtl,
+      );
     });
   }
 
-  testWidgets('/unlocking: stages advance in order, back is disabled', (tester) async {
+  testWidgets('/unlocking: stages advance in order, back is disabled', (
+    tester,
+  ) async {
     final station = mockStations[3];
     await _pumpRoute(tester, const Size(390, 844), '/confirm', (station, 4));
     await tester.tap(find.byType(BunoPrimaryButton));
@@ -92,7 +111,10 @@ void main() {
     expect(find.bySemanticsLabel('خانة 5'), findsOneWidget);
     expect(_stage('الطلب اتبعت', 'جاري'), findsOneWidget);
     expect(_stage('المحطة استلمت الأمر', 'لسه'), findsOneWidget);
-    expect(find.text('مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.'), findsOneWidget);
+    expect(
+      find.text('مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.'),
+      findsOneWidget,
+    );
 
     await tester.pump(UnlockingScreen.stageDuration);
     expect(_stage('الطلب اتبعت', 'تم'), findsOneWidget);
@@ -118,15 +140,26 @@ void main() {
     expect(find.byType(ReleaseScreen), findsOneWidget);
   });
 
-  testWidgets('/release: خدتها starts the rental and replaces the flow', (tester) async {
-    await _pumpRoute(tester, const Size(390, 844), '/confirm', (mockStations.first, 0));
+  testWidgets('/release: خدتها starts the rental and replaces the flow', (
+    tester,
+  ) async {
+    await _pumpRoute(tester, const Size(390, 844), '/confirm', (
+      mockStations.first,
+      0,
+    ));
     await tester.tap(find.byType(BunoPrimaryButton));
     await _passChecks(tester);
     await _finishUnlocking(tester);
 
-    expect(find.text('الكابل جوه الوحدة. وصّله بموبايلك وامشي.'), findsOneWidget);
+    expect(
+      find.text('الكابل جوه الوحدة. وصّله بموبايلك وامشي.'),
+      findsOneWidget,
+    );
     expect(find.bySemanticsLabel('خانة 1'), findsOneWidget);
-    expect(tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label, 'خدتها');
+    expect(
+      tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label,
+      'خدتها',
+    );
 
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();
@@ -146,7 +179,10 @@ void main() {
   });
 
   testWidgets('/release: back cancels the open bay', (tester) async {
-    await _pumpRoute(tester, const Size(390, 844), '/confirm', (mockStations.first, 1));
+    await _pumpRoute(tester, const Size(390, 844), '/confirm', (
+      mockStations.first,
+      1,
+    ));
     await tester.tap(find.byType(BunoPrimaryButton));
     await _passChecks(tester);
     await _finishUnlocking(tester);

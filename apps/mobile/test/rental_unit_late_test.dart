@@ -24,25 +24,42 @@ const _sizes = [
   Size(412, 915),
 ];
 
-const _bannerTitles = ['خلّصت شحن؟', 'فاضل وقت قليل', 'آخر فرصة للإرجاع', 'الوحدة بقت بتاعتك'];
+const _bannerTitles = [
+  'خلّصت شحن؟',
+  'فاضل وقت قليل',
+  'آخر فرصة للإرجاع',
+  'الوحدة بقت بتاعتك',
+];
 
 /// Home stands in for the real one (it needs the battery plugin).
 Route<dynamic>? _routes(RouteSettings s) => s.name == AppRoutes.home
-    ? MaterialPageRoute<void>(settings: s, builder: (_) => const Scaffold(body: Text('home')))
+    ? MaterialPageRoute<void>(
+        settings: s,
+        builder: (_) => const Scaffold(body: Text('home')),
+      )
     : AppRoutes.onGenerateRoute(s);
 
-Future<void> _pumpRoute(WidgetTester tester, String route, {Size size = const Size(390, 844)}) async {
+Future<void> _pumpRoute(
+  WidgetTester tester,
+  String route, {
+  Size size = const Size(390, 844),
+}) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MaterialApp(
-    locale: const Locale('ar'),
-    supportedLocales: const [Locale('ar')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(fontFamily: 'ReadexPro', scaffoldBackgroundColor: BunoDark.background),
-    initialRoute: route,
-    onGenerateRoute: _routes,
-  ));
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(
+        fontFamily: 'ReadexPro',
+        scaffoldBackgroundColor: BunoDark.background,
+      ),
+      initialRoute: route,
+      onGenerateRoute: _routes,
+    ),
+  );
   await tester.pump(const Duration(milliseconds: 100));
 }
 
@@ -62,30 +79,63 @@ void main() {
 
     setUp(() {
       now = DateTime(2026, 10, 24, 9);
-      session = RentalSession(balance: 50, unlockDelay: Duration.zero, clock: () => now);
-      pickup = Station(id: 'a', code: 'BUN-91', name: 'A', walkMinutes: 3, bays: [80, 95, null], units: [
-        const UnitTag('PB-0001', 29),
-        const UnitTag('PB-0002', 33),
-        null,
-      ]);
+      session = RentalSession(
+        balance: 50,
+        unlockDelay: Duration.zero,
+        clock: () => now,
+      );
+      pickup = Station(
+        id: 'a',
+        code: 'BUN-91',
+        name: 'A',
+        walkMinutes: 3,
+        bays: [80, 95, null],
+        units: [
+          const UnitTag('PB-0001', 29),
+          const UnitTag('PB-0002', 33),
+          null,
+        ],
+      );
     });
 
     test('stage thresholds', () {
-      expect(LateStage.reachedAt(const Duration(hours: 22, minutes: 59)), isNull);
-      expect(LateStage.reachedAt(const Duration(hours: 23)), LateStage.reminder);
-      expect(LateStage.reachedAt(const Duration(hours: 23, minutes: 30)), LateStage.warning);
-      expect(LateStage.reachedAt(const Duration(hours: 23, minutes: 54)), LateStage.lastChance);
+      expect(
+        LateStage.reachedAt(const Duration(hours: 22, minutes: 59)),
+        isNull,
+      );
+      expect(
+        LateStage.reachedAt(const Duration(hours: 23)),
+        LateStage.reminder,
+      );
+      expect(
+        LateStage.reachedAt(const Duration(hours: 23, minutes: 30)),
+        LateStage.warning,
+      );
+      expect(
+        LateStage.reachedAt(const Duration(hours: 23, minutes: 54)),
+        LateStage.lastChance,
+      );
       expect(LateStage.reachedAt(const Duration(hours: 24)), LateStage.kept);
     });
 
     test('stations without explicit units get one tag per full bay', () {
-      final s = Station(id: 'x', code: 'BUN-98', name: 'x', walkMinutes: 1, bays: [50, null, 30]);
+      final s = Station(
+        id: 'x',
+        code: 'BUN-98',
+        name: 'x',
+        walkMinutes: 1,
+        bays: [50, null, 30],
+      );
       expect(s.units[1], isNull);
       expect(s.units[0]!.id, matches(RegExp(r'^PB-\d{4}$')));
       expect(s.units[0]!.id, isNot(s.units[2]!.id));
       for (final st in mockStations) {
         for (var i = 0; i < st.bays.length; i++) {
-          expect(st.units[i] == null, st.bays[i] == null, reason: '${st.code} bay $i');
+          expect(
+            st.units[i] == null,
+            st.bays[i] == null,
+            reason: '${st.code} bay $i',
+          );
         }
       }
     });
@@ -96,55 +146,79 @@ void main() {
       session.confirmPickup();
       expect(pickup.units[1], isNull);
 
-      final dropoff = Station(id: 'b', code: 'BUN-92', name: 'B', walkMinutes: 8, bays: [null]);
+      final dropoff = Station(
+        id: 'b',
+        code: 'BUN-92',
+        name: 'B',
+        walkMinutes: 8,
+        bays: [null],
+      );
       session.returnTo(dropoff, 0);
       expect(dropoff.units[0]!.id, 'PB-0002');
     });
 
-    test('jumping the clock walks the stages; 24 h closes the rental', () async {
-      await session.unlock(pickup, 0);
-      session.confirmPickup();
-      expect(session.lateStage, isNull);
-      expect(session.closeIfOverdue(), isFalse);
+    test(
+      'jumping the clock walks the stages; 24 h closes the rental',
+      () async {
+        await session.unlock(pickup, 0);
+        session.confirmPickup();
+        expect(session.lateStage, isNull);
+        expect(session.closeIfOverdue(), isFalse);
 
-      for (final stage in [LateStage.reminder, LateStage.warning, LateStage.lastChance]) {
-        session.debugJumpTo(stage.at);
-        expect(session.state, RentalState.active);
-        expect(session.lateStage, stage);
-        expect(session.elapsed, stage.at);
-      }
-      expect(session.lateStagesReached, [LateStage.reminder, LateStage.warning, LateStage.lastChance]);
+        for (final stage in [
+          LateStage.reminder,
+          LateStage.warning,
+          LateStage.lastChance,
+        ]) {
+          session.debugJumpTo(stage.at);
+          expect(session.state, RentalState.active);
+          expect(session.lateStage, stage);
+          expect(session.elapsed, stage.at);
+        }
+        expect(session.lateStagesReached, [
+          LateStage.reminder,
+          LateStage.warning,
+          LateStage.lastChance,
+        ]);
 
-      session.debugJumpTo(LateStage.kept.at);
-      expect(session.state, RentalState.kept);
-      expect(session.lateStage, LateStage.kept);
-      expect(session.lateStagesReached, LateStage.values);
-      expect(session.duration, const Duration(hours: 24));
-      expect(session.balance, 50 - mockNoReturnFee);
-      expect(() => session.debugJumpTo(Duration.zero), throwsStateError);
+        session.debugJumpTo(LateStage.kept.at);
+        expect(session.state, RentalState.kept);
+        expect(session.lateStage, LateStage.kept);
+        expect(session.lateStagesReached, LateStage.values);
+        expect(session.duration, const Duration(hours: 24));
+        expect(session.balance, 50 - mockNoReturnFee);
+        expect(() => session.debugJumpTo(Duration.zero), throwsStateError);
 
-      // Recorded as a kept trip, newest first.
-      final trip = session.history.first;
-      expect(trip.kept, isTrue);
-      expect(trip.returnStation, isNull);
-      expect(trip.station, pickup);
-      expect(trip.duration, const Duration(hours: 24));
+        // Recorded as a kept trip, newest first.
+        final trip = session.history.first;
+        expect(trip.kept, isTrue);
+        expect(trip.returnStation, isNull);
+        expect(trip.station, pickup);
+        expect(trip.duration, const Duration(hours: 24));
 
-      session.reset();
-      expect(session.state, RentalState.idle);
-      expect(session.unit, isNull);
-      expect(session.lateStagesReached, isEmpty);
-    });
+        session.reset();
+        expect(session.state, RentalState.idle);
+        expect(session.unit, isNull);
+        expect(session.lateStagesReached, isEmpty);
+      },
+    );
 
-    test('real time past 24 h closes it on the next check, with the fee', () async {
-      await session.unlock(pickup, 0);
-      session.confirmPickup();
-      now = now.add(const Duration(hours: 24, minutes: 3));
-      expect(session.closeIfOverdue(fee: 20), isTrue);
-      expect(session.state, RentalState.kept);
-      expect(session.balance, 30);
-      expect(session.duration, const Duration(hours: 24), reason: 'ends at 24 h, not when noticed');
-    });
+    test(
+      'real time past 24 h closes it on the next check, with the fee',
+      () async {
+        await session.unlock(pickup, 0);
+        session.confirmPickup();
+        now = now.add(const Duration(hours: 24, minutes: 3));
+        expect(session.closeIfOverdue(fee: 20), isTrue);
+        expect(session.state, RentalState.kept);
+        expect(session.balance, 30);
+        expect(
+          session.duration,
+          const Duration(hours: 24),
+          reason: 'ends at 24 h, not when noticed',
+        );
+      },
+    );
   });
 
   for (final size in _sizes) {
@@ -154,16 +228,28 @@ void main() {
       await _pumpRoute(tester, AppRoutes.rentalUnit, size: size);
       expect(tester.takeException(), isNull);
       expect(find.byType(UnitScreen), findsOneWidget);
-      expect(Directionality.of(tester.element(find.byType(BunoPrimaryButton))), TextDirection.rtl);
+      expect(
+        Directionality.of(tester.element(find.byType(BunoPrimaryButton))),
+        TextDirection.rtl,
+      );
 
-      expect(find.textContaining('PB-0417', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('PB-0417', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.textContaining('78%', findRichText: true), findsWidgets);
       // BunoText isolates the number, so match it alone.
       expect(find.textContaining('31', findRichText: true), findsOneWidget);
       expect(find.textContaining('BUN-01', findRichText: true), findsOneWidget);
-      expect(tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label, 'رجّعها');
+      expect(
+        tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label,
+        'رجّعها',
+      );
       // Title on the right in RTL.
-      expect(tester.getCenter(find.text('الوحدة اللي معاك')).dx, greaterThan(size.width / 2 - 1));
+      expect(
+        tester.getCenter(find.text('الوحدة اللي معاك')).dx,
+        greaterThan(size.width / 2 - 1),
+      );
     });
 
     testWidgets('/rental: each late stage fits at $label', (tester) async {
@@ -172,33 +258,57 @@ void main() {
 
       for (var i = 0; i < LateStage.values.length; i++) {
         await _tapText(tester, 'تجربة: تأخير');
-        expect(tester.takeException(), isNull, reason: LateStage.values[i].name);
-        expect(tester.widget<LateReturnBanner>(find.byType(LateReturnBanner)).stage, LateStage.values[i]);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: LateStage.values[i].name,
+        );
+        expect(
+          tester.widget<LateReturnBanner>(find.byType(LateReturnBanner)).stage,
+          LateStage.values[i],
+        );
         expect(find.text(_bannerTitles[i]), findsOneWidget);
-        expect(Directionality.of(tester.element(find.byType(LateReturnBanner))), TextDirection.rtl);
+        expect(
+          Directionality.of(tester.element(find.byType(LateReturnBanner))),
+          TextDirection.rtl,
+        );
       }
     });
   }
 
-  testWidgets('/rental: banners show countdowns and fees; stage 4 closes', (tester) async {
+  testWidgets('/rental: banners show countdowns and fees; stage 4 closes', (
+    tester,
+  ) async {
     await _pumpRoute(tester, AppRoutes.rental);
 
     await _tapText(tester, 'تجربة: تأخير');
     expect(find.text('خلّصت شحن؟'), findsOneWidget);
-    expect(tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label, 'رجّعه');
+    expect(
+      tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label,
+      'رجّعه',
+    );
 
     await _tapText(tester, 'تجربة: تأخير');
     expect(find.textContaining('00:30', findRichText: true), findsOneWidget);
 
     await _tapText(tester, 'تجربة: تأخير');
     expect(find.textContaining('00:06', findRichText: true), findsOneWidget);
-    expect(find.textContaining('[رسوم عدم الإرجاع]', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('[رسوم عدم الإرجاع]', findRichText: true),
+      findsOneWidget,
+    );
 
     await _tapText(tester, 'تجربة: تأخير');
     expect(find.textContaining('[المبلغ]', findRichText: true), findsOneWidget);
-    expect(tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label, 'تمام');
+    expect(
+      tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label,
+      'تمام',
+    );
     expect(find.text('تجربة: تأخير'), findsNothing);
-    expect(find.textContaining('الإيجار اتقفل', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('الإيجار اتقفل', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.byType(BunoStatusPill), findsOneWidget);
 
     // The timer stops once the rental is closed.
@@ -216,18 +326,28 @@ void main() {
 
   testWidgets('late notices on /notifications', (tester) async {
     final start = DateTime(2026, 10, 24, 9, 5);
-    expect(lateNotification(LateStage.reminder, start).time, '08:05');
-    expect(lateNotification(LateStage.lastChance, start).time, '08:59');
-    expect(lateNotification(LateStage.kept, start).time, '09:05');
+    expect(_hm(lateNotification(LateStage.reminder, start).at), '08:05');
+    expect(_hm(lateNotification(LateStage.lastChance, start).at), '08:59');
+    expect(_hm(lateNotification(LateStage.kept, start).at), '09:05');
 
     await _pumpRoute(tester, AppRoutes.notifications);
-    expect(find.text('البونو لسه معاك'), findsNothing, reason: 'no rental, no late notice');
+    expect(
+      find.text('البونو لسه معاك'),
+      findsNothing,
+      reason: 'no rental, no late notice',
+    );
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a kept trip in /history and its receipt', (tester) async {
-    final session = RentalSession(unlockDelay: Duration.zero);
-    final pickup = Station(id: 'k', code: 'BUN-97', name: 'محطة الاختبار', walkMinutes: 2, bays: [80]);
+    final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
+    final pickup = Station(
+      id: 'k',
+      code: 'BUN-97',
+      name: 'محطة الاختبار',
+      walkMinutes: 2,
+      bays: [80],
+    );
     await tester.runAsync(() => session.unlock(pickup, 0));
     session.confirmPickup();
     session.debugJumpTo(LateStage.kept.at);
@@ -237,17 +357,25 @@ void main() {
       tester.view.physicalSize = size * 3;
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(fontFamily: 'ReadexPro', scaffoldBackgroundColor: BunoDark.background),
-        onGenerateRoute: _routes,
-        home: HistoryScreen(session: session),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: ThemeData(
+            fontFamily: 'ReadexPro',
+            scaffoldBackgroundColor: BunoDark.background,
+          ),
+          onGenerateRoute: _routes,
+          home: HistoryScreen(session: session),
+        ),
+      );
       await tester.pump(const Duration(seconds: 2));
       expect(tester.takeException(), isNull, reason: '$size');
-      expect(find.textContaining('الوحدة بقت معاك', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('الوحدة بقت معاك', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('[المبلغ]'), findsOneWidget);
     }
 
@@ -256,15 +384,25 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.widget<ReceiptScreen>(find.byType(ReceiptScreen)).trip, trip);
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('الوحدة بقت معاك', findRichText: true), findsOneWidget);
-    expect(find.textContaining('رسوم عدم الإرجاع', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('الوحدة بقت معاك', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('رسوم عدم الإرجاع', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.textContaining('أول ساعة', findRichText: true), findsNothing);
   });
 
   // Last: uses (and closes) the shared rentalSession.
-  testWidgets('a real rental: jump to each stage, notices, unit, close', (tester) async {
+  testWidgets('a real rental: jump to each stage, notices, unit, close', (
+    tester,
+  ) async {
     final station = mockStations.first;
-    await tester.runAsync(() => rentalSession.unlock(station, station.bestBayIndex!));
+    await tester.runAsync(
+      () => rentalSession.unlock(station, station.bestBayIndex!),
+    );
     rentalSession.confirmPickup();
     final unitId = rentalSession.unit!.id;
 
@@ -282,8 +420,10 @@ void main() {
     expect(find.text('فاضل نص ساعة'), findsOneWidget);
     expect(find.text('البونو لسه معاك'), findsOneWidget);
     expect(find.text('آخر فرصة للإرجاع'), findsNothing);
-    expect(tester.getTopLeft(find.text('فاضل نص ساعة')).dy,
-        lessThan(tester.getTopLeft(find.text('البونو لسه معاك')).dy));
+    expect(
+      tester.getTopLeft(find.text('فاضل نص ساعة')).dy,
+      lessThan(tester.getTopLeft(find.text('البونو لسه معاك')).dy),
+    );
 
     await tester.pumpWidget(const SizedBox());
     await _pumpRoute(tester, AppRoutes.rental);
@@ -316,3 +456,7 @@ void main() {
     expect(find.byType(NotificationsScreen), findsNothing);
   });
 }
+
+/// "08:05" for the late notice times.
+String _hm(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';

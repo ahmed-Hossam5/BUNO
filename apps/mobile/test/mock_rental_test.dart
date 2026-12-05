@@ -18,6 +18,34 @@ Station _dropoff() => Station(
 );
 
 void main() {
+  test(
+    'session rejects closed stations, insufficient balance and invalid bays',
+    () async {
+      final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
+      addTearDown(session.dispose);
+      await expectLater(
+        session.unlock(mockStations[4], 0),
+        throwsA(isA<StationClosedError>()),
+      );
+      session.setBalance(mockMinBalance - 1);
+      await expectLater(
+        session.unlock(mockStations.first, 0),
+        throwsA(isA<InsufficientBalanceError>()),
+      );
+      session.setBalance(50);
+      await expectLater(
+        session.unlock(mockStations.first, -1),
+        throwsA(isA<InvalidBayError>()),
+      );
+      await expectLater(
+        session.unlock(mockStations.first, 4),
+        throwsA(isA<InvalidBayError>()),
+      );
+      expect(session.state, RentalState.idle);
+      expect(session.balance, 50);
+    },
+  );
+
   test('mock stations: six, with empty bays as null', () {
     expect(mockStations, hasLength(6));
     // The four-bay prototype includes one low unit and one empty bay.
@@ -155,6 +183,7 @@ void main() {
 
   test('cancelling while unlocking stays idle once the delay ends', () async {
     final session = RentalSession(
+      balance: 50,
       unlockDelay: const Duration(milliseconds: 10),
     );
 
@@ -166,16 +195,19 @@ void main() {
   });
 
   test('rejects invalid transitions', () async {
-    final session = RentalSession(unlockDelay: Duration.zero);
+    final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
     final pickup = _pickup();
     final dropoff = _dropoff();
 
     expect(() => session.confirmPickup(), throwsStateError);
     expect(() => session.finish(), throwsStateError);
-    expect(() => session.unlock(pickup, 2), throwsArgumentError);
+    await expectLater(session.unlock(pickup, 2), throwsA(isA<EmptyBayError>()));
 
     await session.unlock(pickup, 0);
-    expect(() => session.unlock(pickup, 1), throwsStateError);
+    await expectLater(
+      session.unlock(pickup, 1),
+      throwsA(isA<RentalBusyError>()),
+    );
     expect(() => session.returnTo(dropoff, 1), throwsStateError);
     expect(() => session.finish(), throwsStateError);
 
@@ -201,7 +233,7 @@ void main() {
   });
 
   test('unlock rejects a unit below minReadyCharge', () async {
-    final session = RentalSession(unlockDelay: Duration.zero);
+    final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
     final station = Station(
       id: 'e',
       code: 'BUN-95',
@@ -210,7 +242,10 @@ void main() {
       bays: [19, 20],
     );
 
-    await expectLater(session.unlock(station, 0), throwsArgumentError);
+    await expectLater(
+      session.unlock(station, 0),
+      throwsA(isA<LowChargeError>()),
+    );
     expect(session.state, RentalState.idle);
     expect(session.station, isNull);
 
