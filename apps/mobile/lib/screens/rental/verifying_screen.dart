@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../app_routes.dart';
 import '../../data/mock_rental.dart';
 import '../../data/repositories.dart';
-import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_empty_state.dart';
+import '../../widgets/buno_lottie_icon.dart';
+import '../wallet/insufficient_balance_sheet.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_step_row.dart';
@@ -106,22 +108,19 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
 
   List<(String, String)> get _checks => [
     (
-      tr('المحطة موجودة', 'Station exists'),
-      tr('موجودة في بيانات التجربة', 'Found in the mock station data'),
+      tr('المحطة معروفة لبونو', 'Buno recognizes this station'),
+      tr('الكود يطابق محطة مسجلة', 'The code matches a registered station'),
     ),
     (
-      tr('المحطة مفتوحة', 'Station is open'),
+      tr('المحطة شغالة دلوقتي', 'Station is open now'),
       tr('مواعيد العمل وحالة الصيانة', 'Opening hours and maintenance status'),
     ),
     (
-      tr('الوحدة جاهزة', 'Unit is ready'),
-      tr(
-        'الخانة فيها وحدة بشحن كافي',
-        'The bay contains a sufficiently charged unit',
-      ),
+      tr('فيه وحدة جاهزة في الخانة', 'A unit is ready in the bay'),
+      tr('شحن الوحدة كافي للإيجار', 'The unit has enough charge to rent'),
     ),
     (
-      tr('الرصيد كفاية', 'Balance is sufficient'),
+      tr('رصيدك يكفي', 'Your balance is sufficient'),
       tr('الرصيد يغطي الحد الأدنى', 'Balance meets the minimum'),
     ),
   ];
@@ -130,21 +129,35 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
   Widget build(BuildContext context) {
     final error = _error;
     if (error != null) {
+      final lowBalance = error is InsufficientBalanceError;
       return Scaffold(
+        backgroundColor: BunoDark.background,
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  error.message,
-                  style: BunoType.title,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                BunoPrimaryButton(label: tr('رجوع', 'Back'), onPressed: _back),
-              ],
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
+            child: BunoEmptyState(
+              icon: const BunoLottieIcon(
+                name: 'warning',
+                size: 40,
+                color: BunoColors.warning,
+                playKey: 0,
+              ),
+              title: error.message,
+              body: lowBalance
+                  ? tr(
+                      'اشحن محفظتك عشان تقدر تكمّل الإيجار.',
+                      'Top up your wallet to continue renting.',
+                    )
+                  : tr(
+                      'راجع المحطة والخانة وجرّب تاني. مفيش فلوس اتخصمت.',
+                      'Check the station and bay, then try again. Nothing was charged.',
+                    ),
+              actionLabel: lowBalance
+                  ? tr('اشحن دلوقتي', 'Top up now')
+                  : tr('رجوع', 'Back'),
+              onAction: lowBalance ? () => showLowBalanceSheet(context) : _back,
+              linkLabel: lowBalance ? tr('رجوع', 'Back') : null,
+              onLink: lowBalance ? _back : null,
             ),
           ),
         ),
@@ -204,16 +217,6 @@ class _VerifyingScreenState extends State<VerifyingScreen> {
                         ],
                       ),
                     ),
-                  ),
-                ),
-                Text(
-                  tr(
-                    'دي مراجعة لبيانات التجربة المحلية.',
-                    'These checks use local mock data.',
-                  ),
-                  textAlign: TextAlign.center,
-                  style: BunoType.caption.copyWith(
-                    color: BunoDark.text_secondary,
                   ),
                 ),
               ],

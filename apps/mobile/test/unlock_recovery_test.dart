@@ -76,7 +76,7 @@ void main() {
       expect(find.byType(UnlockingScreen), findsNothing);
       expect(rentalSession.balance, balance);
       expect(rentalSession.state, RentalState.idle);
-      await tester.tap(find.text('رجوع'));
+      await tester.tap(find.text('رجوع').last);
       await tester.pumpAndSettle();
       expect(find.byType(VerifyingScreen), findsNothing);
       await tester.pumpWidget(const SizedBox());
@@ -113,7 +113,7 @@ void main() {
     await open(tester, const UnlockingScreen(timeout: Duration(seconds: 1)));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('رجوع'));
+    await tester.tap(find.text('رجوع').last);
     await tester.pumpAndSettle();
     expect(find.byType(UnlockingScreen), findsNothing);
     await tester.pumpWidget(const SizedBox());

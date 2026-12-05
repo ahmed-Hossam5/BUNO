@@ -169,19 +169,16 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
   List<_Stage> get _stages => [
     _Stage(
       tr('الطلب اتبعت', 'Request sent'),
-      tr('طلب في المحاكاة المحلية', 'Request in the local simulator'),
+      tr('بنراجع طلبك', 'Checking your request'),
       'shield',
     ),
     _Stage(
       tr('بنراجع الخانة', 'Checking the bay'),
-      tr('${_station.code} · محاكاة', '${_station.code} · simulation'),
+      tr('${_station.code} · قيد الفتح', '${_station.code} · opening'),
     ),
     _Stage(
       tr('القفل بيفتح', 'Lock opening'),
-      tr(
-        'مستنيين تأكيد الفتح من المحاكاة',
-        'Waiting for the simulated opening confirmation',
-      ),
+      tr('مستنيين تأكيد فتح الخانة', 'Waiting for the bay to open'),
       'unlock',
     ),
     _Stage(
@@ -290,7 +287,7 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                 ),
                 if (kDebugMode)
                   BunoTextLink(
-                    tr('تجربة: الخانة علقت', 'Test: bay stuck'),
+                    tr('الخانة مش بتفتح؟', 'Bay not opening?'),
                     onTap: _simulateStuck,
                     color: BunoColors.info,
                   ),

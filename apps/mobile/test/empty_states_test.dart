@@ -65,7 +65,7 @@ final Map<String, _Reach> _states = {
   },
   '29 bay stuck': (t, size) async {
     await _pumpRoute(t, AppRoutes.unlocking, size: size);
-    await _tapLink(t, 'تجربة: الخانة علقت');
+    await _tapLink(t, 'الخانة مش بتفتح؟');
   },
   '30 station full': (t, size) async {
     await _pumpRoute(t, AppRoutes.returnUnit, size: size);
@@ -295,13 +295,13 @@ void main() {
     tester,
   ) async {
     await _pumpRoute(tester, AppRoutes.unlocking);
-    await _tapLink(tester, 'تجربة: الخانة علقت');
+    await _tapLink(tester, 'الخانة مش بتفتح؟');
     await tester.tap(find.text('جرّب تاني'));
     await tester.pumpAndSettle();
     expect(find.byType(BunoEmptyState), findsNothing);
     expect(find.byType(UnlockingScreen), findsOneWidget);
 
-    await _tapLink(tester, 'تجربة: الخانة علقت');
+    await _tapLink(tester, 'الخانة مش بتفتح؟');
     await tester.pump(const Duration(seconds: 3));
     expect(
       find.byType(BunoEmptyState),
