@@ -54,7 +54,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Row(
-      children: [BunoLogo(height: 24.4), Spacer(), BunoBackButton()],
+      children: [BunoBackButton(), Spacer(), BunoLogo(height: 24.4)],
     );
   }
 }

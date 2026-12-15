@@ -26,7 +26,7 @@ class PlaceholderScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Align(
-                alignment: AlignmentDirectional.centerEnd,
+                alignment: AlignmentDirectional.centerStart,
                 child: BunoBackButton(),
               ),
               const SizedBox(height: BunoSpace.s4),

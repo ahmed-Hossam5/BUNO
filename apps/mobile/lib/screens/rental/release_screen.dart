@@ -74,7 +74,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Align(
-                  alignment: AlignmentDirectional.centerEnd,
+                  alignment: AlignmentDirectional.centerStart,
                   child: BunoBackButton(),
                 ),
                 Expanded(

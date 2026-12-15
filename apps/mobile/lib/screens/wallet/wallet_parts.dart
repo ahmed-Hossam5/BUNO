@@ -9,6 +9,7 @@ import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_back_button.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
@@ -224,7 +225,6 @@ class WalletHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return SizedBox(
       height: BunoSize.touchMin,
       child: Stack(
@@ -243,34 +243,27 @@ class WalletHeader extends StatelessWidget {
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: BunoPressable(
-              semanticLabel: close ? tr('إغلاق', 'Close') : tr('رجوع', 'Back'),
-              onTap: onPressed ?? () => Navigator.of(context).maybePop(),
-              child: Container(
-                width: BunoSize.touchMin,
-                height: BunoSize.touchMin,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: BunoDark.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: WalletCalm.line),
-                ),
-                child: close
-                    ? const BunoIcon(
+            child: close
+                ? BunoPressable(
+                    semanticLabel: tr('إغلاق', 'Close'),
+                    onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+                    child: Container(
+                      width: BunoSize.touchMin,
+                      height: BunoSize.touchMin,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: BunoDark.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: WalletCalm.line),
+                      ),
+                      child: const BunoIcon(
                         BunoIcons.close,
                         color: BunoDark.text_primary,
                         size: BunoSize.iconSm,
-                      )
-                    : Transform.flip(
-                        flipX: !rtl,
-                        child: const BunoIcon(
-                          BunoIcons.chevron,
-                          color: BunoDark.text_primary,
-                          size: BunoSize.iconSm,
-                        ),
                       ),
-              ),
-            ),
+                    ),
+                  )
+                : BunoBackButton(onPressed: onPressed),
           ),
         ],
       ),

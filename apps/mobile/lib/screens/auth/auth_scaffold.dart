@@ -65,22 +65,13 @@ class _AuthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final nudge = BunoLogo.inkEndInset * _logoHeight / 120;
     return SizedBox(
       height: BunoSize.touchMin,
       child: Row(
         children: [
-          Transform.translate(
-            offset: Offset(rtl ? nudge : -nudge, 0),
-            child: const BunoLogo(height: _logoHeight),
-          ),
+          BunoBackButton(onPressed: onBack),
           const Spacer(),
-          // The 44pt target overhangs the 41pt circle; keep the circle on the gutter.
-          Transform.translate(
-            offset: Offset(rtl ? -1.5 : 1.5, 0),
-            child: BunoBackButton(onPressed: onBack),
-          ),
+          const BunoLogo(height: _logoHeight),
         ],
       ),
     );

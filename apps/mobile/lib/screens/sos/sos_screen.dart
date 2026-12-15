@@ -85,7 +85,7 @@ class _SosScreenState extends State<SosScreen> {
                     alignment: Alignment.center,
                     children: [
                       Text(tr('إلحقني', 'Help me out'), style: BunoType.title),
-                      const Align(alignment: AlignmentDirectional.centerEnd, child: BunoBackButton()),
+                      const Align(alignment: AlignmentDirectional.centerStart, child: BunoBackButton()),
                     ],
                   ),
                   Expanded(

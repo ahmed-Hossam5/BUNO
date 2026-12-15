@@ -6,8 +6,7 @@ import 'buno_icon.dart';
 import 'buno_pressable.dart';
 import '../l10n/buno_locale.dart';
 
-/// Back button (components.md "Top app bar"): 44pt touch target on the
-/// trailing side in RTL, drawn as a 41pt outlined circle like the board.
+/// Back button on the start edge, drawn as a 41pt outlined circle.
 class BunoBackButton extends StatelessWidget {
   const BunoBackButton({super.key, this.onPressed});
 
@@ -27,9 +26,18 @@ class BunoBackButton extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
+              border: Border.all(
+                color: BunoDark.border,
+                width: BunoStroke.hairline,
+              ),
             ),
-            child: const BunoIcon(BunoIcons.back, color: BunoDark.text_primary),
+            child: Transform.flip(
+              flipX: Directionality.of(context) == TextDirection.rtl,
+              child: const BunoIcon(
+                BunoIcons.back,
+                color: BunoDark.text_primary,
+              ),
+            ),
           ),
         ),
       ),

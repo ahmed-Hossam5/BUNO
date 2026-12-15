@@ -66,7 +66,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Align(
-                alignment: AlignmentDirectional.centerEnd,
+                alignment: AlignmentDirectional.centerStart,
                 child: BunoBackButton(),
               ),
               Expanded(

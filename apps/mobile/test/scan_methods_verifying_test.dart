@@ -97,10 +97,10 @@ void main() {
         Directionality.of(tester.element(find.byType(ScanNfcScreen))),
         TextDirection.rtl,
       );
-      // Same title bar as /release: back sits at the end (left in RTL).
+      // Back sits at the start (right in RTL).
       expect(
         tester.getCenter(find.bySemanticsLabel('رجوع')).dx,
-        lessThan(size.width / 2),
+        greaterThan(size.width / 2),
       );
     });
 

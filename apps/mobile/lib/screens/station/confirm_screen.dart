@@ -101,7 +101,7 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                     style: BunoType.title,
                   ),
                   const Align(
-                    alignment: AlignmentDirectional.centerEnd,
+                    alignment: AlignmentDirectional.centerStart,
                     child: BunoBackButton(),
                   ),
                 ],

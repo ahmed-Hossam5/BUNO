@@ -65,9 +65,9 @@ void main() {
           // Tab screens: title on the right, logo on the left.
           expect(tester.getCenter(logo).dx, lessThan(size.width / 2));
         } else {
-          // Auth screens: logo on the right, back button on the left.
-          expect(tester.getCenter(logo).dx, greaterThan(size.width / 2));
-          expect(tester.getCenter(find.byType(BunoBackButton)).dx, lessThan(size.width / 2));
+          // Auth screens: back on the start (right), logo on the left.
+          expect(tester.getCenter(logo).dx, lessThan(size.width / 2));
+          expect(tester.getCenter(find.byType(BunoBackButton)).dx, greaterThan(size.width / 2));
         }
       });
     }

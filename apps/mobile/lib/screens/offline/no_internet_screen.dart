@@ -30,7 +30,7 @@ class NoInternetScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
           child: BunoEmptyState(
-            header: const Align(alignment: AlignmentDirectional.centerEnd, child: BunoBackButton()),
+            header: const Align(alignment: AlignmentDirectional.centerStart, child: BunoBackButton()),
             icon: const BunoLottieIcon(name: 'offline', size: 40, color: BunoColors.error, playKey: 0),
             title: tr('مفيش اتصال', 'No connection'),
             body: tr('موبايلك مش متصل بالنت، ومفيش أي فلوس اتخصمت. ', "Your phone is offline, and nothing was charged. ") +
