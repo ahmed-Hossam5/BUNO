@@ -38,7 +38,7 @@ void main() {
     battery.removeListener(listener);
   });
 
-  testWidgets('picking a value in /settings drives home\'s battery pill and button', (tester) async {
+  testWidgets('picking a value in /settings drives home\'s battery card', (tester) async {
     useFakeBattery(level: 80);
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
@@ -69,19 +69,19 @@ void main() {
     expect(PhoneBattery.debugOverride.value, BatteryDebug.percent12);
     await showHome();
     expect(find.bySemanticsLabel(RegExp('شحن موبايلك 12%')), findsOneWidget);
-    expect(find.text('احجزلي وودّيني'), findsOneWidget);
+    expect(find.text('احجزلي بونو'), findsOneWidget);
 
     await showSettings();
     await pick('بيشحن');
     await showHome();
     expect(find.bySemanticsLabel(RegExp('شحن موبايلك 47%، بيشحن')), findsOneWidget);
-    expect(find.text('امسح وخد بونو'), findsOneWidget);
+    expect(find.text('احجزلي بونو'), findsNothing);
 
     await showSettings();
     await pick('31%');
     await showHome();
     expect(find.bySemanticsLabel(RegExp('شحن موبايلك 31%')), findsOneWidget);
-    expect(find.text('امسح وخد بونو'), findsOneWidget);
+    expect(find.text('قرب يخلص', findRichText: true), findsOneWidget);
 
     await showSettings();
     await pick('حقيقي');

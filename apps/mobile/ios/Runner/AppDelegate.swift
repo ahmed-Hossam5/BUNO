@@ -1,6 +1,7 @@
 import Flutter
 import GoogleMaps
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -8,6 +9,9 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Lets flutter_local_notifications show banners while the app is open
+    // and report taps.
+    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
     if let key = Self.dartDefine("GOOGLE_MAPS_KEY"), !key.isEmpty {
       GMSServices.provideAPIKey(key)
     }
@@ -29,5 +33,9 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // Rental Live Activity (lib/data/live_rental.dart).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BunoLiveActivity") {
+      BunoLiveActivityChannel.register(messenger: registrar.messenger())
+    }
   }
 }

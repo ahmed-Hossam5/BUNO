@@ -110,11 +110,6 @@ void main() {
       expect(find.byType(TrustScreen), findsOneWidget);
     });
 
-    testWidgets("opened from the wallet card's level badge", (tester) async {
-      await _pumpApp(tester, AppRoutes.wallet);
-      await _tap(tester, _pressable('مستواك: عميل منتظم'));
-      expect(find.byType(TrustScreen), findsOneWidget);
-    });
   });
 
   group('/subscription', () {

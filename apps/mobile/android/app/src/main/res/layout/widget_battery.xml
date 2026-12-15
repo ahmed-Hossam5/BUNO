@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical"
+    android:gravity="center_horizontal" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="موبايلك" android:textAlignment="viewStart"
+            android:textColor="#FF8B918C" android:textSize="14sp" />
+            <ImageView
+                android:layout_width="26dp" android:layout_height="26dp"
+                android:background="@drawable/widget_mark_bg" android:padding="4dp"
+                android:src="@drawable/ic_stat_buno" android:tint="#FF39FF88"
+                android:contentDescription="Buno" />
+    </LinearLayout>
+        <FrameLayout
+            android:layout_width="76dp"
+            android:layout_height="76dp" android:layout_marginTop="8dp" android:layout_marginBottom="8dp">
+            <ProgressBar android:id="@+id/ring_green" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:rotation="-90" android:max="100" android:progress="55"
+                android:progressDrawable="@drawable/widget_ring_green" />
+            <ProgressBar android:id="@+id/ring_amber" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:rotation="-90" android:max="100" android:visibility="gone"
+                android:progressDrawable="@drawable/widget_ring_amber" />
+            <ProgressBar android:id="@+id/ring_red" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:rotation="-90" android:max="100" android:visibility="gone"
+                android:progressDrawable="@drawable/widget_ring_red" />
+            <TextView android:id="@+id/ring_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="center" android:text="55%"
+                android:textColor="#FFF2F4F1" android:textSize="18sp" android:textStyle="bold"
+                android:textDirection="ltr" />
+        </FrameLayout>
+    <TextView android:id="@+id/footer" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:maxLines="1" android:ellipsize="end"
+        android:text="التحرير · 3 د" android:textColor="#FF8B918C" android:textSize="13sp" />
+</LinearLayout>

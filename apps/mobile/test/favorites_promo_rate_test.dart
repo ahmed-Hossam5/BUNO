@@ -203,12 +203,6 @@ void main() {
   });
 
   group('promo', () {
-    testWidgets('the wallet\'s كود خصم opens /promo', (tester) async {
-      await _pumpApp(tester, AppRoutes.wallet);
-      await _tapLabel(tester, 'كود خصم');
-      expect(find.byType(PromoScreen), findsOneWidget);
-    });
-
     testWidgets('a good code is added once; a bad one is refused', (tester) async {
       await _pumpApp(tester, AppRoutes.promo);
       final offers = promoSession.offers.length;

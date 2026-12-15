@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Battery ring (red). The ProgressBar is rotated -90 so it starts at the top. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="ring" android:innerRadiusRatio="2.7" android:thickness="7dp" android:useLevel="false">
+            <solid android:color="#1AFFFFFF" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <shape android:shape="ring" android:innerRadiusRatio="2.7" android:thickness="7dp" android:useLevel="true">
+            <solid android:color="#FFFF5747" />
+        </shape>
+    </item>
+</layer-list>

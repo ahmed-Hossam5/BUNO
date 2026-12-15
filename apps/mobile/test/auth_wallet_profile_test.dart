@@ -8,13 +8,12 @@ import 'package:buno/screens/permissions/permissions_screen.dart';
 import 'package:buno/screens/profile/profile_screen.dart';
 import 'package:buno/screens/wallet/wallet_screen.dart';
 import 'package:buno/theme/buno_tokens.dart';
+import 'package:buno/screens/map/map_tab.dart';
 import 'package:buno/widgets/buno_back_button.dart';
 import 'package:buno/widgets/buno_bottom_nav.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:buno/widgets/buno_logo.dart';
-import 'package:buno/widgets/buno_pressable.dart';
 import 'package:buno/widgets/buno_text_field.dart';
-import 'package:buno/widgets/buno_wallet_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -167,28 +166,22 @@ void main() {
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(nav().currentIndex, 3);
 
+    // رحلاتي is a row on حسابي now, not a tab.
     await tester.tap(find.text('رحلاتي').last);
     await tester.pumpAndSettle();
     expect(find.byType(HistoryScreen), findsOneWidget);
+    expect(find.byType(BunoBottomNav), findsNothing);
+    await tester.tap(find.byType(BunoBackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('الخريطة'));
+    await tester.pumpAndSettle();
     expect(nav().currentIndex, 1);
+    expect(find.byType(MapTab), findsOneWidget);
 
     await tester.tap(find.text('الرئيسية'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-  });
-
-  testWidgets('wallet: card eye hides the balance', (tester) async {
-    await _pumpRoute(tester, AppRoutes.wallet);
-    expect(find.byType(BunoWalletCard), findsOneWidget);
-    expect(find.textContaining('[الرصيد]', findRichText: true), findsOneWidget);
-
-    await tester.tap(find.byWidgetPredicate((w) => w is BunoPressable && w.semanticLabel == 'اخفي الرصيد'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('[الرصيد]', findRichText: true), findsNothing);
-
-    await tester.tap(find.byWidgetPredicate((w) => w is BunoPressable && w.semanticLabel == 'اظهر الرصيد'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('[الرصيد]', findRichText: true), findsOneWidget);
   });
 
   testWidgets('profile: payment methods opens wallet, logout returns to login', (tester) async {

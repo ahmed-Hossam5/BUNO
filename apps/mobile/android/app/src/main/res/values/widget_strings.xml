@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_battery_description">Your phone\'s charge and the nearest station</string>
+    <string name="widget_rental_description">The Buno you have, with its timer</string>
+    <string name="widget_nearest_description">The nearest station with a Buno ready, and scan</string>
+</resources>

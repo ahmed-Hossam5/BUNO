@@ -145,7 +145,7 @@ class UserLocation extends ChangeNotifier with WidgetsBindingObserver {
   LatLng? get position => _position;
 
   /// Where the map centres: the latest fix, else the fixed default point.
-  LatLng get center => _position ?? mockUserLocation;
+  LatLng get center => _debugAt ?? _position ?? mockUserLocation;
 
   /// The first real fix of this run (mock stations sit around it), else the
   /// default point.
@@ -153,7 +153,19 @@ class UserLocation extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Location is refused or switched off: home asks to turn it on.
   bool get needsEnabling =>
+      _debugOff ||
       _access == LocationAccess.denied || _access == LocationAccess.blocked || _access == LocationAccess.serviceOff;
+
+  bool _debugOff = false;
+  LatLng? _debugAt;
+
+  /// Debug "Home states" (🧪 Test): act as if location is off, or as if
+  /// the user stands at [at]. No arguments: back to the real location.
+  void debugOverride({bool off = false, LatLng? at}) {
+    _debugOff = off;
+    _debugAt = at;
+    notifyListeners();
+  }
 
   StreamSubscription<LatLng>? _sub;
   int _listeners = 0;
@@ -201,6 +213,10 @@ class UserLocation extends ChangeNotifier with WidgetsBindingObserver {
   /// The /permissions switch: asks now (the prompt, or the phone's settings
   /// when asking is no longer allowed). True when location is allowed.
   Future<bool> requestAccess() async {
+    if (_debugOff) {
+      debugOverride();
+      return true;
+    }
     var access = await _source.check();
     if (access == LocationAccess.denied || access == LocationAccess.unknown) {
       _asked = true;

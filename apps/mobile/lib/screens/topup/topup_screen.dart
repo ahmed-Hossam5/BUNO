@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_topup.dart';
+import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_amount_chip.dart';
-import '../../widgets/buno_back_button.dart';
-import '../../widgets/buno_buttons.dart';
-import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_pressable.dart';
-import '../../widgets/buno_tab_header.dart';
-import '../../l10n/buno_locale.dart';
+import '../../widgets/buno_text.dart';
+import '../auth/auth_scaffold.dart' show showBunoToast;
+import '../wallet/wallet_parts.dart';
 
-/// /topup (reference 16_topup): the amount, 50/100/200/500 chips and the
-/// payment method. "كمّل" opens /topup/transfer with a [TopupRequest].
+/// /topup (Buno-Wallet W2 / W2b): the amount with 50/100/200/500 pills,
+/// Vodafone Cash or InstaPay, and the steps for the chosen method. "كمّل"
+/// opens /topup/transfer with a [TopupRequest].
 class TopupScreen extends StatefulWidget {
-  const TopupScreen({super.key, this.amount});
+  const TopupScreen({super.key, this.amount, this.method = TopupMethod.vodafoneCash});
 
   /// Preselected amount (EGP), e.g. from the low-balance sheet; 100 if null.
   final int? amount;
+  final TopupMethod method;
 
   @override
   State<TopupScreen> createState() => _TopupScreenState();
@@ -26,124 +27,78 @@ class TopupScreen extends StatefulWidget {
 
 class _TopupScreenState extends State<TopupScreen> {
   late int _amount = widget.amount ?? 100;
-  TopupMethod _method = TopupMethod.vodafoneCash;
+  late TopupMethod _method = widget.method;
 
   void _continue() => Navigator.of(context).pushNamed(
         AppRoutes.topupTransfer,
         arguments: TopupRequest(amount: _amount, method: _method),
       );
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: BunoDark.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TopupHeader(tr('اشحن المحفظة', 'Top up wallet')),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TopupAmount(_amount),
-                      const SizedBox(height: BunoSpace.s5),
-                      Row(
-                        children: [
-                          for (final a in topupAmounts) ...[
-                            if (a != topupAmounts.first) const SizedBox(width: BunoSpace.s2),
-                            Expanded(
-                              child: BunoAmountChip(
-                                amount: a,
-                                selected: a == _amount,
-                                onTap: () => setState(() => _amount = a),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: BunoSpace.s6),
-                      BunoSectionTitle(tr('هتدفع إزاي', 'How will you pay')),
-                      const SizedBox(height: BunoSpace.s3),
-                      for (final m in TopupMethod.values) ...[
-                        if (m != TopupMethod.values.first) const SizedBox(height: BunoSpace.s3),
-                        _MethodRow(
-                          method: m,
-                          selected: m == _method,
-                          onTap: () => setState(() => _method = m),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              BunoPrimaryButton(label: tr('كمّل', 'Continue'), onPressed: _continue),
-            ],
-          ),
-        ),
-      ),
-    );
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: _method.account));
+    if (mounted) showBunoToast(context, tr('اتنسخ', 'Copied'));
   }
-}
-
-/// Title centred with the back button at the start, as on /confirm.
-class TopupHeader extends StatelessWidget {
-  const TopupHeader(this.title, {super.key, this.back = true});
-
-  final String title;
-  final bool back;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: BunoSize.touchMin,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Text(title, style: BunoType.title),
-          if (back)
-            const Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: BunoBackButton(),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "[amount] EGP", big and left-to-right like the wallet card.
-class TopupAmount extends StatelessWidget {
-  const TopupAmount(this.amount, {super.key, this.color = BunoDark.text_primary});
-
-  final num amount;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final number = BunoType.number(BunoType.display).copyWith(fontSize: 72, height: 1.15, color: color);
-    return Semantics(
-      label: tr('${amount.round()} جنيه', '${amount.round()} EGP'),
-      excludeSemantics: true,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          textDirection: TextDirection.ltr,
+    return WalletScaffold(
+      title: tr('اشحن المحفظة', 'Top up wallet'),
+      bottom: [WalletButton(label: tr('كمّل', 'Continue'), onPressed: _continue)],
+      children: [
+        Text(tr('المبلغ', 'Amount'), textAlign: TextAlign.center, style: BunoType.body.copyWith(color: BunoDark.text_secondary)),
+        Center(child: WalletAmount('$_amount', size: 72)),
+        const SizedBox(height: BunoSpace.s5),
+        Row(
           children: [
-            Text('${amount.round()}', style: number),
-            const SizedBox(width: BunoSpace.s3),
-            Text(
-              'EGP',
-              style: number.copyWith(fontSize: 22, color: BunoDark.text_secondary),
-            ),
+            for (final a in topupAmounts) ...[
+              if (a != topupAmounts.first) const SizedBox(width: BunoSpace.s2),
+              Expanded(child: _AmountPill(amount: a, selected: a == _amount, onTap: () => setState(() => _amount = a))),
+            ],
           ],
+        ),
+        const SizedBox(height: BunoSpace.s6),
+        Text(tr('هتدفع إزاي', 'How will you pay'), style: BunoType.body.copyWith(color: BunoDark.text_secondary)),
+        const SizedBox(height: BunoSpace.s2),
+        for (final m in TopupMethod.values) ...[
+          if (m != TopupMethod.values.first) const SizedBox(height: BunoSpace.s3),
+          _MethodRow(method: m, selected: m == _method, onTap: () => setState(() => _method = m)),
+        ],
+        const SizedBox(height: BunoSpace.s4),
+        _Steps(amount: _amount, method: _method, onCopy: _copy),
+      ],
+    );
+  }
+}
+
+class _AmountPill extends StatelessWidget {
+  const _AmountPill({required this.amount, required this.selected, required this.onTap});
+
+  final int amount;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      child: BunoPressable(
+        onTap: onTap,
+        semanticLabel: tr('$amount جنيه', '$amount EGP'),
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? BunoColors.primary : BunoDark.surface,
+            borderRadius: BorderRadius.circular(BunoRadius.pill),
+            border: Border.all(color: selected ? BunoColors.primary : WalletCalm.line),
+          ),
+          child: Text(
+            '$amount',
+            style: BunoType.number(BunoType.title).copyWith(
+              fontWeight: FontWeight.w700,
+              color: selected ? BunoDark.on_primary : BunoDark.text_primary,
+            ),
+          ),
         ),
       ),
     );
@@ -167,60 +122,41 @@ class _MethodRow extends StatelessWidget {
         semanticLabel: method.title,
         child: AnimatedContainer(
           duration: duration,
-          padding: const EdgeInsets.all(BunoSpace.s4),
+          padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4, vertical: BunoSpace.s4),
           decoration: BoxDecoration(
-            color: BunoDark.card,
-            borderRadius: BorderRadius.circular(BunoRadius.lg),
+            color: BunoDark.surface,
+            borderRadius: BorderRadius.circular(BunoRadius.xl),
             border: Border.all(
-              color: selected ? BunoColors.primary : BunoDark.border,
+              color: selected ? BunoColors.primary : WalletCalm.line,
               width: selected ? BunoStroke.defaultWidth : BunoStroke.hairline,
             ),
           ),
           child: Row(
             children: [
-              Container(
-                width: BunoSize.avatarMd,
-                height: BunoSize.avatarMd,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? BunoColors.primary_soft : BunoDark.background,
-                  borderRadius: BorderRadius.circular(BunoRadius.md),
-                ),
-                child: BunoIcon(
-                  BunoIcons.wallet,
-                  color: selected ? BunoColors.primary : BunoDark.text_primary,
-                ),
-              ),
+              MethodTile(method),
               const SizedBox(width: BunoSpace.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(method.title, style: BunoType.title.copyWith(fontWeight: FontWeight.w700)),
-                    Text(
-                      method.subtitle,
-                      style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
-                    ),
+                    Text(method.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
                   ],
                 ),
               ),
               const SizedBox(width: BunoSpace.s3),
-              AnimatedContainer(
-                duration: duration,
-                width: BunoSize.iconMd,
-                height: BunoSize.iconMd,
+              Container(
+                width: 26,
+                height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? BunoColors.primary : BunoDark.border,
-                    width: BunoStroke.defaultWidth,
-                  ),
+                  border: Border.all(color: selected ? BunoColors.primary : BunoDark.border, width: 2.5),
                 ),
                 child: selected
                     ? Container(
-                        width: 10,
-                        height: 10,
+                        width: 11,
+                        height: 11,
                         decoration: const BoxDecoration(color: BunoColors.primary, shape: BoxShape.circle),
                       )
                     : null,
@@ -228,6 +164,63 @@ class _MethodRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "الخطوات": where to send it (with "نسخ"), what to upload, then review.
+class _Steps extends StatelessWidget {
+  const _Steps({required this.amount, required this.method, required this.onCopy});
+
+  final int amount;
+  final TopupMethod method;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = BunoType.body.copyWith(color: BunoDark.text_secondary);
+    Widget step(int n, Widget child) => Padding(
+          padding: const EdgeInsets.only(top: BunoSpace.s3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 22,
+                child: Text('$n', style: BunoType.number(BunoType.body).copyWith(color: BunoColors.primary, fontWeight: FontWeight.w600)),
+              ),
+              Expanded(child: child),
+            ],
+          ),
+        );
+    return WalletCard(
+      padding: const EdgeInsets.all(BunoSpace.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(tr('الخطوات', 'Steps'), style: BunoType.title.copyWith(fontWeight: FontWeight.w700)),
+          step(
+            1,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: BunoSpace.s1,
+              children: [
+                BunoText(method.transferTo(amount), style: muted),
+                BunoText(method.account, style: BunoType.body),
+                BunoPressable(
+                  onTap: onCopy,
+                  semanticLabel: tr('نسخ', 'Copy'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s1),
+                    child: Text(tr('نسخ', 'Copy'), style: BunoType.body.copyWith(color: BunoColors.primary)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          step(2, Text(method.uploadStep, style: muted)),
+          step(3, Text(tr('الرصيد هيتضاف بعد المراجعة', 'The balance is added after review'), style: muted)),
+        ],
       ),
     );
   }

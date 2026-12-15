@@ -14,6 +14,7 @@ class StationInfo {
     required this.closes,
     this.fridayOpens,
     this.fridayCloses,
+    this._closedReason,
   });
 
   final Tr _area;
@@ -28,9 +29,15 @@ class StationInfo {
   final int? fridayOpens;
   final int? fridayCloses;
 
+  /// Set while the station is out of service whatever its hours (reference
+  /// 113): why, and when it is back. Mock.
+  final Tr? _closedReason;
+  String? get closedReason => _closedReason?.text;
+
   bool get allDay => opens == 0 && closes == 24;
 
   bool isOpenAt(DateTime t) {
+    if (_closedReason != null) return false;
     final friday = t.weekday == DateTime.friday;
     final from = friday ? fridayOpens : opens;
     final to = friday ? fridayCloses : closes;
@@ -47,6 +54,10 @@ class StationInfo {
     }
     return null;
   }
+
+  /// Why it is closed and when it opens: [closedReason], else
+  /// [opensLabel].
+  String closedLabel(DateTime now) => closedReason ?? opensLabel(now);
 
   /// "بتفتح بكرة الساعة 10 الصبح" (today / tomorrow / a weekday), or a
   /// plain "مقفولة" when it never opens.
@@ -98,6 +109,16 @@ const _info = {
   'st-02': StationInfo(area: Tr('الزمالك', 'Zamalek'), landmark: Tr('في بهو المكتبة، الدور الأرضي', 'In the library lobby, ground floor'), opens: 8, closes: 22, fridayOpens: 12, fridayCloses: 22),
   'st-03': StationInfo(area: Tr('مدينة نصر', 'Nasr City'), landmark: Tr('عند مدخل مبنى المحاضرات', 'At the lecture building entrance'), opens: 8, closes: 18),
   'st-04': StationInfo(area: Tr('المعادي', 'Maadi'), landmark: Tr('جوه المبنى الإداري، جنب الأمن', 'Inside the admin building, next to security'), opens: 7, closes: 23, fridayOpens: 10, fridayCloses: 23),
+  // Out of service (113 on home).
+  'st-05': StationInfo(
+    area: Tr('جاردن سيتي', 'Garden City'),
+    landmark: Tr('في مدخل كلية الهندسة', 'In the engineering faculty entrance'),
+    opens: 8,
+    closes: 22,
+    closedReason: Tr('مقفولة للصيانة، بترجع بكرة الساعة 9 الصبح', 'Closed for maintenance, back tomorrow at 9 AM'),
+  ),
+  // The far one, 4.5 km out (111 on home).
+  'st-06': StationInfo(area: Tr('التجمع', 'New Cairo'), landmark: Tr('جنب بوابة الحرم الجديد', 'By the new campus gate'), opens: 0, closes: 24, fridayOpens: 0, fridayCloses: 24),
 };
 
 /// Mock details for [station].

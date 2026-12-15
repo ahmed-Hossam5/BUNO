@@ -12,16 +12,20 @@ dependencies:
   battery_plus: ^7.1.2
   flutter:
     sdk: flutter
+  flutter_local_notifications: ^23.0.2
   flutter_localizations:
     sdk: flutter
   flutter_map: ^8.3.2
   flutter_svg: ^2.3.0
   geolocator: ^14.1.2
   google_maps_flutter: ^2.19.0
+  home_widget: ^0.10.0
   image_picker: ^1.2.4
   latlong2: ^0.10.1
   lottie: ^3.6.1
   mobile_scanner: ^7.4.2
+  shared_preferences: ^2.5.6
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
@@ -37,6 +41,9 @@ flutter:
     - assets/icons/
     - assets/brand/
     - assets/lottie/
+    # Vodafone Cash / InstaPay logos (vodafone_cash.png, instapay.png);
+    # the top-up screen falls back to generic icons while they're missing.
+    - assets/payment/
 
   fonts:
     - family: Sora

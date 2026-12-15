@@ -36,7 +36,15 @@ enum BunoIcons {
   powerBank('power-bank'),
   search('search'),
   locate('locate'),
-  walk('walk');
+  walk('walk'),
+  list('list'),
+  map('map'),
+  bolt('bolt'),
+  arrowUp('arrow-up'),
+  phone('phone'),
+  bank('bank'),
+  image('image'),
+  chevron('chevron');
 
   const BunoIcons(this.fileName);
   final String fileName;

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/label" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="أقرب محطة" android:textAlignment="viewStart" android:textColor="#FF8B918C" android:textSize="13sp" />
+            <TextView android:id="@+id/station" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="محطة التحرير" android:textAlignment="viewStart" android:maxLines="1" android:ellipsize="end"
+                android:textColor="#FFF2F4F1" android:textSize="22sp" android:textStyle="bold" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <TextView android:id="@+id/walk" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="3 د مشي · " android:textColor="#FF8B918C" android:textSize="14sp" />
+                <TextView android:id="@+id/ready" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="4 جاهزين" android:textColor="#FF39FF88" android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <FrameLayout
+            android:layout_width="58dp"
+            android:layout_height="58dp" android:layout_marginStart="8dp">
+            <ProgressBar android:id="@+id/ring_green" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:rotation="-90" android:max="100" android:progress="55"
+                android:progressDrawable="@drawable/widget_ring_green" />
+            <ProgressBar android:id="@+id/ring_amber" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:rotation="-90" android:max="100" android:visibility="gone"
+                android:progressDrawable="@drawable/widget_ring_amber" />
+            <ProgressBar android:id="@+id/ring_red" style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:rotation="-90" android:max="100" android:visibility="gone"
+                android:progressDrawable="@drawable/widget_ring_red" />
+            <TextView android:id="@+id/ring_label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="center" android:text="55%"
+                android:textColor="#FFF2F4F1" android:textSize="14sp" android:textStyle="bold"
+                android:textDirection="ltr" />
+        </FrameLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/scan" android:layout_width="match_parent" android:layout_height="42dp"
+        android:layout_marginTop="10dp" android:background="@drawable/widget_scan_bg" android:gravity="center"
+        android:text="امسح وخد بونو" android:textColor="#FF0A0A0B" android:textSize="16sp" android:textStyle="bold" />
+</LinearLayout>

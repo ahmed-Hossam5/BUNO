@@ -1,217 +1,154 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
-import '../../data/mock_rental.dart';
-import '../../data/mock_topup.dart';
+import '../../data/mock_wallet.dart';
+import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_icon.dart';
-import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text.dart';
-import '../../widgets/buno_text_link.dart';
-import 'topup_screen.dart';
-import '../../l10n/buno_locale.dart';
+import '../wallet/wallet_parts.dart';
 
-/// /topup/pending (reference 18_topup_pending): the transfer is under
-/// review. The mock review ([reviewTopup]) takes [topupReviewDelay], then
-/// this screen replaces itself with /topup/done. Back is disabled. A
-/// debug-only link simulates a declined transfer (reference
-/// 31_state_topup_declined).
+/// /topup/pending (Buno-Wallet W4): the receipt is in review. Takes the
+/// top-up's id as `arguments`. When staff add or decline it (🧪 Test →
+/// Wallet), this screen replaces itself with /topup/done or
+/// /topup/declined. "تمام" and X go back to the wallet.
 class TopupPendingScreen extends StatefulWidget {
-  const TopupPendingScreen({super.key, required this.request});
+  const TopupPendingScreen({super.key, required this.topup});
 
-  final TopupRequest request;
+  final WalletTopup topup;
 
   @override
   State<TopupPendingScreen> createState() => _TopupPendingScreenState();
 }
 
 class _TopupPendingScreenState extends State<TopupPendingScreen> {
-  /// The transfer was declined (simulated).
-  bool _declined = false;
-
   @override
   void initState() {
     super.initState();
-    reviewTopup(widget.request).then((receipt) {
-      // The mock review can't be stopped, so undo what it added.
-      if (_declined) rentalSession.balance = receipt.before;
-      if (!mounted || _declined) return;
-      Navigator.of(context).pushReplacementNamed(AppRoutes.topupDone, arguments: receipt);
-    });
+    walletStore.addListener(_onChange);
+  }
+
+  @override
+  void dispose() {
+    walletStore.removeListener(_onChange);
+    super.dispose();
+  }
+
+  void _onChange() {
+    final now = walletStore.byId(widget.topup.id);
+    if (now == null || now.status == TopupStatus.pending || !mounted) return;
+    walletStore.removeListener(_onChange);
+    Navigator.of(context).pushReplacementNamed(
+      now.status == TopupStatus.done ? AppRoutes.topupDone : AppRoutes.topupDeclined,
+      arguments: now.id,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final request = widget.request;
-    if (_declined) {
-      return Scaffold(
-        backgroundColor: BunoDark.background,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
-            child: BunoEmptyState(
-              header: TopupHeader(tr('الشحن', 'Top-up')),
-              icon: const BunoLottieIcon(name: 'nav_wallet', size: 40, color: BunoColors.error, playKey: 0),
-              title: tr('التحويل اترفض', 'Transfer declined'),
-              body: tr('رقم العملية مش موجود في كشف الحساب، ومفيش فلوس اتخصمت من محفظتك. ', "The transaction number isn't on the statement, and nothing was taken from your wallet. ") +
-                  tr('اتأكد من الرقم وارفع الإيصال تاني.', 'Check the number and upload the receipt again.'),
-              actionLabel: tr('ارفع إيصال تاني', 'Upload another receipt'),
-              onAction: () => Navigator.of(context).pushReplacementNamed(AppRoutes.topupTransfer, arguments: request),
-              linkLabel: tr('كلّمنا', 'Contact us'),
-              onLink: () => Navigator.of(context).pushNamed(AppRoutes.help),
-            ),
-          ),
-        ),
-      );
-    }
-    return PopScope(
+    final t = widget.topup;
+    return WalletScaffold(
+      title: tr('حالة الشحن', 'Top-up status'),
+      close: true,
       canPop: false,
-      child: Scaffold(
-        backgroundColor: BunoDark.background,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TopupHeader(tr('شحن تحت المراجعة', 'Top-up under review'), back: false),
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Center(child: BunoLottieIcon(name: 'buno_loader', size: 96, loop: true)),
-                          const SizedBox(height: BunoSpace.s4),
-                          BunoText(
-                            tr('${request.amount} جنيه جايين في السكة', '${request.amount} EGP on the way'),
-                            textAlign: TextAlign.center,
-                            style: BunoType.h2.copyWith(color: BunoColors.warning),
-                          ),
-                          Text(
-                            request.method.title,
-                            textAlign: TextAlign.center,
-                            style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
-                          ),
-                          const SizedBox(height: BunoSpace.s6),
-                          Container(
-                            padding: const EdgeInsets.all(BunoSpace.s5),
-                            decoration: BoxDecoration(
-                              color: BunoDark.card,
-                              borderRadius: BorderRadius.circular(BunoRadius.lg),
-                              border: Border.all(color: BunoDark.border),
-                            ),
-                            child: Column(
-                              children: [
-                                _Step(tr('استلمنا الطلب', 'Request received'), tr('دلوقتي', 'Now'), _StepStatus.done),
-                                _Step(tr('بنراجع التحويل', 'Reviewing the transfer'), tr('عادةً في خلال 15 دقيقة', 'Usually within 15 minutes'), _StepStatus.current),
-                                _Step(tr('اتضاف للرصيد', 'Added to balance'), null, _StepStatus.next, last: true),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (kDebugMode)
-                  BunoTextLink(
-                    tr('تجربة: التحويل اترفض', 'Test: transfer declined'),
-                    onTap: () => setState(() => _declined = true),
-                    color: BunoColors.info,
-                  ),
-                BunoText(
-                  tr('هنبعتلك إشعار أول ما الرصيد يوصل.', "We'll notify you as soon as the balance arrives."),
-                  textAlign: TextAlign.center,
-                  style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
-                ),
-              ],
-            ),
+      onClose: () => closeTopupFlow(context),
+      bottom: [WalletButton(label: tr('تمام', 'OK'), primary: false, onPressed: () => closeTopupFlow(context))],
+      children: [
+        const SizedBox(height: BunoSpace.s5),
+        WalletHero(
+          icon: BunoIcons.history,
+          color: BunoColors.warning,
+          title: tr('بنراجع الإيصال', "We're checking the receipt"),
+          subtitle: tr('هنبعتلك إشعار أول ما الرصيد يتضاف', "We'll notify you as soon as it's added"),
+        ),
+        const SizedBox(height: BunoSpace.s4),
+        Center(child: WalletAmount('${t.amount}', size: 56)),
+        const SizedBox(height: BunoSpace.s9),
+        WalletCard(
+          padding: const EdgeInsets.all(BunoSpace.s5),
+          child: Column(
+            children: [
+              _Step(
+                title: tr('اتبعت', 'Sent'),
+                subtitle: walletDayTime(t.sentAt),
+                dot: _Dot.done,
+                line: BunoColors.primary,
+              ),
+              _Step(
+                title: tr('بيتراجع', 'In review'),
+                subtitle: tr('عادة بياخد دقايق', 'Usually takes minutes'),
+                dot: _Dot.current,
+                line: BunoDark.border,
+              ),
+              _Step(title: tr('اتضاف لرصيدك', 'Added to your balance'), dot: _Dot.todo),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-enum _StepStatus { done, current, next }
+enum _Dot { done, current, todo }
 
+/// One timeline step: dot (with the line down to the next) and its text.
 class _Step extends StatelessWidget {
-  const _Step(this.title, this.detail, this.status, {this.last = false});
+  const _Step({required this.title, this.subtitle, required this.dot, this.line});
 
   final String title;
-  final String? detail;
-  final _StepStatus status;
-  final bool last;
+  final String? subtitle;
+  final _Dot dot;
 
-  static const _dot = 26.0;
+  /// Line to the next step; null on the last.
+  final Color? line;
+
+  static const _size = 26.0;
 
   @override
   Widget build(BuildContext context) {
-    final pending = status == _StepStatus.next;
+    final color = switch (dot) {
+      _Dot.done => BunoColors.primary,
+      _Dot.current => BunoColors.warning,
+      _Dot.todo => BunoDark.border,
+    };
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            children: [
-              Container(
-                width: _dot,
-                height: _dot,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: status == _StepStatus.done ? BunoColors.primary : null,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: switch (status) {
-                      _StepStatus.done => BunoColors.primary,
-                      _StepStatus.current => BunoColors.warning,
-                      _StepStatus.next => BunoDark.border,
-                    },
-                    width: BunoStroke.defaultWidth,
+          SizedBox(
+            width: _size,
+            child: Column(
+              children: [
+                Container(
+                  width: _size,
+                  height: _size,
+                  decoration: BoxDecoration(
+                    color: dot == _Dot.todo ? null : color,
+                    shape: BoxShape.circle,
+                    border: dot == _Dot.todo ? Border.all(color: color, width: 2) : null,
                   ),
                 ),
-                child: switch (status) {
-                  _StepStatus.done => const BunoIcon(BunoIcons.check, size: BunoSize.iconSm, color: BunoDark.on_primary),
-                  _StepStatus.current => const BunoLottieIcon(
-                      name: 'clock',
-                      size: BunoSize.iconSm,
-                      color: BunoColors.warning,
-                      loop: true,
-                    ),
-                  _StepStatus.next => null,
-                },
-              ),
-              if (!last)
-                Expanded(
-                  child: Container(
-                    width: BunoStroke.defaultWidth,
-                    constraints: const BoxConstraints(minHeight: BunoSpace.s3),
-                    color: status == _StepStatus.done ? BunoColors.primary : BunoDark.border,
-                  ),
-                ),
-            ],
+                if (line != null) Expanded(child: Container(width: 2, color: line)),
+              ],
+            ),
           ),
-          const SizedBox(width: BunoSpace.s3),
+          const SizedBox(width: BunoSpace.s4),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: last ? 0 : BunoSpace.s4),
+              padding: EdgeInsets.only(bottom: line == null ? 0 : BunoSpace.s6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
                     style: BunoType.title.copyWith(
-                      fontSize: 15,
-                      color: pending ? BunoDark.text_secondary : BunoDark.text_primary,
+                      fontWeight: FontWeight.w700,
+                      color: dot == _Dot.todo ? BunoDark.text_secondary : BunoDark.text_primary,
+                      height: 1.2,
                     ),
                   ),
-                  if (detail != null)
-                    BunoText(detail!, style: BunoType.caption.copyWith(color: BunoDark.text_secondary)),
+                  if (subtitle != null) BunoText(subtitle!, style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
                 ],
               ),
             ),

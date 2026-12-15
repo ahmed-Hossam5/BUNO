@@ -33,6 +33,8 @@ Future<void> _pumpRoute(WidgetTester tester, String route, {Size size = const Si
 /// Starts the app the way main() does, on /splash, without waiting it out.
 Future<void> _startApp(WidgetTester tester, {Size size = const Size(390, 844)}) async {
   _setSize(tester, size);
+  // The app's navigatorKey is global: unmount first so /splash starts fresh.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(BunoApp(key: UniqueKey(), initialRoute: AppRoutes.splash));
   await tester.pump();
 }

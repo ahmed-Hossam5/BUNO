@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="vertical" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="أقرب محطة" android:textAlignment="viewStart"
+            android:textColor="#FF8B918C" android:textSize="14sp" />
+            <ImageView
+                android:layout_width="26dp" android:layout_height="26dp"
+                android:background="@drawable/widget_mark_bg" android:padding="4dp"
+                android:src="@drawable/ic_stat_buno" android:tint="#FF39FF88"
+                android:contentDescription="Buno" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/renting_group" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"
+        android:visibility="gone">
+        <Chronometer android:id="@+id/timer" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical|end"
+            android:textColor="#FFF2F4F1" android:textSize="36sp" android:textStyle="bold"
+            android:textDirection="ltr" android:maxLines="1" />
+        <TextView android:id="@+id/return_in" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="رجّعه في" android:textAlignment="viewStart" android:textColor="#FF8B918C" android:textSize="13sp" />
+        <TextView android:id="@+id/return_place" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="التحرير · 3 فاضيين" android:textAlignment="viewStart" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#FF7FB9FF" android:textSize="14sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/idle_group" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/station" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical"
+            android:textAlignment="viewStart" android:maxLines="1" android:ellipsize="end"
+            android:text="التحرير" android:textColor="#FFF2F4F1" android:textSize="24sp" android:textStyle="bold" />
+        <TextView android:id="@+id/ready" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="4 جاهزين" android:textAlignment="viewStart" android:textColor="#FF39FF88"
+            android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/walk" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="3 د مشي" android:textAlignment="viewStart" android:textColor="#FF8B918C" android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

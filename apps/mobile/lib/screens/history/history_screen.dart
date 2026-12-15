@@ -5,15 +5,13 @@ import '../../data/mock_loading.dart';
 import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_bottom_nav.dart';
 import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_skeleton.dart';
-import '../../widgets/buno_tab_header.dart';
+import '../../widgets/buno_title_bar.dart';
 import '../../widgets/buno_text.dart';
 import '../rental/active_rental_screen.dart' show spokenDuration;
-import '../wallet/wallet_screen.dart' show bunoNavItems;
 import '../../l10n/buno_locale.dart';
 
 List<String> get _weekdays => [tr('الاتنين', 'Monday'), tr('التلات', 'Tuesday'), tr('الأربع', 'Wednesday'), tr('الخميس', 'Thursday'), tr('الجمعة', 'Friday'), tr('السبت', 'Saturday'), tr('الحد', 'Sunday')];
@@ -42,18 +40,12 @@ class HistoryScreen extends StatelessWidget {
   final RentalSession? session;
 
   static const _gutter = 24.0;
-  static const _navIndex = 1;
 
   @override
   Widget build(BuildContext context) {
     final session = this.session ?? rentalSession;
     return Scaffold(
       backgroundColor: BunoDark.background,
-      bottomNavigationBar: BunoBottomNav(
-        items: bunoNavItems,
-        currentIndex: _navIndex,
-        onSelected: (i) => AppRoutes.goToTab(context, i, _navIndex),
-      ),
       body: SafeArea(
         bottom: false,
         child: BunoLoadingGate(
@@ -69,7 +61,7 @@ class HistoryScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(_gutter, 21, _gutter, 24),
                 children: [
-                  BunoTabHeader(title: tr('رحلاتي', 'My trips')),
+                  BunoTitleBar(tr('رحلاتي', 'My trips')),
                   const SizedBox(height: 19),
                   Row(
                     children: [
@@ -206,7 +198,7 @@ class _Skeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BunoTabHeader(title: tr('رحلاتي', 'My trips')),
+          BunoTitleBar(tr('رحلاتي', 'My trips')),
           const SizedBox(height: 19),
           Expanded(
             child: BunoSkeletonList(
@@ -240,7 +232,7 @@ class _Empty extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(gutter, 21, gutter, 24),
       child: BunoEmptyState(
-        header: BunoTabHeader(title: tr('رحلاتي', 'My trips')),
+        header: BunoTitleBar(tr('رحلاتي', 'My trips')),
         icon: const BunoLottieIcon(name: 'clock', size: 40, color: BunoDark.text_secondary),
         title: tr('لسه مأجرتش', "You haven't rented yet"),
         body: tr('مفيش رحلات لسه، ومتخصمش منك أي فلوس. أول ما تاخد بونو، رحلاتك وإيصالاتك هتظهر هنا.', "No trips yet, and you haven't been charged. Once you take a Buno, your trips and receipts will show up here."),

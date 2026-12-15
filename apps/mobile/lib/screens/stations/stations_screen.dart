@@ -144,7 +144,7 @@ class _StationsScreenState extends State<StationsScreen> {
   }
 
   /// Pin spots as (x in the 390 map frame, share of the free height).
-  static const _spots = [(105.0, 0.12), (300.0, 0.32), (90.0, 0.62), (265.0, 0.82)];
+  static const _spots = [(105.0, 0.12), (300.0, 0.32), (90.0, 0.62), (265.0, 0.82), (215.0, 0.02), (335.0, 0.62)];
 
   Widget _buildMap(List<Station> stations) {
     final selected = stations.where((s) => s.id == _selectedId).firstOrNull ?? stations.firstOrNull;

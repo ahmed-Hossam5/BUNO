@@ -205,14 +205,13 @@ void main() {
   });
 
   for (final size in _sizes) {
-    testWidgets('home low: "اطلب من صاحبك" under the button opens /sos at ${size.width.toInt()}x${size.height.toInt()}',
+    testWidgets('home low: "اطلب من صاحبك" in the battery card opens /sos at ${size.width.toInt()}x${size.height.toInt()}',
         (tester) async {
       useFakeBattery(level: 12);
       await _pumpApp(tester, AppRoutes.home, size: size);
       expect(tester.takeException(), isNull);
-      final button = tester.getCenter(find.byType(BunoPrimaryButton));
       final link = find.text('اطلب من صاحبك');
-      expect(tester.getCenter(link).dy, greaterThan(button.dy));
+      expect(tester.getCenter(link).dy, greaterThan(tester.getCenter(find.text('اشحن دلوقتي', findRichText: true)).dy));
       await tester.tap(link);
       await tester.pumpAndSettle();
       expect(find.byType(SosScreen), findsOneWidget);

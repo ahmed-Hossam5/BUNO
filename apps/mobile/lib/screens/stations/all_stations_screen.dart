@@ -9,60 +9,31 @@ import '../../data/user_location.dart';
 import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_bottom_nav.dart';
-import '../../widgets/buno_count_badge.dart';
 import '../../widgets/buno_heart.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
+import '../home/home_card.dart' show HomeCalm;
 import '../home/home_state_bodies.dart' show ClosedPill;
 
-/// Filter chips on /stations/all.
-enum AllStationsFilter {
-  hasUnits(Tr('فيها وحدات', 'Has units')),
-  openNow(Tr('مفتوحة دلوقتي', 'Open now')),
-  hasReturn(Tr('فيها مكان للإرجاع', 'Has return space')),
-  favorites(Tr('المفضلة', 'Favourites'));
-
-  const AllStationsFilter(this._label);
-
-  final Tr _label;
-  String get label => _label.text;
-
-  bool matches(Station s) => switch (this) {
-        hasUnits => s.readyCount > 0,
-        openNow => isStationOpen(s),
-        hasReturn => s.emptyCount > 0,
-        favorites => Repos.favorites.contains(s),
-      };
-}
-
-/// /stations/all (reference 108), from home's "كل المحطات": every station
-/// nearest first with ready and free counts and distance; closed ones
-/// dimmed. "الخريطة" goes back to home's map. A row opens /station.
-class AllStationsScreen extends StatefulWidget {
+/// /stations/all (reference 108), from home's list button: every station
+/// nearest first with its walk and ready units (free slots, in blue,
+/// while renting); closed ones dimmed with a red pill. A row goes back to
+/// home with that station selected; "?" opens /how-it-works.
+class AllStationsScreen extends StatelessWidget {
   const AllStationsScreen({super.key});
 
-  @override
-  State<AllStationsScreen> createState() => _AllStationsScreenState();
-}
-
-class _AllStationsScreenState extends State<AllStationsScreen> {
   static const _gutter = 20.0;
 
-  final _filters = <AllStationsFilter>{};
-
-  List<Station> get _visible => Repos.stations.all.where((s) => _filters.every((f) => f.matches(s))).toList()
+  List<Station> get _sorted => [...Repos.stations.all]
     ..sort((a, b) => (a.metersAway ?? double.infinity).compareTo(b.metersAway ?? double.infinity));
 
-  void _toggle(AllStationsFilter f) => setState(() => _filters.contains(f) ? _filters.remove(f) : _filters.add(f));
-
-  void _backToMap() {
+  void _backToMap(BuildContext context, [Station? picked]) {
     final nav = Navigator.of(context);
     if (nav.canPop()) {
-      nav.pop();
+      nav.pop(picked);
     } else {
-      nav.pushReplacementNamed(AppRoutes.home);
+      nav.pushReplacementNamed(AppRoutes.home, arguments: picked?.code);
     }
   }
 
@@ -70,20 +41,10 @@ class _AllStationsScreenState extends State<AllStationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BunoDark.background,
-      bottomNavigationBar: BunoBottomNav(
-        items: [
-          BunoNavItem(icon: BunoIcons.home, label: tr('الرئيسية', 'Home')),
-          BunoNavItem(icon: BunoIcons.history, label: tr('رحلاتي', 'Trips')),
-          BunoNavItem(icon: BunoIcons.wallet, label: tr('المحفظة', 'Wallet')),
-          BunoNavItem(icon: BunoIcons.profile, label: tr('حسابي', 'Profile')),
-        ],
-        currentIndex: 0,
-        onSelected: (i) => i == 0 ? _backToMap() : AppRoutes.goToTab(context, i, 0),
-      ),
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(
-          listenable: Listenable.merge([UserLocation.shared, Repos.favorites]),
+          listenable: Listenable.merge([UserLocation.shared, Repos.favorites, rentalSession]),
           builder: (context, _) => _body(context),
         ),
       ),
@@ -91,7 +52,7 @@ class _AllStationsScreenState extends State<AllStationsScreen> {
   }
 
   Widget _body(BuildContext context) {
-    final stations = _visible;
+    final renting = rentalSession.state == RentalState.active;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -102,15 +63,31 @@ class _AllStationsScreenState extends State<AllStationsScreen> {
               Expanded(child: BunoText(tr('كل المحطات', 'All stations'), maxLines: 1, style: BunoType.h1)),
               const SizedBox(width: BunoSpace.s3),
               BunoPressable(
-                onTap: _backToMap,
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.howItWorks),
+                semanticLabel: tr('إزاي بونو بيشتغل', 'How Buno works'),
+                child: Container(
+                  width: BunoSize.touchMin,
+                  height: BunoSize.touchMin,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: BunoDark.surface,
+                    border: Border.all(color: HomeCalm.line, width: BunoStroke.hairline),
+                  ),
+                  child: const BunoIcon(BunoIcons.help, size: BunoSize.iconSm, color: BunoDark.text_primary),
+                ),
+              ),
+              const SizedBox(width: BunoSpace.s2),
+              BunoPressable(
+                onTap: () => _backToMap(context),
                 semanticLabel: tr('الخريطة', 'Map'),
                 child: Container(
                   height: BunoSize.touchMin,
                   padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4),
                   decoration: BoxDecoration(
-                    color: BunoDark.card,
+                    color: BunoDark.surface,
                     borderRadius: BorderRadius.circular(BunoRadius.pill),
-                    border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
+                    border: Border.all(color: HomeCalm.line, width: BunoStroke.hairline),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -125,92 +102,36 @@ class _AllStationsScreenState extends State<AllStationsScreen> {
             ],
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: _gutter),
-          child: Row(
-            children: [
-              for (final f in AllStationsFilter.values) ...[
-                if (f.index > 0) const SizedBox(width: BunoSpace.s2),
-                _FilterChip(label: f.label, selected: _filters.contains(f), onTap: () => _toggle(f)),
-              ],
-            ],
-          ),
-        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(_gutter, BunoSpace.s3, _gutter, 0),
+          padding: const EdgeInsets.symmetric(horizontal: _gutter),
           child: BunoText(tr('مترتبة حسب الأقرب ليك', 'Sorted by distance from you'), style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
         ),
         Expanded(
-          child: stations.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(BunoSpace.s6),
-                    child: BunoText(
-                      tr('مفيش محطات بالفلتر ده', 'No stations match this filter'),
-                      textAlign: TextAlign.center,
-                      style: BunoType.body.copyWith(color: BunoDark.text_secondary),
-                    ),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(_gutter, 0, _gutter, BunoSpace.s6),
-                  children: [
-                    for (final s in stations)
-                      _Row(
-                        station: s,
-                        favorite: Repos.favorites.contains(s),
-                        onTap: () => Navigator.of(context).pushNamed(AppRoutes.station, arguments: s.code),
-                      ),
-                  ],
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(_gutter, BunoSpace.s2, _gutter, BunoSpace.s6),
+            children: [
+              for (final s in _sorted)
+                _Row(
+                  station: s,
+                  renting: renting,
+                  favorite: Repos.favorites.contains(s),
+                  onTap: () => _backToMap(context, s),
                 ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      child: BunoPressable(
-        onTap: onTap,
-        semanticLabel: label,
-        child: Container(
-          height: BunoSize.touchMin,
-          padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? BunoColors.primary : BunoDark.card,
-            borderRadius: BorderRadius.circular(BunoRadius.pill),
-            border: Border.all(color: selected ? BunoColors.primary : BunoDark.border, width: BunoStroke.hairline),
-          ),
-          child: Text(
-            label,
-            style: BunoType.bodySm.copyWith(
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-              color: selected ? BunoDark.on_primary : BunoDark.text_primary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Row extends StatelessWidget {
-  const _Row({required this.station, required this.favorite, required this.onTap});
+  const _Row({required this.station, required this.renting, required this.favorite, required this.onTap});
 
   final Station station;
+
+  /// Free slots (blue) instead of ready units (green).
+  final bool renting;
   final bool favorite;
   final VoidCallback onTap;
 
@@ -218,22 +139,24 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final open = isStationOpen(station);
     final meters = station.metersAway;
-    final distance = meters == null ? tr('${station.walkMinutes} د', '${station.walkMinutes} min') : distanceLabel(meters);
+    final walk = tr('${station.walkMinutes} د مشي', '${station.walkMinutes} min walk');
+    final count = renting ? station.emptyCount : station.readyCount;
+    final countLabel = renting ? tr('فاضيين', 'free') : tr('جاهزين', 'ready');
+    final countColor = count == 0 ? BunoDark.text_secondary : renting ? HomeCalm.returnBlue : BunoColors.primary;
     return BunoPressable(
       onTap: onTap,
       semanticLabel: [
         station.name,
         if (!open) tr('مقفولة دلوقتي', 'closed now'),
-        tr('${station.readyCount} جاهز', '${station.readyCount} ready'),
-        tr('${station.emptyCount} فاضي', '${station.emptyCount} free'),
-        distance,
+        renting ? tr('${station.emptyCount} فاضي', '${station.emptyCount} free') : tr('${station.readyCount} جاهز', '${station.readyCount} ready'),
+        walk,
       ].join(tr('، ', ', ')),
       child: Opacity(
-        opacity: open ? 1 : 0.45,
+        opacity: open ? 1 : 0.6,
         child: Container(
           constraints: const BoxConstraints(minHeight: 72),
           padding: const EdgeInsets.symmetric(vertical: BunoSpace.s3),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: BunoDark.border))),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: HomeCalm.cardLine))),
           child: Row(
             children: [
               Expanded(
@@ -251,7 +174,12 @@ class _Row extends StatelessWidget {
                         ],
                       ],
                     ),
-                    BunoText(stationInfo(station).landmark, maxLines: 1, style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary)),
+                    const SizedBox(height: 2),
+                    BunoText(
+                      meters == null ? walk : '$walk · ${distanceLabel(meters)}',
+                      maxLines: 1,
+                      style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
+                    ),
                     if (!open) ...[
                       const SizedBox(height: BunoSpace.s1),
                       const ClosedPill(),
@@ -259,19 +187,13 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: BunoSpace.s2),
-              BunoCountBadge.ready(station.readyCount),
-              const SizedBox(width: BunoSpace.s1),
-              BunoCountBadge.free(station.emptyCount),
-              const SizedBox(width: BunoSpace.s2),
-              SizedBox(
-                width: 52,
-                child: BunoText(
-                  distance,
-                  maxLines: 1,
-                  textAlign: TextAlign.end,
-                  style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoDark.text_secondary),
-                ),
+              const SizedBox(width: BunoSpace.s3),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  BunoText('$count', style: BunoType.h2.copyWith(fontWeight: FontWeight.w700, color: countColor)),
+                  BunoText(countLabel, style: BunoType.caption.copyWith(color: BunoDark.text_secondary)),
+                ],
               ),
             ],
           ),

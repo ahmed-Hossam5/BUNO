@@ -72,11 +72,10 @@ void main() {
     });
   }
 
-  testWidgets('home scan button opens /scan', (tester) async {
-    // Charged phone: home's main button scans (below 20% it reserves).
+  testWidgets('the nav scan button opens /scan', (tester) async {
     useFakeBattery(level: 80);
     await _pumpRoute(tester, const Size(390, 844), '/');
-    await tester.tap(find.byType(BunoPrimaryButton));
+    await tester.tap(find.bySemanticsLabel('امسح'));
     await tester.pumpAndSettle();
     expect(find.byType(ScanScreen), findsOneWidget);
   });

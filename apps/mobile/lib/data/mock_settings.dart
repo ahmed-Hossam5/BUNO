@@ -45,29 +45,3 @@ class MockProfile {
   static String phone = '+20 1X XXXX XXXX';
   static String email = 'name@[uni].edu.eg';
 }
-
-class BunoNotification {
-  const BunoNotification({
-    required this.lottie,
-    required this.title,
-    required this.body,
-    required this.time,
-    this.unread = false,
-  });
-
-  /// Animated icon in assets/lottie/.
-  final String lottie;
-  final String title;
-  final String body;
-  final String time;
-  final bool unread;
-}
-
-/// A getter so the copy follows the app language.
-List<BunoNotification> get mockNotifications => [
-  BunoNotification(lottie: 'clock', title: tr('فاضل 10 دقايق', '10 minutes left'), body: tr('وتبدأ الساعة التانية', 'until the next hour starts'), time: tr('دلوقتي', 'Now'), unread: true),
-  BunoNotification(lottie: 'success', title: tr('رجع مكانه', 'Returned'), body: tr('الإيصال جاهز', 'Your receipt is ready'), time: '10:40', unread: true),
-  BunoNotification(lottie: 'receipt', title: tr('اتضاف [المبلغ]', '[Amount] added'), body: tr('فودافون كاش', 'Vodafone Cash'), time: tr('امبارح', 'Yesterday')),
-  BunoNotification(lottie: 'battery_low', title: tr('موبايلك تحت 20%', 'Your phone is under 20%'), body: tr('فيه محطة على بعد [الوقت]', 'There is a station [time] away'), time: tr('امبارح', 'Yesterday')),
-  BunoNotification(lottie: 'heart', title: tr('صاحبك اشترك بكودك', 'Your friend joined with your code'), body: tr('30 دقيقة ببلاش ليك', '30 free minutes for you'), time: tr('السبت', 'Saturday')),
-];

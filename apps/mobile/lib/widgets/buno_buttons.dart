@@ -17,11 +17,17 @@ class BunoPrimaryButton extends StatelessWidget {
     this.icon,
     this.leading,
     this.loading = false,
+    this.color = BunoColors.primary,
+    this.radius = 16,
   });
 
   final String label;
   final BunoIcons? icon;
   final VoidCallback? onPressed;
+
+  /// Fill; home's return state uses its blue.
+  final Color color;
+  final double radius;
 
   /// A widget shown before the label in place of [icon] (e.g. an animated
   /// BunoLottieIcon tinted `on_primary`).
@@ -44,8 +50,8 @@ class BunoPrimaryButton extends StatelessWidget {
       child: Container(
         height: BunoSize.buttonLg,
         decoration: BoxDecoration(
-          color: BunoColors.primary,
-          borderRadius: BorderRadius.circular(16),
+          color: color,
+          borderRadius: BorderRadius.circular(radius),
         ),
         child: loading
             ? const Center(

@@ -57,7 +57,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(Directionality.of(tester.element(find.byType(HomeScreen))), TextDirection.rtl);
         expect(find.byType(ExamHomeCards), findsOneWidget);
-        expect(find.byType(BunoPrimaryButton), findsOneWidget);
+        // Scan lives in the nav; home has no primary button.
+        expect(find.byType(BunoPrimaryButton), findsNothing);
       });
 
       testWidgets('/exam/night at $label', (tester) async {

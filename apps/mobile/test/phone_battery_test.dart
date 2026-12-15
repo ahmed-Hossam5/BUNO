@@ -3,7 +3,6 @@ import 'package:buno/data/phone_battery.dart';
 import 'package:buno/screens/home/home_top_bar.dart';
 import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_icon.dart';
-import 'package:buno/widgets/buno_lottie_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,54 +33,44 @@ BunoIcons _icon(WidgetTester tester) => tester
     .map((i) => i.icon)
     .firstWhere((i) => i.fileName.startsWith('battery') || i == BunoIcons.charging);
 
-/// Low battery shows the looping battery_low animation instead of a BunoIcon.
-void _expectLowIcon(WidgetTester tester) {
-  final icon = tester.widget<BunoLottieIcon>(find.byType(BunoLottieIcon));
-  expect(icon.name, 'battery_low');
-  expect(icon.loop, isTrue);
-  expect(icon.color, BunoColors.warning);
-}
 
 void main() {
   setUpAll(loadBunoFonts);
   setUp(useReducedMotion);
 
-  testWidgets('shows the real level: low battery in warning colour', (tester) async {
+  testWidgets('shows the real level: below 20% in red', (tester) async {
     final battery = PhoneBattery(reader: FakeBatteryReader(levelValue: 18));
     await _pumpBar(tester, battery);
     expect(find.text('18%'), findsOneWidget);
-    expect(_pct(tester).style!.color, BunoColors.warning);
-    _expectLowIcon(tester);
+    expect(_pct(tester).style!.color, BunoColors.error);
   });
 
-  testWidgets('mid and full levels use mint and the matching icon', (tester) async {
-    final reader = FakeBatteryReader(levelValue: 57);
+  testWidgets('20–49% amber, 50% and up green', (tester) async {
+    final reader = FakeBatteryReader(levelValue: 37);
     final battery = PhoneBattery(reader: reader);
     await _pumpBar(tester, battery);
-    expect(find.text('57%'), findsOneWidget);
-    expect(_pct(tester).style!.color, BunoColors.secondary);
-    expect(_icon(tester), BunoIcons.battery);
+    expect(find.text('37%'), findsOneWidget);
+    expect(_pct(tester).style!.color, BunoColors.warning);
 
     reader.levelValue = 92;
     await battery.refresh();
     await tester.pump();
     expect(find.text('92%'), findsOneWidget);
-    expect(_icon(tester), BunoIcons.batteryFull);
+    expect(_pct(tester).style!.color, BunoColors.primary);
   });
 
   testWidgets('plugging in updates immediately and shows the charging bolt', (tester) async {
     final reader = FakeBatteryReader(levelValue: 15);
     final battery = PhoneBattery(reader: reader);
     await _pumpBar(tester, battery);
-    _expectLowIcon(tester);
 
     reader.levelValue = 16;
     reader.emit(BatteryState.charging);
     await tester.pumpAndSettle();
     expect(find.text('16%'), findsOneWidget);
     expect(_icon(tester), BunoIcons.charging);
-    // Charging is not "low": mint, not warning.
-    expect(_pct(tester).style!.color, BunoColors.secondary);
+    // The colour follows the level only.
+    expect(_pct(tester).style!.color, BunoColors.error);
   });
 
   testWidgets('re-reads the level periodically', (tester) async {

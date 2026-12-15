@@ -1,7 +1,6 @@
 import 'package:buno/app_routes.dart';
 import 'package:buno/l10n/buno_locale.dart';
 import 'package:buno/main.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,7 +52,7 @@ void main() {
     AppRoutes.exam, AppRoutes.examNight, AppRoutes.trust, AppRoutes.subscription,
     AppRoutes.guarantee, AppRoutes.emergency, AppRoutes.wrapped,
     AppRoutes.ops, AppRoutes.opsTasks, AppRoutes.opsStation, AppRoutes.opsRebalance,
-    AppRoutes.search, AppRoutes.allStations,
+    AppRoutes.search, AppRoutes.allStations, AppRoutes.howItWorks,
   ];
 
   for (final route in routes) {

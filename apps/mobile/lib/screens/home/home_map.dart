@@ -14,58 +14,63 @@ import '../../data/mock_station_info.dart';
 import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_bay_tile.dart' show chargeColor;
-import '../../widgets/buno_charge_ring.dart';
-import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_text.dart';
-import '../../widgets/map_markers.dart';
-import 'mock_map.dart';
+import 'home_card.dart' show HomeCalm;
+import 'home_state_bodies.dart' show shortStationName;
+import 'station_parts.dart';
 
-/// Home's map (references 99–101): Google Maps in a dark style when the
-/// app is built with a key ([googleMapsKey]), else CartoDB dark tiles
-/// through flutter_map, or the drawn [MockMap] when tiles can't load
-/// (offline, tests, or after a few tile errors). On top: station pins, the nearest station with its
-/// name, a dotted walk to it, and [ring] on the user.
+/// Home's map (Home_Calm references): Google Maps in a dark, label-free
+/// style when the app is built with a key ([googleMapsKey]), else Esri dark
+/// tiles darkened through flutter_map, or the drawn [MockMap] when tiles
+/// can't load (offline, tests, or after a few tile errors). On top: one
+/// round marker per station with a count, the [selected] one as a pill in
+/// [accent], and the user's dot.
 class HomeMap extends StatefulWidget {
   const HomeMap({
     super.key,
     required this.user,
     required this.anchor,
     required this.stations,
-    required this.nearest,
-    required this.ring,
-    required this.ringSize,
-    required this.routeColor,
+    required this.selected,
+    required this.count,
+    required this.accent,
     required this.bottomInset,
     this.onStation,
     this.focus,
     this.showUser = true,
     this.reservedLeft,
+    this.route = true,
   });
 
   final LatLng user;
 
+  /// The green walking route and its "🚶 3 د" chip to [selected].
+  final bool route;
+
   /// Put under [anchor] instead of [user] (a place picked in search).
   final LatLng? focus;
 
-  /// False when the location is unknown: no ring and no walk to [nearest].
+  /// False when the location is unknown: no dot.
   final bool showUser;
 
-  /// Time left on the bay held at [nearest]: its pin turns amber with the
+  /// Time left on the bay held at [selected]: its pill turns amber with the
   /// countdown.
   final Duration? reservedLeft;
 
-  /// Where the user's ring sits, in this widget's coordinates.
+  /// Where the user's dot sits, in this widget's coordinates.
   final Offset anchor;
   final List<Station> stations;
 
-  /// Drawn bigger, named, with the walking route to it.
-  final Station? nearest;
-  final Widget ring;
-  final double ringSize;
-  final Color routeColor;
+  /// Drawn as a filled pill in [accent].
+  final Station? selected;
 
-  /// Height covered by the bottom sheet; the attribution sits above it.
+  /// The number on each marker: ready units, or free return slots.
+  final int Function(Station) count;
+
+  /// Green while taking, blue while returning.
+  final Color accent;
+
+  /// Height covered by the bottom card; the attribution sits above it.
   final double bottomInset;
   final ValueChanged<Station>? onStation;
 
@@ -86,9 +91,9 @@ class HomeMap extends StatefulWidget {
   static const _labelsUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
   static const _attribution = 'Powered by Esri · © OpenStreetMap contributors';
 
-  /// Zoom that keeps nearby stations in the room above the ring.
+  /// Zoom that keeps nearby stations in the room above the user.
   static double zoomFor(double anchorY) =>
-      (16 + math.log(math.max(anchorY, 1) / 350) / math.ln2).clamp(14.5, 16.5);
+      (15.4 + math.log(math.max(anchorY, 1) / 350) / math.ln2).clamp(14, 16);
 
   static double _metersPerPx(double lat, double zoom) =>
       156543.03392 * math.cos(lat * math.pi / 180) / math.pow(2, zoom);
@@ -124,7 +129,7 @@ class HomeMapState extends State<HomeMap> {
   /// The point the camera keeps under [HomeMap.anchor].
   LatLng get _target => widget.focus ?? widget.user;
 
-  /// Puts the user back under the ring.
+  /// Puts the user back under [HomeMap.anchor].
   void recenter() {
     _following = true;
     if (_useGoogle) return _googleMove();
@@ -235,13 +240,13 @@ class HomeMapState extends State<HomeMap> {
         project: project,
         user: widget.user,
         stations: widget.stations,
-        nearest: widget.nearest,
-        ring: widget.ring,
-        ringSize: widget.ringSize,
-        routeColor: widget.routeColor,
+        selected: widget.selected,
+        count: widget.count,
+        accent: widget.accent,
         onStation: widget.onStation,
         showUser: widget.showUser,
         reservedLeft: widget.reservedLeft,
+        route: widget.route,
       );
 
   @override
@@ -265,7 +270,7 @@ class HomeMapState extends State<HomeMap> {
                 );
             return Stack(
               children: [
-                const Positioned.fill(child: MockMap(stations: [], selected: null, selectedReadyCount: null)),
+                const Positioned.fill(child: CalmMap()),
                 Positioned.fill(child: _overlay(project)),
               ],
             );
@@ -277,7 +282,7 @@ class HomeMapState extends State<HomeMap> {
               initialZoom: zoom,
               minZoom: 12,
               maxZoom: 18,
-              backgroundColor: MockMap.background,
+              backgroundColor: HomeCalm.ground,
               interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
               onMapReady: () {
                 _ready = true;
@@ -293,16 +298,18 @@ class HomeMapState extends State<HomeMap> {
                 urlTemplate: HomeMap._tileUrl,
                 userAgentPackageName: 'com.buno.buno',
                 maxNativeZoom: 16,
-                // Darkens Esri's grey to the app's map ground.
+                // Darkens and desaturates Esri's grey to the calm ground.
                 tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: _darken, child: tile),
                 errorTileCallback: (_, _, _) {
                   if (++_tileErrors >= 3) HomeMap.tilesFailed.value = true;
                 },
               ),
+              // Street names only, faint.
               TileLayer(
                 urlTemplate: HomeMap._labelsUrl,
                 userAgentPackageName: 'com.buno.buno',
                 maxNativeZoom: 16,
+                tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: _faintLabels, child: tile),
               ),
               Builder(builder: (context) => _overlay(MapCamera.of(context).latLngToScreenOffset)),
               Align(
@@ -324,33 +331,41 @@ class HomeMapState extends State<HomeMap> {
   }
 }
 
-/// Google Maps style matching the app's dark map: same ground and road
-/// colours as [MockMap], quiet labels, no businesses or transit icons.
+/// Google Maps style matching the calm map: near-black ground, quiet
+/// roads, no labels, buildings, businesses or transit.
 const _googleDarkStyle = '''
 [
-  {"elementType": "geometry", "stylers": [{"color": "#13171a"}]},
-  {"elementType": "labels.icon", "stylers": [{"visibility": "off"}]},
-  {"elementType": "labels.text.fill", "stylers": [{"color": "#8b918c"}]},
-  {"elementType": "labels.text.stroke", "stylers": [{"color": "#0a0a0b"}]},
-  {"featureType": "administrative", "elementType": "geometry", "stylers": [{"color": "#242a28"}]},
+  {"elementType": "geometry", "stylers": [{"color": "#0b0d0c"}]},
+  {"elementType": "labels", "stylers": [{"visibility": "off"}]},
+  {"featureType": "administrative", "stylers": [{"visibility": "off"}]},
+  {"featureType": "landscape.man_made", "elementType": "geometry", "stylers": [{"color": "#101312"}]},
   {"featureType": "poi", "stylers": [{"visibility": "off"}]},
-  {"featureType": "poi.park", "stylers": [{"visibility": "on"}]},
-  {"featureType": "poi.park", "elementType": "geometry", "stylers": [{"color": "#141c17"}]},
-  {"featureType": "poi.park", "elementType": "labels", "stylers": [{"visibility": "off"}]},
-  {"featureType": "road", "elementType": "geometry", "stylers": [{"color": "#1d2226"}]},
-  {"featureType": "road", "elementType": "geometry.stroke", "stylers": [{"color": "#13171a"}]},
-  {"featureType": "road.highway", "elementType": "geometry", "stylers": [{"color": "#242a28"}]},
-  {"featureType": "road", "elementType": "labels.text.fill", "stylers": [{"color": "#5a605b"}]},
+  {"featureType": "poi.park", "elementType": "geometry", "stylers": [{"visibility": "on"}, {"color": "#0e1b13"}]},
+  {"featureType": "road", "elementType": "geometry", "stylers": [{"color": "#191d1b"}]},
+  {"featureType": "road.local", "elementType": "geometry", "stylers": [{"color": "#1c211e"}]},
+  {"featureType": "road.arterial", "elementType": "labels.text.fill", "stylers": [{"visibility": "on"}, {"color": "#3a403c"}]},
+  {"featureType": "road.highway", "elementType": "labels.text.fill", "stylers": [{"visibility": "on"}, {"color": "#3a403c"}]},
+  {"featureType": "road", "elementType": "labels.text.stroke", "stylers": [{"visibility": "off"}]},
+  {"featureType": "road", "elementType": "labels.icon", "stylers": [{"visibility": "off"}]},
   {"featureType": "transit", "stylers": [{"visibility": "off"}]},
-  {"featureType": "water", "elementType": "geometry", "stylers": [{"color": "#0d1b24"}]},
-  {"featureType": "water", "elementType": "labels.text.fill", "stylers": [{"color": "#2f4a5a"}]}
+  {"featureType": "water", "elementType": "geometry", "stylers": [{"color": "#0c171b"}]}
 ]
 ''';
 
+/// Esri's white labels down to the faint #3A403C.
+const _faintLabels = ColorFilter.matrix([
+  0.227, 0, 0, 0, 0,
+  0, 0.251, 0, 0, 0,
+  0, 0, 0.235, 0, 0,
+  0, 0, 0, 0.8, 0,
+]);
+
+/// Grey at about 40% brightness with a faint green cast: Esri's ground
+/// (~#1E) lands near #0B0D0B, its roads near #131715.
 const _darken = ColorFilter.matrix([
-  0.40, 0, 0, 0, 0,
-  0, 0.46, 0, 0, 0,
-  0, 0, 0.50, 0, 0,
+  0.10, 0.21, 0.04, 0, 0,
+  0.12, 0.25, 0.05, 0, 0,
+  0.11, 0.23, 0.04, 0, 0,
   0, 0, 0, 1, 0,
 ]);
 
@@ -359,24 +374,24 @@ class _Overlay extends StatelessWidget {
     required this.project,
     required this.user,
     required this.stations,
-    required this.nearest,
-    required this.ring,
-    required this.ringSize,
-    required this.routeColor,
+    required this.selected,
+    required this.count,
+    required this.accent,
     required this.onStation,
     required this.showUser,
     required this.reservedLeft,
+    required this.route,
   });
 
+  final bool route;
   final bool showUser;
   final Duration? reservedLeft;
   final Offset Function(LatLng) project;
   final LatLng user;
   final List<Station> stations;
-  final Station? nearest;
-  final Widget ring;
-  final double ringSize;
-  final Color routeColor;
+  final Station? selected;
+  final int Function(Station) count;
+  final Color accent;
   final ValueChanged<Station>? onStation;
 
   static Widget _at(Offset o, Offset anchor, Widget child) => Positioned(
@@ -385,189 +400,200 @@ class _Overlay extends StatelessWidget {
         child: FractionalTranslation(translation: anchor, child: child),
       );
 
+  VoidCallback? _tap(Station s) => onStation == null ? null : () => onStation!(s);
+
   @override
   Widget build(BuildContext context) {
-    final u = project(user);
-    final nearestPlace = nearest == null ? null : placeOf(nearest!);
-    final n = nearestPlace == null ? null : project(nearestPlace);
-    Offset? from, mid, normal;
-    if (showUser && n != null && (n - u).distance > ringSize / 2 + 8) {
-      final dir = (n - u) / (n - u).distance;
-      from = u + dir * (ringSize / 2);
-      mid = Offset.lerp(from, n, 0.5)!;
-      normal = Offset(-dir.dy, dir.dx);
-    }
+    final picked = selected;
+    final pickedPlace = picked == null ? null : placeOf(picked);
+    final userAt = project(user);
+    final pinAt = pickedPlace == null ? null : project(pickedPlace);
+    final drawRoute = route && showUser && pinAt != null && reservedLeft == null;
     return Stack(
       children: [
-        if (from != null)
-          Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: _RoutePainter(from, n!, routeColor))),
-          ),
+        if (drawRoute)
+          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: RoutePainter(from: userAt, to: pinAt, color: accent)))),
+        if (drawRoute) _at(RoutePainter.chipAt(userAt, pinAt), const Offset(-0.5, -0.5), WalkChip(minutes: picked!.walkMinutes)),
         for (final s in stations)
-          if (s.id != nearest?.id && placeOf(s) != null)
+          if (s.id != picked?.id && placeOf(s) != null)
             _at(
               project(placeOf(s)!),
               const Offset(-0.5, -0.5),
-              StationChargePin(
-                charge: s.bestCharge,
-                closed: !isStationOpen(s),
-                onTap: onStation == null ? null : () => onStation!(s),
-              ),
+              HomeStationMarker(station: s, count: count(s), accent: accent, onTap: _tap(s)),
             ),
-        if (mid != null) _at(mid + normal! * 34, const Offset(-0.5, -0.5), _WalkChip(minutes: nearest!.walkMinutes)),
-        if (showUser)
-          Positioned(
-            left: u.dx - ringSize / 2,
-            top: u.dy - ringSize / 2,
-            width: ringSize,
-            height: ringSize,
-            child: ring,
-          ),
-        if (n != null)
+        if (showUser) _at(project(user), const Offset(-0.5, -0.5), const HomeUserDot()),
+        if (picked != null && pickedPlace != null)
           _at(
-            n,
+            project(pickedPlace),
             const Offset(-0.5, -1),
             reservedLeft != null
-                ? _ReservedPin(left: reservedLeft!, onTap: onStation == null ? null : () => onStation!(nearest!))
-                : _NearestPin(station: nearest!, onTap: onStation == null ? null : () => onStation!(nearest!)),
+                ? _ReservedPin(left: reservedLeft!, onTap: _tap(picked))
+                : HomeSelectedPin(
+                    // A new key replays the pop-in when the pick changes.
+                    key: ValueKey(picked.id),
+                    station: picked,
+                    count: count(picked),
+                    accent: accent,
+                    onTap: _tap(picked),
+                  ),
           ),
       ],
     );
   }
 }
 
-/// Dots from the ring's edge to the nearest station.
-class _RoutePainter extends CustomPainter {
-  _RoutePainter(this.from, this.to, this.color);
-
-  final Offset from;
-  final Offset to;
-  final Color color;
-
-  static const _gap = 9.0;
-  static const _radius = 2.6;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final length = (to - from).distance;
-    final count = (length / _gap).floor();
-    final paint = Paint()..color = color;
-    for (var i = 1; i < count; i++) {
-      canvas.drawCircle(Offset.lerp(from, to, i / count)!, _radius, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RoutePainter old) => old.from != from || old.to != to || old.color != color;
+String _markerLabel(Station s, int count, Color accent) {
+  final name = shortStationName(s.name);
+  if (!isStationOpen(s)) return tr('$name، مقفولة دلوقتي', '$name, closed now');
+  return accent == HomeCalm.returnBlue
+      ? tr('$name، $count أماكن فاضية', '$name, $count free slots')
+      : tr('$name، $count جاهزين', '$name, $count ready');
 }
 
-/// "3 د" with a walker, beside the route.
-class _WalkChip extends StatelessWidget {
-  const _WalkChip({required this.minutes});
-
-  final int minutes;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: tr('$minutes دقايق مشي', '$minutes min walk'),
-      excludeSemantics: true,
-      child: Container(
-        height: 28,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: BunoDark.background.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(BunoRadius.pill),
-          border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const BunoIcon(BunoIcons.walk, size: BunoSize.iconSm, color: BunoDark.text_secondary),
-            const SizedBox(width: BunoSpace.s1),
-            BunoText(
-              tr('$minutes د', '$minutes min'),
-              style: BunoType.caption.copyWith(fontWeight: FontWeight.w700, color: BunoDark.text_primary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The nearest station: its best ready charge and short name in a bubble
-/// whose tail points at the station.
-class _NearestPin extends StatelessWidget {
-  const _NearestPin({required this.station, this.onTap});
+/// A station that isn't selected: 36pt dark circle with its count; a grey
+/// × while it is closed.
+class HomeStationMarker extends StatelessWidget {
+  const HomeStationMarker({super.key, required this.station, required this.count, required this.accent, this.onTap});
 
   final Station station;
+  final int count;
+  final Color accent;
   final VoidCallback? onTap;
-
-  /// "محطة التحرير" → "التحرير", "Tahrir Station" → "Tahrir".
-  static String shortName(String name) => name.replaceFirst('محطة ', '').replaceFirst(' Station', '');
 
   @override
   Widget build(BuildContext context) {
-    final best = station.bestCharge;
     final closed = !isStationOpen(station);
-    final colour = best == null || closed ? BunoDark.text_disabled : chargeColor(best);
-    final name = shortName(station.name);
     return Semantics(
       button: onTap != null,
-      label: closed
-          ? tr('$name، مقفولة دلوقتي', '$name, closed now')
-          : best == null
-              ? tr('أقرب محطة، $name', 'Nearest station, $name')
-              : tr('أقرب محطة، $name، أعلى شحن $best%', 'Nearest station, $name, top charge $best%'),
+      label: _markerLabel(station, count, accent),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              constraints: const BoxConstraints(minHeight: BunoSize.touchMin),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+        // 44pt touch target around the 36pt circle.
+        child: SizedBox.square(
+          dimension: BunoSize.touchMin,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colour,
-                borderRadius: BorderRadius.circular(BunoRadius.lg),
-                boxShadow: [BoxShadow(color: colour.withValues(alpha: 0.45), blurRadius: 14)],
+                shape: BoxShape.circle,
+                color: HomeCalm.marker,
+                border: Border.all(color: HomeCalm.markerLine, width: 1.2),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    best == null ? '—' : '$best%',
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(
-                      fontFamily: BunoFonts.sora,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
-                      height: 1,
-                      color: BunoDark.on_primary,
-                    ),
-                  ),
-                  const SizedBox(width: BunoSpace.s2),
-                  BunoText(
-                    name,
-                    maxLines: 1,
-                    style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w700, color: BunoDark.on_primary),
-                  ),
-                ],
+              child: Text(
+                closed ? '×' : '$count',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontFamily: BunoFonts.sora,
+                  fontWeight: FontWeight.w600,
+                  fontSize: closed ? 16 : 14,
+                  height: 1,
+                  color: closed || count == 0 ? BunoDark.text_disabled : accent,
+                ),
               ),
             ),
-            CustomPaint(size: const Size(14, 8), painter: _TailPainter(colour)),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The held bay's station (reference 112): "محجوزك 9:42" in amber, its
-/// tail on the station.
+/// The selected station: a pill in [accent] with its name and the count in
+/// a black circle, a soft halo, and a stem with a dot down to the station.
+/// Pops in when the pick changes.
+class HomeSelectedPin extends StatelessWidget {
+  const HomeSelectedPin({super.key, required this.station, required this.count, required this.accent, this.onTap});
+
+  final Station station;
+  final int count;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = isStationOpen(station);
+    final colour = open ? accent : BunoDark.text_disabled;
+    final still = MediaQuery.of(context).disableAnimations;
+    return Semantics(
+      button: onTap != null,
+      selected: true,
+      label: _markerLabel(station, count, accent),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? 1 : 0.6, end: 1),
+          duration: still ? Duration.zero : BunoMotion.base,
+          curve: Curves.easeOutBack,
+          builder: (context, t, child) => Transform.scale(scale: t, alignment: Alignment.bottomCenter, child: child),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: colour.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(BunoRadius.pill),
+                ),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
+                  decoration: BoxDecoration(color: colour, borderRadius: BorderRadius.circular(BunoRadius.pill)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: Text(
+                          shortStationName(station.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: BunoType.body.copyWith(fontWeight: FontWeight.w700, height: 1.2, color: BunoDark.on_primary),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: BunoDark.background),
+                        child: Text(
+                          open ? '$count' : '×',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontFamily: BunoFonts.sora,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            height: 1,
+                            color: colour,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(width: 2, height: 14, color: colour),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: colour),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The held bay's station (reference 112): "محجوزك 9:42" in amber, a stem
+/// down to the station.
 class _ReservedPin extends StatelessWidget {
   const _ReservedPin({required this.left, this.onTap});
 
@@ -589,13 +615,9 @@ class _ReservedPin extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              constraints: const BoxConstraints(minHeight: BunoSize.touchMin),
+              height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: colour,
-                borderRadius: BorderRadius.circular(BunoRadius.lg),
-                boxShadow: [BoxShadow(color: colour.withValues(alpha: 0.45), blurRadius: 14)],
-              ),
+              decoration: BoxDecoration(color: colour, borderRadius: BorderRadius.circular(BunoRadius.pill)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -609,8 +631,8 @@ class _ReservedPin extends StatelessWidget {
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(
                       fontFamily: BunoFonts.sora,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
                       height: 1,
                       color: BunoDark.on_primary,
                     ),
@@ -618,7 +640,7 @@ class _ReservedPin extends StatelessWidget {
                 ],
               ),
             ),
-            CustomPaint(size: const Size(14, 8), painter: _TailPainter(colour)),
+            Container(width: 2, height: 8, color: colour),
           ],
         ),
       ),
@@ -626,108 +648,36 @@ class _ReservedPin extends StatelessWidget {
   }
 }
 
-class _TailPainter extends CustomPainter {
-  _TailPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width / 2, size.height)
-        ..close(),
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_TailPainter old) => old.color != color;
-}
-
-/// The user's dot wrapped in the phone-battery ring, with the % in a pill
-/// under it and, while charging from Buno, a bolt in the dot.
-class HomeUserRing extends StatelessWidget {
-  const HomeUserRing({
-    super.key,
-    required this.percent,
-    required this.color,
-    required this.size,
-    required this.bolt,
-    required this.semanticsLabel,
-  });
-
-  final int? percent;
-  final Color color;
-  final double size;
-  final bool bolt;
-  final String semanticsLabel;
+/// The user: an 18pt white dot with a dark edge and a thin green ring,
+/// inside a faint 60pt green circle.
+class HomeUserDot extends StatelessWidget {
+  const HomeUserDot({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final dot = (size * 0.28).clamp(26.0, 34.0);
     return Semantics(
-      label: semanticsLabel,
+      label: tr('مكانك', 'Your location'),
       excludeSemantics: true,
-      child: SizedBox.square(
-        dimension: size,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            BunoChargeRing(
-              progress: (percent ?? 0) / 100,
-              size: size,
-              strokeWidth: math.max(6, size * 0.075),
-              color: color,
-              child: Container(
-                width: size * 0.72,
-                height: size * 0.72,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color.alphaBlend(color.withValues(alpha: 0.10), BunoDark.card),
-                ),
-                child: Container(
-                  width: dot,
-                  height: dot,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(dot * 0.32),
-                    border: Border.all(color: BunoDark.text_primary, width: BunoStroke.emphasis),
-                  ),
-                  child: bolt
-                      ? const BunoIcon(BunoIcons.charging, size: BunoSize.iconSm, color: BunoDark.on_primary)
-                      : null,
-                ),
-              ),
+      child: Container(
+        width: 60,
+        height: 60,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: BunoColors.primary.withValues(alpha: 0.08)),
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: BunoColors.primary,
+            border: Border.all(color: BunoColors.primary, width: 2),
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: BunoDark.text_primary,
+              border: Border.all(color: HomeCalm.ground, width: 3),
             ),
-            Positioned(
-              bottom: -12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(BunoRadius.pill),
-                  border: Border.all(color: BunoDark.background, width: 2),
-                ),
-                child: Text(
-                  percent == null ? '--%' : '$percent%',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontFamily: BunoFonts.sora,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                    height: 1,
-                    color: BunoDark.on_primary,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

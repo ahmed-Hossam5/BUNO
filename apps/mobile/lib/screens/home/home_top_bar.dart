@@ -1,54 +1,131 @@
 import 'package:flutter/widgets.dart';
 
 import '../../data/phone_battery.dart';
+import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_logo.dart';
-import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
-import '../../l10n/buno_locale.dart';
+import 'home_card.dart' show HomeCalm;
 
-/// Logo (or, with [onSearch], the search field) on the start side (right
-/// in RTL); battery status and profile on the end side (left in RTL).
+/// Logo on the start side (right in RTL), the phone battery pill on the end
+/// side, and under them the search field that opens /search.
 class HomeTopBar extends StatelessWidget {
-  const HomeTopBar({super.key, required this.battery, this.onProfile, this.onSearch});
+  const HomeTopBar({
+    super.key,
+    required this.battery,
+    this.onSearch,
+    this.onLogoLongPress,
+    this.onNotifications,
+    this.unread = false,
+  });
 
   /// The phone's live battery reading.
   final BatteryReading battery;
-  final VoidCallback? onProfile;
 
-  /// Shows "دوّر على محطة أو مكان" in place of the logo; tapping it opens
-  /// the full-screen search (reference 107).
+  /// Opens the full-screen search (reference 107).
   final VoidCallback? onSearch;
 
-  /// Logo box height that makes the wordmark ink 59pt wide, as in the reference.
-  static const _logoHeight = 26.9;
+  /// Debug builds only: flips home between taking and returning.
+  final VoidCallback? onLogoLongPress;
+
+  /// Opens /notifications; the bell shows a green dot when [unread].
+  final VoidCallback? onNotifications;
+  final bool unread;
+
+  /// Logo box height (the wordmark ink comes out about 75pt wide).
+  static const _logoHeight = 34.0;
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    // Pull the SVG's built-in right padding out so the ring's outer edge sits
-    // on the content edge, like the search field below it.
+    // Pull the SVG's built-in end padding out so the ring sits on the edge.
     final logoNudge = BunoLogo.inkEndInset * _logoHeight / 120;
-    return SizedBox(
-      height: BunoSize.touchMin,
-      child: Row(
-        children: [
-          if (onSearch != null)
-            Expanded(child: _SearchButton(onTap: onSearch!))
-          else ...[
-            Transform.translate(
-              offset: Offset(rtl ? logoNudge : -logoNudge, 0),
-              child: const BunoLogo(height: _logoHeight),
-            ),
-            const Spacer(),
-          ],
-          if (onSearch != null) const SizedBox(width: 8),
-          _BatteryStatus(reading: battery),
-          const SizedBox(width: 8),
-          _ProfileButton(onTap: onProfile),
-        ],
+    Widget logo = Transform.translate(
+      offset: Offset(rtl ? logoNudge : -logoNudge, 0),
+      child: const BunoLogo(height: _logoHeight, glow: false),
+    );
+    if (onLogoLongPress != null) {
+      logo = GestureDetector(onLongPress: onLogoLongPress, behavior: HitTestBehavior.opaque, child: logo);
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: BunoSize.touchMin,
+          child: Row(
+            children: [
+              logo,
+              const Spacer(),
+              if (onNotifications != null) ...[
+                HomeBellButton(unread: unread, onTap: onNotifications!),
+                const SizedBox(width: BunoSpace.s2),
+              ],
+              HomeBatteryPill(reading: battery),
+            ],
+          ),
+        ),
+        const SizedBox(height: BunoSpace.s3),
+        _SearchButton(onTap: onSearch ?? () {}),
+      ],
+    );
+  }
+}
+
+/// Round bell next to the battery pill, with a green dot while anything
+/// on /notifications is unread.
+class HomeBellButton extends StatelessWidget {
+  const HomeBellButton({super.key, required this.unread, required this.onTap});
+
+  final bool unread;
+  final VoidCallback onTap;
+
+  static const _size = 36.0;
+  static const _dot = 9.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return BunoPressable(
+      onTap: onTap,
+      semanticLabel: unread
+          ? tr('الإشعارات، فيه جديد', 'Notifications, new items')
+          : tr('الإشعارات', 'Notifications'),
+      child: SizedBox.square(
+        dimension: BunoSize.touchMin,
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: _size,
+                height: _size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: BunoDark.surface,
+                  border: Border.all(color: HomeCalm.line, width: BunoStroke.hairline),
+                ),
+                child: const BunoIcon(BunoIcons.notifications, size: BunoSize.iconSm, color: BunoDark.text_primary),
+              ),
+              if (unread)
+                PositionedDirectional(
+                  top: 1,
+                  end: 1,
+                  child: Container(
+                    width: _dot,
+                    height: _dot,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: BunoColors.primary,
+                      border: Border.all(color: BunoDark.surface, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -62,29 +139,29 @@ class _SearchButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hint = tr('دوّر على محطة أو مكان', 'Search a station or place');
+    final hint = tr('دوّر على محطة', 'Search for a station');
     return BunoPressable(
       onTap: onTap,
       semanticLabel: hint,
       child: Container(
-        height: BunoSize.touchMin,
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+        height: 50,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
         decoration: BoxDecoration(
-          color: BunoDark.card,
-          borderRadius: BorderRadius.circular(BunoRadius.pill),
-          border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
+          color: BunoDark.surface,
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: HomeCalm.line, width: BunoStroke.hairline),
         ),
         child: Row(
           children: [
-            const BunoIcon(BunoIcons.search, size: BunoSize.iconSm, color: BunoDark.text_secondary),
-            const SizedBox(width: BunoSpace.s2),
+            const BunoIcon(BunoIcons.search, color: BunoDark.text_secondary),
+            const SizedBox(width: 10),
             Expanded(
               child: ExcludeSemantics(
                 child: Text(
                   hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
+                  style: BunoType.body.copyWith(color: BunoDark.text_secondary),
                 ),
               ),
             ),
@@ -95,62 +172,24 @@ class _SearchButton extends StatelessWidget {
   }
 }
 
-class _ProfileButton extends StatelessWidget {
-  const _ProfileButton({this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return BunoPressable(
-      onTap: onTap ?? () {},
-      semanticLabel: tr('حسابي', 'Profile'),
-      // 44pt touch target around the 40pt visual.
-      child: SizedBox.square(
-        dimension: BunoSize.touchMin,
-        child: Center(
-          child: Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: BunoDark.card,
-              border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
-            ),
-            child: const BunoIcon(BunoIcons.profile, color: BunoDark.text_primary),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Phone battery status pill: live percentage in Sora, warning colour at
-/// 20% or less, charging bolt while plugged in, "--%" when unreadable.
-class _BatteryStatus extends StatelessWidget {
-  const _BatteryStatus({required this.reading});
+/// The phone's live battery: green from 50%, amber from 20%, red below,
+/// a bolt while charging, "--%" when unreadable.
+class HomeBatteryPill extends StatelessWidget {
+  const HomeBatteryPill({super.key, required this.reading});
 
   final BatteryReading reading;
+
+  static Color colorFor(int? percent) => switch (percent) {
+        null => BunoDark.text_secondary,
+        >= 50 => BunoColors.primary,
+        >= 20 => BunoColors.warning,
+        _ => BunoColors.error,
+      };
 
   @override
   Widget build(BuildContext context) {
     final percent = reading.percent;
-    final low = percent != null && percent <= 20 && !reading.charging;
-    final color = percent == null
-        ? BunoDark.text_secondary
-        : low
-            ? BunoColors.warning
-            : BunoColors.secondary;
-    final icon = reading.charging
-        ? BunoIcons.charging
-        : percent == null
-            ? BunoIcons.battery
-            : percent <= 20
-                ? BunoIcons.batteryLow
-                : percent >= 80
-                    ? BunoIcons.batteryFull
-                    : BunoIcons.battery;
+    final color = colorFor(percent);
     final semantics = percent == null
         ? tr('شحن موبايلك مش معروف', "Your phone's charge is unknown")
         : reading.charging
@@ -164,30 +203,36 @@ class _BatteryStatus extends StatelessWidget {
         height: 32,
         padding: const EdgeInsetsDirectional.only(start: 10, end: 12),
         decoration: BoxDecoration(
-          color: BunoDark.card,
-          borderRadius: BorderRadius.circular(BunoRadius.pill),
-          border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
+          color: BunoDark.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: HomeCalm.line, width: BunoStroke.hairline),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          // The phone glyph stays before the number in both directions.
+          textDirection: TextDirection.ltr,
           children: [
-            if (icon == BunoIcons.batteryLow)
-              BunoLottieIcon(
-                name: 'battery_low',
-                size: BunoSize.iconSm,
-                loop: true,
-                color: color,
-              )
+            if (reading.charging)
+              BunoIcon(BunoIcons.charging, size: BunoSize.iconSm, color: color)
             else
-              BunoIcon(icon, size: BunoSize.iconSm, color: color),
-            const SizedBox(width: 4),
+              // A small phone outline (the icon set has no phone).
+              Container(
+                width: 10,
+                height: 16,
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: color, width: 1.8),
+                ),
+              ),
+            const SizedBox(width: 6),
             Text(
               percent == null ? '--%' : '$percent%',
               textDirection: TextDirection.ltr,
               style: TextStyle(
                 fontFamily: BunoFonts.sora,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
                 height: 1,
                 color: color,
               ),

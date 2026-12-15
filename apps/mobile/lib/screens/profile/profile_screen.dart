@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -5,14 +6,12 @@ import '../../data/mock_auth.dart';
 import '../../data/mock_trust.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_bottom_nav.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_heart.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_tab_header.dart';
 import '../auth/auth_scaffold.dart' show showBunoToast;
-import '../wallet/wallet_screen.dart' show bunoNavItems;
 import '../../l10n/buno_locale.dart';
 
 /// Profile (حسابي). The Brand Board has no page for it, so it is composed
@@ -32,11 +31,6 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: BunoDark.background,
-      bottomNavigationBar: BunoBottomNav(
-        items: bunoNavItems,
-        currentIndex: _navIndex,
-        onSelected: (i) => AppRoutes.goToTab(context, i, _navIndex),
-      ),
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -51,19 +45,30 @@ class ProfileScreen extends StatelessWidget {
             _MenuCard(rows: [
               _MenuRow(icon: BunoIcons.creditCard, label: tr('طرق الدفع', 'Payment methods'),
                   onTap: () => AppRoutes.goToTab(context, 2, _navIndex)),
-              _MenuRow(icon: BunoIcons.history, label: tr('رحلاتي', 'My trips'), onTap: () => soon(tr('رحلاتي', 'My trips'))),
+              _MenuRow(icon: BunoIcons.history, label: tr('رحلاتي', 'My trips'), onTap: () => open(AppRoutes.history)),
               _MenuRow(icon: BunoIcons.location, leading: const BunoHeart(on: false), label: tr('المفضلة', 'Favorites'), onTap: () => open(AppRoutes.favorites)),
               _MenuRow(icon: BunoIcons.notifications, lottie: 'bell', label: tr('الإشعارات', 'Notifications'), onTap: () => open(AppRoutes.notifications)),
               _MenuRow(icon: BunoIcons.language, lottie: 'globe', label: tr('اللغة', 'Language'), value: BunoLocale.nameOf(BunoLocale.current.value), onTap: () => open(AppRoutes.settings)),
               _MenuRow(icon: BunoIcons.check, lottie: 'shield', label: tr('مستواك في بونو', 'Your Buno level'), value: MockTrust.current.name.text, onTap: () => open(AppRoutes.trust)),
               _MenuRow(icon: BunoIcons.receipt, lottie: 'star', label: tr('الباقات', 'Plans'), onTap: () => open(AppRoutes.plans)),
+              _MenuRow(icon: BunoIcons.check, lottie: 'star', label: tr('اشتراكي', 'My plan'), onTap: () => open(AppRoutes.subscription)),
+              _MenuRow(icon: BunoIcons.receipt, lottie: 'gift', label: tr('كود خصم', 'Promo code'), onTap: () => open(AppRoutes.promo)),
               _MenuRow(icon: BunoIcons.plus, lottie: 'gift', label: tr('ادعي صاحبك', 'Invite a friend'), onTap: () => open(AppRoutes.referral)),
               _MenuRow(icon: BunoIcons.edit, lottie: 'settings', label: tr('الإعدادات', 'Settings'), onTap: () => open(AppRoutes.settings)),
+              // Debug and profile builds (profile runs on a phone without the Mac).
+              if (!kReleaseMode)
+                _MenuRow(
+                  icon: BunoIcons.notifications,
+                  leading: const Text('🧪', style: TextStyle(fontSize: 18)),
+                  label: 'Test',
+                  onTap: () => open(AppRoutes.testNotifications),
+                ),
             ]),
             const SizedBox(height: 22),
             BunoSectionTitle(tr('المساعدة', 'Help')),
             const SizedBox(height: 9),
             _MenuCard(rows: [
+              _MenuRow(icon: BunoIcons.help, label: tr('إزاي بونو بيشتغل', 'How Buno works'), onTap: () => open(AppRoutes.howItWorks)),
               _MenuRow(icon: BunoIcons.help, lottie: 'help', label: tr('المساعدة والدعم', 'Help and support'), onTap: () => open(AppRoutes.help)),
               _MenuRow(icon: BunoIcons.terms, label: tr('الشروط والأحكام', 'Terms and Conditions'), onTap: () => soon(tr('الشروط', 'Terms'))),
               _MenuRow(icon: BunoIcons.privacy, label: tr('سياسة الخصوصية', 'Privacy Policy'), onTap: () => soon(tr('سياسة الخصوصية', 'Privacy Policy'))),

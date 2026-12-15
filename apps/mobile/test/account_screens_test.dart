@@ -1,5 +1,6 @@
 import 'package:buno/app_routes.dart';
 import 'package:buno/data/mock_settings.dart';
+import 'package:buno/data/notification_store.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/account/edit_profile_screen.dart';
 import 'package:buno/screens/account/help_screen.dart';
@@ -8,12 +9,12 @@ import 'package:buno/screens/account/plans_screen.dart';
 import 'package:buno/screens/account/referral_screen.dart';
 import 'package:buno/screens/account/settings_screen.dart';
 import 'package:buno/screens/auth/login_screen.dart';
-import 'package:buno/screens/history/history_screen.dart';
 import 'package:buno/screens/profile/profile_screen.dart';
-import 'package:buno/screens/subscription/subscription_screen.dart';
 import 'package:buno/widgets/buno_lottie_icon.dart';
 import 'package:buno/widgets/buno_pressable.dart';
 import 'package:buno/widgets/buno_title_bar.dart';
+import 'package:buno/screens/promo/promo_screen.dart';
+import 'package:buno/screens/subscription/subscription_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +62,6 @@ void main() {
   ];
 
   const screens = {
-    AppRoutes.notifications: NotificationsScreen,
     AppRoutes.settings: SettingsScreen,
     AppRoutes.editProfile: EditProfileScreen,
     AppRoutes.help: HelpScreen,
@@ -103,14 +103,14 @@ void main() {
     expect(find.byType(EditProfileScreen), findsOneWidget);
   });
 
-  testWidgets('wallet: اشتراكي opens /subscription, الإيصالات opens /history', (tester) async {
-    await _pumpRoute(tester, const Size(390, 844), AppRoutes.wallet);
+  testWidgets('profile: اشتراكي opens /subscription, كود خصم opens /promo', (tester) async {
+    await _pumpRoute(tester, const Size(390, 844), AppRoutes.profile);
     await _tapText(tester, 'اشتراكي');
     expect(find.byType(SubscriptionScreen), findsOneWidget);
     Navigator.of(tester.element(find.byType(SubscriptionScreen))).pop();
     await tester.pumpAndSettle();
-    await _tapText(tester, 'الإيصالات');
-    expect(find.byType(HistoryScreen), findsOneWidget);
+    await _tapText(tester, 'كود خصم');
+    expect(find.byType(PromoScreen), findsOneWidget);
   });
 
   testWidgets('settings: reduce motion stops BunoLottieIcon app-wide', (tester) async {
@@ -155,12 +155,13 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('notifications: tapping clears the unread dot', (tester) async {
+  testWidgets('notifications: "قراءة الكل" clears the unread dots', (tester) async {
+    NotificationStore.shared.debugReset();
     await _pumpRoute(tester, const Size(390, 844), AppRoutes.notifications);
     expect(find.bySemanticsLabel(RegExp('غير مقروء')), findsNWidgets(2));
-    await tester.tap(find.text('رجع مكانه'));
-    await tester.pump();
-    expect(find.bySemanticsLabel(RegExp('غير مقروء')), findsOneWidget);
+    await _tapText(tester, 'قراءة الكل');
+    expect(find.bySemanticsLabel(RegExp('غير مقروء')), findsNothing);
+    NotificationStore.shared.debugReset();
   });
 
   testWidgets('edit profile: save shows a snackbar and pops', (tester) async {
