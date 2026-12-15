@@ -145,9 +145,11 @@ void main() {
     expect(session.returnBayIndex, 1);
     expect(session.state, RentalState.active);
 
-    session.finish(cost: 7.5);
+    session.finish();
     expect(session.state, RentalState.returned);
-    expect(session.balance, 42.5);
+    expect(session.balance, 50);
+    expect(session.settledCost, mockHourlyRentalPrice);
+    expect(session.billableHours, 1);
     // The duration stops at finish.
     now = now.add(const Duration(minutes: 5));
     expect(session.duration, const Duration(minutes: 12));
@@ -212,6 +214,81 @@ void main() {
     expect(session.state, RentalState.unlocking);
     await second;
     expect(session.state, RentalState.released);
+  });
+
+  test(
+    'return waits for station confirmation and settles started hours',
+    () async {
+      var now = DateTime(2026, 11, 9, 12);
+      final session = RentalSession(
+        balance: 50,
+        unlockDelay: Duration.zero,
+        returnDelay: const Duration(milliseconds: 30),
+        clock: () => now,
+      );
+      addTearDown(session.dispose);
+      final pickup = _pickup();
+      final dropoff = _dropoff();
+      await session.unlock(pickup, 0);
+      session.confirmPickup();
+      now = now.add(const Duration(minutes: 61));
+      final returning = session.requestReturn(dropoff, 1);
+      expect(session.state, RentalState.returning);
+      expect(dropoff.bays[1], isNull);
+      expect(session.settledCost, isNull);
+      await expectLater(
+        session.requestReturn(dropoff, 1),
+        throwsA(isA<NothingToReturnError>()),
+      );
+      await returning;
+      expect(session.state, RentalState.returned);
+      expect(dropoff.bays[1], 80);
+      expect(session.billableHours, 2);
+      expect(session.settledCost, 2 * mockHourlyRentalPrice);
+      expect(session.balance, 50 - session.settledCost!);
+    },
+  );
+
+  for (final outcome in [
+    MockReturnOutcome.failure,
+    MockReturnOutcome.timeout,
+  ]) {
+    test('return $outcome leaves unit out and allows retry', () async {
+      final session = RentalSession(
+        balance: 50,
+        unlockDelay: Duration.zero,
+        returnDelay: const Duration(milliseconds: 10),
+        returnTimeout: const Duration(milliseconds: 15),
+      );
+      addTearDown(session.dispose);
+      final pickup = _pickup();
+      final dropoff = _dropoff();
+      await session.unlock(pickup, 0);
+      session.confirmPickup();
+      session.debugReturnOutcome = outcome;
+      await expectLater(
+        session.requestReturn(dropoff, 1),
+        throwsA(isA<ReturnNotConfirmedError>()),
+      );
+      expect(session.state, RentalState.active);
+      expect(dropoff.bays[1], isNull);
+      expect(session.settledCost, isNull);
+      session.debugReturnOutcome = MockReturnOutcome.success;
+      await session.requestReturn(dropoff, 1);
+      expect(session.state, RentalState.returned);
+    });
+  }
+
+  test('return rejects an occupied bay with a typed error', () async {
+    final session = RentalSession(balance: 50, unlockDelay: Duration.zero);
+    addTearDown(session.dispose);
+    await session.unlock(_pickup(), 0);
+    session.confirmPickup();
+    await expectLater(
+      session.requestReturn(_dropoff(), 0),
+      throwsA(isA<BayNotEmptyError>()),
+    );
+    expect(session.state, RentalState.active);
   });
 
   test('rejects invalid transitions', () async {

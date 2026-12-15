@@ -241,6 +241,9 @@ Station? nearestReturnStation() {
 /// pricing exists; /confirm shows the low-balance sheet below it.
 const mockMinBalance = 20.0;
 
+/// Placeholder rental price (EGP per started hour) for local station fixtures.
+const mockHourlyRentalPrice = 0.0;
+
 /// A rental that ended: picked up at [station], returned to [returnStation],
 /// or [kept] when it wasn't back within 24 h.
 class FinishedTrip {
@@ -315,20 +318,33 @@ const mockNoReturnFee = 0.0;
 /// idle → unlocking → released (bay open, unit not taken yet) → active
 /// (unit taken, time and cost running) → returned, or kept when it isn't
 /// back within 24 h ([LateStage.kept]).
-enum RentalState { idle, unlocking, released, active, returned, kept }
+enum RentalState {
+  idle,
+  unlocking,
+  released,
+  active,
+  returning,
+  returned,
+  kept,
+}
 
 /// The user's current rental. Screens listen to [rentalSession] and call
 /// [unlock] / [confirmPickup] / [returnTo] / [finish] / [reset]; nothing is
 /// sent anywhere.
 enum MockUnlockOutcome { success, failure, timeout }
 
+enum MockReturnOutcome { success, failure, timeout }
+
 class RentalSession extends ChangeNotifier {
   /// Local simulator controls; never a real station command.
   MockUnlockOutcome debugUnlockOutcome = MockUnlockOutcome.success;
+  MockReturnOutcome debugReturnOutcome = MockReturnOutcome.success;
   RentalSession({
     this.balance = 0,
     this.unlockDelay = const Duration(milliseconds: 700),
     this.unlockTimeout = const Duration(seconds: 10),
+    this.returnDelay = const Duration(milliseconds: 700),
+    this.returnTimeout = const Duration(seconds: 10),
     DateTime Function()? clock,
     List<FinishedTrip> history = const [],
     this.reservation,
@@ -337,6 +353,8 @@ class RentalSession extends ChangeNotifier {
 
   /// Simulated time for the bay to release the power bank.
   final Duration unlockDelay;
+  final Duration returnDelay;
+  final Duration returnTimeout;
   Duration unlockTimeout;
   int _unlockOperationId = 0;
   int get unlockOperationId => _unlockOperationId;
@@ -371,6 +389,10 @@ class RentalSession extends ChangeNotifier {
   DateTime? _endedAt;
   Station? _returnStation;
   int? _returnBayIndex;
+  double? _settledCost;
+  double? get settledCost => _settledCost;
+  int? _billableHours;
+  int? get billableHours => _billableHours;
 
   RentalState get state => _state;
 
@@ -485,14 +507,15 @@ class RentalSession extends ChangeNotifier {
   }
 
   /// Time since the power bank was taken; zero unless active.
-  Duration get elapsed => _state == RentalState.active
+  Duration get elapsed =>
+      _state == RentalState.active || _state == RentalState.returning
       ? _now().difference(_startedAt!)
       : Duration.zero;
 
   /// Length of the rental: running while active, fixed once returned
   /// ([finish]) or kept; null before pickup.
   Duration? get duration => switch (_state) {
-    RentalState.active => elapsed,
+    RentalState.active || RentalState.returning => elapsed,
     RentalState.returned ||
     RentalState.kept => _endedAt!.difference(_startedAt!),
     _ => null,
@@ -567,13 +590,43 @@ class RentalSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ends the rental after [returnTo] and takes [cost] (EGP) from [balance].
-  void finish({double cost = 0}) {
+  /// Waits for the mock station to read the returned unit's tag before
+  /// updating inventory and settling the rental.
+  Future<void> requestReturn(Station station, int bayIndex) async {
+    if (_state != RentalState.active) {
+      throw const NothingToReturnError();
+    }
+    if (bayIndex < 0 ||
+        bayIndex >= station.bays.length ||
+        station.bays[bayIndex] != null) {
+      throw const BayNotEmptyError();
+    }
+    final outcome = debugReturnOutcome;
+    _setState(RentalState.returning);
+    await Future<void>.delayed(
+      outcome == MockReturnOutcome.timeout ? returnTimeout : returnDelay,
+    );
+    if (_state != RentalState.returning) return;
+    if (outcome != MockReturnOutcome.success) {
+      _setState(RentalState.active);
+      throw const ReturnNotConfirmedError();
+    }
+    _state = RentalState.active;
+    returnTo(station, bayIndex);
+    finish();
+  }
+
+  /// Ends the rental after [returnTo] and settles the fixture price.
+  void finish() {
     if (_state != RentalState.active || _returnStation == null) {
       throw StateError('Return the unit to a bay first (state: $_state)');
     }
-    balance -= cost;
     _endedAt = _now();
+    final minutes = _endedAt!.difference(_startedAt!).inMinutes;
+    final startedHours = ((minutes <= 0 ? 1 : minutes) / 60).ceil();
+    _billableHours = startedHours;
+    _settledCost = startedHours * mockHourlyRentalPrice;
+    balance -= _settledCost!;
     _history.insert(
       0,
       FinishedTrip(
@@ -591,7 +644,7 @@ class RentalSession extends ChangeNotifier {
   /// charged. Not while active,
   /// since the unit is out of its bay.
   void reset() {
-    if (_state == RentalState.active) {
+    if (_state == RentalState.active || _state == RentalState.returning) {
       throw StateError('The unit is out; return it first');
     }
     _unlockOperationId++;
@@ -630,6 +683,8 @@ class RentalSession extends ChangeNotifier {
     _endedAt = null;
     _returnStation = null;
     _returnBayIndex = null;
+    _settledCost = null;
+    _billableHours = null;
   }
 
   void _setState(RentalState next) {

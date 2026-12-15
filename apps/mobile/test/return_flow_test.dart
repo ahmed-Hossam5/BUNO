@@ -259,6 +259,7 @@ void main() {
     );
 
     await _tapText(tester, 'تجربة: حطيته في الخانة');
+    await tester.pump(rentalSession.returnDelay);
     await tester.pumpAndSettle();
     expect(rentalSession.state, RentalState.returned);
     expect(rentalSession.returnStation, dropoff);
@@ -326,6 +327,12 @@ void main() {
       expect(_primary(tester).label, 'حطيته في خانة ${bay + 1}');
 
       await tester.tap(find.byType(BunoPrimaryButton));
+      await tester.pump();
+      expect(rentalSession.state, RentalState.returning);
+      expect(find.text('مستنيين المحطة تتعرف عليه…'), findsOneWidget);
+      expect(dropoff.bays[bay], isNull);
+      expect(rentalSession.settledCost, isNull);
+      await tester.pump(rentalSession.returnDelay);
       await tester.pumpAndSettle();
       expect(find.text('عندك إيجار شغّال بالفعل'), findsNothing);
       expect(find.byType(VerifyingScreen), findsNothing);

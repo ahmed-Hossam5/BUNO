@@ -43,6 +43,8 @@ void main() {
   setUp(useFakeBattery);
   setUp(useReducedMotion);
   setUp(useFakeScanCamera);
+  setUp(() => stationClock = () => DateTime(2026, 11, 9, 12));
+  tearDown(() => stationClock = DateTime.now);
 
   late double balance;
   setUp(() => balance = rentalSession.balance);

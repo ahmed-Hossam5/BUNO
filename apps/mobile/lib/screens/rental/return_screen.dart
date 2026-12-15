@@ -36,6 +36,7 @@ class ReturnScreen extends StatefulWidget {
 
 class _ReturnScreenState extends State<ReturnScreen> {
   static const _gap = ReturnScreen._gap;
+  bool _waitingForReturn = false;
 
   /// The station has no empty bay (simulated).
   bool _full = false;
@@ -57,14 +58,29 @@ class _ReturnScreenState extends State<ReturnScreen> {
       );
   }
 
-  void _simulateReturn() {
+  Future<void> _simulateReturn() async {
     final station = Repos.stations.nearestReturn();
     if (rentalSession.state != RentalState.active || station == null) {
       _toast(tr('مفيش إيجار شغّال', 'No active rental'));
       return;
     }
-    rentalSession.returnTo(station, station.firstEmptyBay!);
-    rentalSession.finish(cost: 0);
+    if (_waitingForReturn) return;
+    setState(() => _waitingForReturn = true);
+    try {
+      await rentalSession.requestReturn(station, station.firstEmptyBay!);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _waitingForReturn = false);
+        _toast(
+          tr(
+            'الإرجاع متأكدش. جرّب تاني.',
+            'Return was not confirmed. Try again.',
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.returnDone,
       ModalRoute.withName(AppRoutes.home),
@@ -88,15 +104,10 @@ class _ReturnScreenState extends State<ReturnScreen> {
                 playKey: 0,
               ),
               title: tr('المحطة مليانة', 'Station is full'),
-              body:
-                  tr(
-                    'مفيش خانة فاضية هنا. وقّفنا العدّاد [المدة] لحد ما توصل لمحطة تانية، ',
-                    "No free bay here. We've paused the timer for [duration] while you get to another station, ",
-                  ) +
-                  tr(
-                    'فمش هتدفع عن وقت المشي.',
-                    "so you won't pay for the walk.",
-                  ),
+              body: tr(
+                'مفيش خانة فاضية هنا. اختار أقرب محطة فيها مكان للإرجاع.',
+                'No free bay here. Choose the nearest station with space to return it.',
+              ),
               actionLabel: tr(
                 'ودّيني لأقرب محطة فيها مكان',
                 'Take me to the nearest station with space',
@@ -119,6 +130,15 @@ class _ReturnScreenState extends State<ReturnScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               BunoTitleBar(tr('ترجّعه إزاي', 'How to return it')),
+              if (_waitingForReturn)
+                Text(
+                  tr(
+                    'مستنيين المحطة تتعرف عليه…',
+                    'Waiting for the station to recognize it…',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: BunoType.bodySm,
+                ),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
@@ -192,7 +212,9 @@ class _ReturnScreenState extends State<ReturnScreen> {
                               'تجربة: حطيته في الخانة',
                               'Test: I put it in the bay',
                             ),
-                            onTap: _simulateReturn,
+                            onTap: () {
+                              if (!_waitingForReturn) _simulateReturn();
+                            },
                             color: BunoColors.info,
                           ),
                           BunoTextLink(

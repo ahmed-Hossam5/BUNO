@@ -317,7 +317,8 @@ void main() {
   testWidgets('station full: button opens /stations', (tester) async {
     await _pumpRoute(tester, AppRoutes.returnUnit);
     await _tapLink(tester, 'تجربة: المحطة مليانة');
-    expect(find.textContaining('[المدة]', findRichText: true), findsOneWidget);
+    expect(find.textContaining('اختار أقرب محطة فيها مكان'), findsOneWidget);
+    expect(find.textContaining('وقّفنا العدّاد'), findsNothing);
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();
     expect(find.byType(StationsScreen), findsOneWidget);

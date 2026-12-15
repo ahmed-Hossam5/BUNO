@@ -62,3 +62,24 @@ class UnlockFailedError extends RentalError {
     "The bay did not open · nothing was charged",
   );
 }
+
+class NothingToReturnError extends RentalError {
+  const NothingToReturnError();
+  @override
+  String get message => tr('مفيش وحدة للإرجاع', 'No unit to return');
+}
+
+class BayNotEmptyError extends RentalError {
+  const BayNotEmptyError();
+  @override
+  String get message => tr('الخانة مش فاضية', 'The bay is not empty');
+}
+
+class ReturnNotConfirmedError extends RentalError {
+  const ReturnNotConfirmedError();
+  @override
+  String get message => tr(
+    'المحطة متعرفتش على الوحدة. جرّب تاني.',
+    'The station did not recognize the unit. Try again.',
+  );
+}

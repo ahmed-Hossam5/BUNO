@@ -69,6 +69,8 @@ class _StationBody extends StatefulWidget {
 }
 
 class _StationBodyState extends State<_StationBody> {
+  bool _waitingForReturn = false;
+
   /// The user has a unit out: this station is where it goes back, so empty
   /// bays are picked instead of ready ones.
   late final bool _returning =
@@ -81,9 +83,25 @@ class _StationBodyState extends State<_StationBody> {
       ? widget.station.firstEmptyBay
       : widget.station.bestBayIndex;
 
-  void _returnHere(int bay) {
-    rentalSession.returnTo(widget.station, bay);
-    rentalSession.finish(cost: 0);
+  Future<void> _returnHere(int bay) async {
+    if (_waitingForReturn) return;
+    setState(() => _waitingForReturn = true);
+    try {
+      await rentalSession.requestReturn(widget.station, bay);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _waitingForReturn = false);
+        showBunoToast(
+          context,
+          tr(
+            'الإرجاع متأكدش. جرّب تاني.',
+            'Return was not confirmed. Try again.',
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.returnDone,
       ModalRoute.withName(AppRoutes.home),
@@ -98,7 +116,10 @@ class _StationBodyState extends State<_StationBody> {
         label: best == null
             ? tr('المحطة مليانة', 'Station is full')
             : tr('حطيته في خانة ${best + 1}', 'I put it in bay ${best + 1}'),
-        onPressed: best == null ? null : () => _returnHere(best),
+        loading: _waitingForReturn,
+        onPressed: best == null || _waitingForReturn
+            ? null
+            : () => _returnHere(best),
       );
     }
     if (!isStationOpen(station)) {
@@ -137,6 +158,15 @@ class _StationBodyState extends State<_StationBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Header(),
+        if (_waitingForReturn)
+          Text(
+            tr(
+              'مستنيين المحطة تتعرف عليه…',
+              'Waiting for the station to recognize it…',
+            ),
+            textAlign: TextAlign.center,
+            style: BunoType.bodySm,
+          ),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(
