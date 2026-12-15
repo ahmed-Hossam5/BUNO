@@ -1,36 +1,36 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_topup.dart';
+import '../../data/mock_wallet.dart';
+import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_icon.dart';
-import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
-import '../../widgets/buno_text.dart';
-import '../../widgets/buno_text_field.dart';
-import '../auth/auth_scaffold.dart' show showBunoToast;
-import 'topup_screen.dart';
-import '../../l10n/buno_locale.dart';
+import '../wallet/wallet_parts.dart';
 
-/// Picks the receipt photo; null when the user cancels.
-typedef ReceiptPicker = Future<XFile?> Function();
+/// Picks the receipt photo from [source]; null when the user cancels.
+typedef ReceiptPicker = Future<XFile?> Function(ImageSource source);
 
-Future<XFile?> _pickFromGallery() =>
-    ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+Future<XFile?> _pick(ImageSource source) =>
+    ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 85);
 
-/// /topup/transfer (reference 17_transfer): where to send the money (with a
-/// copy button), the receipt photo and the reference number. "ابعت
-/// للمراجعة" needs one of the two and opens /topup/pending.
+/// /topup/transfer (Buno-Wallet W3 / W3b): the top-up summary and the
+/// receipt photo (gallery or camera). "ابعت للمراجعة" stays grey until a
+/// photo is picked, then sends a pending top-up and opens /topup/pending.
 class TransferScreen extends StatefulWidget {
-  const TransferScreen({super.key, required this.request, this.pickReceipt = _pickFromGallery});
+  const TransferScreen({
+    super.key,
+    required this.request,
+    this.pickReceipt = _pick,
+  });
 
   final TopupRequest request;
 
-  /// Swapped in tests; defaults to the photo library via image_picker.
+  /// Swapped in tests; defaults to image_picker.
   final ReceiptPicker pickReceipt;
 
   @override
@@ -38,82 +38,224 @@ class TransferScreen extends StatefulWidget {
 }
 
 class _TransferScreenState extends State<TransferScreen> {
-  final _reference = TextEditingController();
   Uint8List? _receipt;
-  int _copies = 0;
+  String? _name;
+  bool _sending = false;
 
-  @override
-  void dispose() {
-    _reference.dispose();
-    super.dispose();
+  Future<void> _choose() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: BunoDark.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(BunoRadius.xxl),
+        ),
+      ),
+      builder: (context) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            WalletCalm.gutter,
+            BunoSpace.s5,
+            WalletCalm.gutter,
+            BunoSpace.s3,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SourceRow(
+                icon: BunoIcons.image,
+                label: tr('من الصور', 'From photos'),
+                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+              ),
+              _SourceRow(
+                icon: BunoIcons.scan,
+                label: tr('صوّر بالكاميرا', 'Take a photo'),
+                onTap: () => Navigator.of(context).pop(ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
+    try {
+      final file = await widget.pickReceipt(source);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _receipt = bytes;
+        _name = file.name.isNotEmpty ? file.name : file.path.split('/').last;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                'الصورة متفتحتش. جرّب تاني.',
+                'Could not open the photo. Try again.',
+              ),
+            ),
+          ),
+        );
+    }
   }
 
-  bool get _canSend => _receipt != null || _reference.text.trim().isNotEmpty;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.request.method.account));
+  Future<void> _send() async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    late final WalletTopup topup;
+    try {
+      topup = await walletStore.submit(
+        widget.request,
+        receipt: _receipt,
+        receiptName: _name,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                'مقدرناش نبعت الإيصال. جرّب تاني.',
+                'Could not send the receipt. Try again.',
+              ),
+            ),
+          ),
+        );
+      return;
+    }
     if (!mounted) return;
-    setState(() => _copies++);
-    showBunoToast(context, tr('اتنسخ', 'Copied'));
+    // Back from the status screen goes to what opened /topup.
+    final nav = Navigator.of(context);
+    nav.pushNamedAndRemoveUntil(
+      AppRoutes.topupPending,
+      (r) => r.isFirst || !(r.settings.name ?? '').startsWith(AppRoutes.topup),
+      arguments: topup.id,
+    );
   }
-
-  Future<void> _pick() async {
-    final file = await widget.pickReceipt();
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
-    setState(() => _receipt = bytes);
-  }
-
-  void _send() => Navigator.of(context).pushNamed(AppRoutes.topupPending, arguments: widget.request);
 
   @override
   Widget build(BuildContext context) {
     final request = widget.request;
-    return Scaffold(
-      backgroundColor: BunoDark.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+    return WalletScaffold(
+      title: tr('ارفع الإيصال', 'Upload the receipt'),
+      bottom: [
+        WalletButton(
+          label: tr('ابعت للمراجعة', 'Send for review'),
+          onPressed: _receipt == null || _sending ? null : _send,
+        ),
+      ],
+      children: [
+        WalletRows([
+          (tr('المبلغ', 'Amount'), walletPounds(request.amount)),
+          (tr('الطريقة', 'Method'), request.method.title),
+          (tr('حوّلت على', 'Sent to'), request.method.account),
+        ]),
+        const SizedBox(height: BunoSpace.s4),
+        if (_receipt == null)
+          _UploadArea(onTap: _choose)
+        else
+          _Picked(
+            image: _receipt!,
+            name: _name ?? 'receipt.jpg',
+            onChange: _choose,
+          ),
+        const SizedBox(height: BunoSpace.s4),
+        Text(
+          tr(
+            'اتأكد إن رقم العملية والمبلغ باينين في الصورة.',
+            'Make sure the transaction number and amount are visible.',
+          ),
+          style: BunoType.bodySm.copyWith(color: BunoDark.text_secondary),
+        ),
+      ],
+    );
+  }
+}
+
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final BunoIcons icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return BunoPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            BunoIcon(icon, color: BunoColors.primary),
+            const SizedBox(width: BunoSpace.s3),
+            Text(
+              label,
+              style: BunoType.body.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// W3: dashed area, "ارفع صورة الإيصال".
+class _UploadArea extends StatelessWidget {
+  const _UploadArea({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = tr('ارفع صورة الإيصال', 'Upload the receipt photo');
+    return BunoPressable(
+      onTap: onTap,
+      semanticLabel: title,
+      child: CustomPaint(
+        painter: const _DashedBorder(),
+        child: Container(
+          height: 230,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(BunoSpace.s5),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TopupHeader(request.method.title),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: BunoSpace.s6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _AccountCard(
-                        label: request.method.payTo(request.amount),
-                        account: request.method.account,
-                        copies: _copies,
-                        onCopy: _copy,
-                      ),
-                      const SizedBox(height: BunoSpace.s4),
-                      _ReceiptBox(image: _receipt, onTap: _pick),
-                      const SizedBox(height: BunoSpace.s5),
-                      BunoTextField(
-                        label: tr('رقم العملية', 'Transaction number'),
-                        hint: tr('مثلًا 8821340', 'e.g. 8821340'),
-                        icon: BunoIcons.receipt,
-                        controller: _reference,
-                        ltrContent: true,
-                        keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.done,
-                        onChanged: (_) => setState(() {}),
-                      ),
-                      const SizedBox(height: BunoSpace.s3),
-                      BunoText(
-                        tr('بنراجع التحويل في خلال 15 دقيقة.', 'We review transfers within 15 minutes.'),
-                        style: BunoType.caption.copyWith(color: BunoDark.text_secondary),
-                      ),
-                    ],
-                  ),
-                ),
+              const WalletBadge(
+                BunoIcons.image,
+                BunoColors.primary,
+                size: 60,
+                fill: BunoColors.primary_soft,
               ),
-              BunoPrimaryButton(label: tr('ابعت للمراجعة', 'Send for review'), onPressed: _canSend ? _send : null),
+              const SizedBox(height: BunoSpace.s4),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: BunoType.title.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                tr(
+                  'من الصور أو صوّره بالكاميرا',
+                  'From your photos or take one with the camera',
+                ),
+                textAlign: TextAlign.center,
+                style: BunoType.body.copyWith(color: BunoDark.text_secondary),
+              ),
             ],
           ),
         ),
@@ -122,168 +264,122 @@ class _TransferScreenState extends State<TransferScreen> {
   }
 }
 
-class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.label, required this.account, required this.copies, required this.onCopy});
+class _DashedBorder extends CustomPainter {
+  const _DashedBorder();
 
-  final String label;
-  final String account;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(WalletCalm.radius),
+    );
+    canvas.drawRRect(rrect, Paint()..color = WalletCalm.dashedFill);
+    final paint = Paint()
+      ..color = BunoDark.border
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = BunoStroke.defaultWidth;
+    for (final metric
+        in (Path()..addRRect(rrect.deflate(0.75))).computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 12) {
+        canvas.drawPath(metric.extractPath(d, d + 6), paint);
+      }
+    }
+  }
 
-  /// Times copied; each change plays the copy animation.
-  final int copies;
-  final VoidCallback onCopy;
+  @override
+  bool shouldRepaint(_DashedBorder old) => false;
+}
+
+/// W3b: thumbnail, "الصورة جاهزة", the file name and "تغيير".
+class _Picked extends StatelessWidget {
+  const _Picked({
+    required this.image,
+    required this.name,
+    required this.onChange,
+  });
+
+  final Uint8List image;
+  final String name;
+  final VoidCallback onChange;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(BunoSpace.s5, BunoSpace.s4, BunoSpace.s3, BunoSpace.s4),
-      decoration: BoxDecoration(
-        color: BunoDark.card,
-        borderRadius: BorderRadius.circular(BunoRadius.lg),
-        border: Border.all(color: BunoDark.border),
-      ),
+    return WalletCard(
+      padding: const EdgeInsets.all(BunoSpace.s4),
       child: Row(
         children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(BunoRadius.lg),
+            child: Image.memory(
+              image,
+              width: 120,
+              height: 196,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  const ReceiptSketch(width: 120, height: 196),
+            ),
+          ),
+          const SizedBox(width: BunoSpace.s4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BunoText(label, style: BunoType.caption.copyWith(color: BunoDark.text_secondary)),
-                const SizedBox(height: BunoSpace.s1),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    account,
-                    textDirection: TextDirection.ltr,
-                    style: BunoType.number(BunoType.h2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          BunoPressable(
-            onTap: onCopy,
-            semanticLabel: tr('نسخ', 'Copy'),
-            child: SizedBox(
-              height: BunoSize.touchMin,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                Row(
                   children: [
-                    BunoLottieIcon(
-                      name: 'copy',
-                      size: BunoSize.iconSm,
+                    const BunoIcon(
+                      BunoIcons.check,
                       color: BunoColors.primary,
-                      playKey: copies == 0 ? null : copies,
+                      size: BunoSize.iconSm,
                     ),
-                    const SizedBox(width: BunoSpace.s1),
-                    Text(
-                      tr('نسخ', 'Copy'),
-                      style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoColors.primary),
+                    const SizedBox(width: BunoSpace.s2),
+                    Flexible(
+                      child: Text(
+                        tr('الصورة جاهزة', 'Photo ready'),
+                        style: BunoType.title.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.ltr,
+                  style: BunoType.number(
+                    BunoType.bodySm,
+                  ).copyWith(color: BunoDark.text_secondary),
+                ),
+                const SizedBox(height: BunoSpace.s3),
+                BunoPressable(
+                  onTap: onChange,
+                  semanticLabel: tr('تغيير', 'Change'),
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: BunoSpace.s5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: BunoDark.elevated,
+                      borderRadius: BorderRadius.circular(BunoRadius.pill),
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        tr('تغيير', 'Change'),
+                        style: BunoType.bodySm.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
-}
-
-/// Dashed upload box; shows the picked photo once there is one.
-class _ReceiptBox extends StatelessWidget {
-  const _ReceiptBox({required this.image, required this.onTap});
-
-  final Uint8List? image;
-  final VoidCallback onTap;
-
-  static const _height = 150.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final picked = image != null;
-    return BunoPressable(
-      onTap: onTap,
-      semanticLabel: picked ? tr('غيّر صورة الإيصال', 'Change receipt photo') : tr('ارفع صورة الإيصال', 'Upload receipt photo'),
-      child: CustomPaint(
-        painter: _DashedBorder(color: picked ? BunoColors.primary : BunoDark.border),
-        child: SizedBox(
-          height: _height,
-          child: picked
-              ? Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(BunoRadius.lg),
-                      child: Image.memory(
-                        image!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      bottom: BunoSpace.s3,
-                      start: BunoSpace.s3,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s3, vertical: BunoSpace.s1),
-                        decoration: BoxDecoration(
-                          color: BunoDark.background.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(BunoRadius.pill),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const BunoIcon(BunoIcons.check, size: BunoSize.iconSm, color: BunoColors.primary),
-                            const SizedBox(width: BunoSpace.s1),
-                            Text(tr('اترفعت · غيّرها', 'Uploaded · change'), style: BunoType.caption),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const BunoIcon(BunoIcons.receipt, color: BunoColors.primary),
-                    const SizedBox(height: BunoSpace.s3),
-                    Text(tr('ارفع صورة الإيصال', 'Upload receipt photo'), style: BunoType.title.copyWith(fontSize: 15)),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedBorder extends CustomPainter {
-  _DashedBorder({required this.color});
-
-  final Color color;
-
-  static const _dash = 6.0;
-  static const _gap = 5.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(BunoRadius.lg),
-    ).deflate(BunoStroke.hairline / 2);
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = BunoStroke.hairline;
-    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += _dash + _gap) {
-        canvas.drawPath(metric.extractPath(d, d + _dash), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }

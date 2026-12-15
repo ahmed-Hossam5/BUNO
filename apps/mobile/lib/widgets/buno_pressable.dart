@@ -28,6 +28,8 @@ class _BunoPressableState extends State<BunoPressable> {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Semantics(
       button: true,
       label: widget.semanticLabel,
@@ -39,12 +41,12 @@ class _BunoPressableState extends State<BunoPressable> {
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
         child: AnimatedScale(
-          scale: _pressed ? 0.92 : 1,
-          duration: BunoMotion.fast,
+          scale: reduceMotion ? 1 : (_pressed ? 0.92 : 1),
+          duration: reduceMotion ? Duration.zero : BunoMotion.fast,
           curve: BunoMotion.easing,
           child: AnimatedOpacity(
-            opacity: _pressed ? 0.88 : 1,
-            duration: BunoMotion.fast,
+            opacity: reduceMotion ? 1 : (_pressed ? 0.88 : 1),
+            duration: reduceMotion ? Duration.zero : BunoMotion.fast,
             child: widget.child,
           ),
         ),

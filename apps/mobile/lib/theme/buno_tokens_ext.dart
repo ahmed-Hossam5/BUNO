@@ -20,7 +20,7 @@ class BunoSize {
 
   static const avatarSm = 32.0;
   static const avatarMd = 44.0;
-  static const touchMin = 44.0;
+  static const touchMin = 48.0;
 }
 
 class BunoStroke {
@@ -32,10 +32,7 @@ class BunoStroke {
 
 class BunoElevation {
   /// --elevation-glow: 0 0 14px rgba(57,255,136,0.45)
-  static const glow = BoxShadow(
-    color: Color(0x7339FF88),
-    blurRadius: 14,
-  );
+  static const glow = BoxShadow(color: Color(0x7339FF88), blurRadius: 14);
 }
 
 class BunoMotion {
@@ -75,8 +72,6 @@ class BunoType {
   static final caption = _readex(12, 19, FontWeight.w500);
 
   /// Number style: Sora, same size/weight as the surrounding [base] style.
-  static TextStyle number(TextStyle base) => base.copyWith(
-        fontFamily: BunoFonts.sora,
-        letterSpacing: 0,
-      );
+  static TextStyle number(TextStyle base) =>
+      base.copyWith(fontFamily: BunoFonts.sora, letterSpacing: 0);
 }
