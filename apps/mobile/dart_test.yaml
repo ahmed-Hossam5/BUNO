@@ -1,0 +1,3 @@
+tags:
+  capture:
+    skip: 'Run explicitly with flutter test --run-skipped --tags capture test/screens_capture_test.dart'
