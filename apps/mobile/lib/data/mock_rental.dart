@@ -650,7 +650,7 @@ class RentalSession extends ChangeNotifier {
     _unlockOperationId++;
     _unlockDeadline?.cancel();
     _unlockDeadline = null;
-    _pendingUnlock?.complete();
+    _pendingUnlock?.completeError(const UnlockCancelledError());
     _pendingUnlock = null;
     _unlockError = null;
     _clear();

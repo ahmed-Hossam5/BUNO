@@ -125,8 +125,14 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
             title: tr('الكود ده مش بتاع بونو', "This isn't a Buno code"),
             body:
-                tr('ممكن يكون ملزوق فوق الكود الأصلي. ', 'It may be stuck over the real code. ') +
-                tr('متدفعش من أي لينك، وبلّغنا عشان نشيله.', "Don't pay through any link, and report it so we can remove it."),
+                tr(
+                  'ممكن يكون ملزوق فوق الكود الأصلي. ',
+                  'It may be stuck over the real code. ',
+                ) +
+                tr(
+                  'متدفعش من أي لينك، وبلّغنا عشان نشيله.',
+                  "Don't pay through any link, and report it so we can remove it.",
+                ),
             actionLabel: tr('بلّغ عن الكود', 'Report the code'),
             onAction: () => Navigator.of(context).pushNamed(AppRoutes.report),
             linkLabel: tr('امسح كود تاني', 'Scan another code'),
@@ -153,8 +159,14 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
             title: tr('الكود مش واضح', "The code isn't clear"),
             body:
-                tr('ده مش كود محطة بونو، ومفيش فلوس اتخصمت. ', "That's not a Buno station code, and nothing was charged. ") +
-                tr('قرّب الموبايل أو نضّف الكاميرا وجرّب تاني، ولو مش راضي اكتب كود المحطة.', "Move closer or clean the camera and try again. If it still won't scan, enter the station code."),
+                tr(
+                  'ده مش كود محطة بونو، ومفيش فلوس اتخصمت. ',
+                  "That's not a Buno station code, and nothing was charged. ",
+                ) +
+                tr(
+                  'قرّب الموبايل أو نضّف الكاميرا وجرّب تاني، ولو مش راضي اكتب كود المحطة.',
+                  "Move closer or clean the camera and try again. If it still won't scan, enter the station code.",
+                ),
             actionLabel: tr('جرّب تاني', 'Try again'),
             onAction: _retry,
             linkLabel: tr('اكتب كود المحطة', 'Enter the station code'),
@@ -177,7 +189,10 @@ class _ScanScreenState extends State<ScanScreen> {
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 radius: 0.9,
-                colors: [Color(0x330A0A0B), Color(0xCC0A0A0B)],
+                colors: [
+                  BunoCalmColors.scanFadeNear,
+                  BunoCalmColors.scanFadeFar,
+                ],
               ),
             ),
           ),
@@ -198,7 +213,9 @@ class _ScanScreenState extends State<ScanScreen> {
                       ),
                       const Spacer(),
                       _RoundButton(
-                        label: _torchOn ? tr('اطفي الكشاف', 'Turn off flashlight') : tr('نوّر الكشاف', 'Turn on flashlight'),
+                        label: _torchOn
+                            ? tr('اطفي الكشاف', 'Turn off flashlight')
+                            : tr('نوّر الكشاف', 'Turn on flashlight'),
                         onTap: _toggleTorch,
                         child: BunoLottieIcon(
                           name: 'flashlight',
@@ -229,7 +246,10 @@ class _ScanScreenState extends State<ScanScreen> {
                             ),
                             const SizedBox(height: 28),
                             Text(
-                              tr('وجّه الكاميرا على الـ QR', 'Point the camera at the QR'),
+                              tr(
+                                'وجّه الكاميرا على الـ QR',
+                                'Point the camera at the QR',
+                              ),
                               textAlign: TextAlign.center,
                               style: BunoType.title,
                             ),
@@ -260,7 +280,10 @@ class _ScanScreenState extends State<ScanScreen> {
                         child: Center(
                           widthFactor: 1,
                           child: Text(
-                            tr('مش راضي يمسح؟ اكتب الكود', "Won't scan? Enter the code"),
+                            tr(
+                              'مش راضي يمسح؟ اكتب الكود',
+                              "Won't scan? Enter the code",
+                            ),
                             style: BunoType.body.copyWith(
                               fontWeight: FontWeight.w600,
                               color: BunoDark.text_secondary,

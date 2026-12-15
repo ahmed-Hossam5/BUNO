@@ -63,6 +63,12 @@ class UnlockFailedError extends RentalError {
   );
 }
 
+class UnlockCancelledError extends RentalError {
+  const UnlockCancelledError();
+  @override
+  String get message => tr('طلب الفتح اتلغى', 'Unlock request was cancelled');
+}
+
 class NothingToReturnError extends RentalError {
   const NothingToReturnError();
   @override

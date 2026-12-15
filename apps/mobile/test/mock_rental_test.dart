@@ -183,18 +183,25 @@ void main() {
     },
   );
 
-  test('cancelling while unlocking stays idle once the delay ends', () async {
-    final session = RentalSession(
-      balance: 50,
-      unlockDelay: const Duration(milliseconds: 10),
-    );
+  test(
+    'cancelling while unlocking reports cancellation and stays idle',
+    () async {
+      final session = RentalSession(
+        balance: 50,
+        unlockDelay: const Duration(milliseconds: 10),
+      );
 
-    final unlocking = session.unlock(_pickup(), 0);
-    session.reset();
-    await unlocking;
+      final unlocking = session.unlock(_pickup(), 0);
+      final cancelled = expectLater(
+        unlocking,
+        throwsA(isA<UnlockCancelledError>()),
+      );
+      session.reset();
+      await cancelled;
 
-    expect(session.state, RentalState.idle);
-  });
+      expect(session.state, RentalState.idle);
+    },
+  );
 
   test('old completion cannot release a newer unlock operation', () async {
     final session = RentalSession(
@@ -204,10 +211,11 @@ void main() {
     addTearDown(session.dispose);
     final station = _pickup();
     final first = session.unlock(station, 0);
+    final firstCancelled = expectLater(first, throwsA(isA<UnlockCancelledError>()));
     final firstId = session.unlockOperationId;
     await Future<void>.delayed(const Duration(milliseconds: 40));
     session.reset();
-    await first;
+    await firstCancelled;
     final second = session.unlock(station, 0);
     expect(session.unlockOperationId, greaterThan(firstId));
     await Future<void>.delayed(const Duration(milliseconds: 70));

@@ -1,75 +1,66 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../app_routes.dart';
+import '../../data/home_debug.dart';
 import '../../data/mock_exam.dart';
-import '../../data/repositories.dart';
+import '../../data/mock_favorites.dart';
 import '../../data/mock_rental.dart';
-import '../../data/mock_search.dart';
 import '../../data/mock_settings.dart';
 import '../../data/mock_sos.dart';
-import '../../data/mock_station_info.dart';
 import '../../data/mock_wrapped.dart';
+import '../../data/notification_store.dart';
 import '../../data/phone_battery.dart';
+import '../../data/repositories.dart';
 import '../../data/user_location.dart';
+import '../../l10n/buno_locale.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_bay_tile.dart' show chargeColor;
-import '../../widgets/buno_bottom_nav.dart';
+import '../../widgets/buno_charge_ring.dart';
 import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
+import '../../widgets/buno_text_link.dart';
 import '../exam/exam_cards.dart';
+import '../history/history_screen.dart' show tripDay;
+import '../shell/main_shell.dart';
 import '../sos/sos_screen.dart' show openSos;
 import '../wrapped/wrapped_banner.dart';
-import 'home_map.dart';
-import 'home_sheet.dart';
-import 'home_state_bodies.dart';
-import 'home_top_bar.dart';
-import '../../l10n/buno_locale.dart';
+import 'home_card.dart';
+import 'home_map.dart' show HomeSelectedPin, HomeUserDot;
+import 'home_state_bodies.dart' show shortStationName;
+import 'home_top_bar.dart' show HomeBatteryPill, HomeBellButton;
+import 'station_parts.dart';
 
 /// What home leads with, from the phone battery and the rental.
 enum HomeMode {
-  /// 20% or more (or unreadable): calm, nearest station.
+  /// 20% or more (or unreadable): nearest station.
   calm,
 
-  /// Below [HomeScreen.reserveBelow] and not charging: red ring, reserve.
+  /// Below [HomeScreen.reserveBelow] and not charging: offers to reserve.
   low,
 
-  /// Charging while a Buno unit is rented (reference 101).
+  /// Charging while a Buno unit is rented.
   buno,
 }
 
-/// Home (references 99, 100, 101): a map centred on the user, whose dot is
-/// wrapped in the phone-battery ring, the nearest station with a dotted
-/// walk to it, and a draggable sheet with that station (or the running
-/// rental) and the main button. Mock data. In exam week
-/// ([MockSettings.examMode], or [exam] on /exam) the exam cards open the
-/// sheet (reference 55).
-///
-/// The sheet also shows, first match wins: a held bay (112), a closed
-/// station picked on the map (113), location off (110), and no station
-/// within 3 km (111). The search field opens /search (107); "?" opens how
-/// it works (109).
+/// الرئيسية (B2_Home), scrollable: logo and bell, the phone battery,
+/// the nearest station with a small map preview (or, while renting, the
+/// blue rental card), favourite stations and the last trip. The preview
+/// and the favourites open الخريطة with that station selected. Debug
+/// builds: long-press the logo to flip between taking and renting.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.exam = false});
 
   /// Shows the exam-week cards whatever [MockSettings.examMode] says.
   final bool exam;
 
-  /// Below this charge (and not charging) home turns red and the main
-  /// button reserves a unit instead of scanning.
+  /// Below this charge (and not charging) home offers to reserve a unit.
   static const reserveBelow = 20;
-
-  /// "الحلقة حواليك = بطارية موبايلك" shows until tapped or until home is
-  /// left once. Memory only.
-  static final ringHintSeen = ValueNotifier<bool>(false);
-
-  /// "بلّغني" when no station is nearby (reference 111). Memory only.
-  static final nearbyAlert = ValueNotifier<bool>(false);
 
   static HomeMode modeFor(BatteryReading r, {required bool renting}) {
     if (r.charging && renting) return HomeMode.buno;
@@ -83,53 +74,24 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _tab = 0;
+  static const _gutter = 16.0;
 
-  /// Horizontal screen margin measured on the reference (22pt).
-  static const _gutter = 22.0;
-
-  static List<BunoNavItem> get _navItems => [
-    BunoNavItem(icon: BunoIcons.home, label: tr('الرئيسية', 'Home')),
-    BunoNavItem(icon: BunoIcons.history, label: tr('رحلاتي', 'Trips')),
-    BunoNavItem(icon: BunoIcons.wallet, label: tr('المحفظة', 'Wallet')),
-    BunoNavItem(icon: BunoIcons.profile, label: tr('حسابي', 'Profile')),
-  ];
-
-  final _map = GlobalKey<HomeMapState>();
-
-  /// Keeps the rental's elapsed time fresh; runs only while renting.
+  /// Ticks the rental timer every second while renting.
   Timer? _ticker;
-
-  /// Ticks the held bay's countdown; runs only while a bay is held.
-  Timer? _holdTicker;
-
-  /// Picked in search or on the map (a closed station); null = nearest.
-  Station? _selected;
-
-  /// A place picked in search: the map centres on it.
-  LatLng? _focus;
-
-  /// Collapsed sheet height, measured after layout; null before the first.
-  double? _sheetHeight;
-  bool _hintShown = false;
-
-  static bool get _renting => rentalSession.state == RentalState.active;
 
   @override
   void initState() {
     super.initState();
+    HomeDebug.renting.addListener(_onRental);
     rentalSession.addListener(_onRental);
-    reservationSession.addListener(_onRental);
     _syncTicker();
   }
 
   @override
   void dispose() {
+    HomeDebug.renting.removeListener(_onRental);
     rentalSession.removeListener(_onRental);
-    reservationSession.removeListener(_onRental);
     _ticker?.cancel();
-    _holdTicker?.cancel();
-    if (_hintShown) HomeScreen.ringHintSeen.value = true;
     super.dispose();
   }
 
@@ -147,443 +109,566 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _syncTicker() {
-    if (_renting) {
-      _ticker ??= Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
+    if (HomeDebug.isRenting) {
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
     } else {
       _ticker?.cancel();
       _ticker = null;
     }
-    if (reservationSession.current != null) {
-      _holdTicker ??= Timer.periodic(const Duration(seconds: 1), (_) {
-        // Running out notifies, which stops this ticker.
-        if (!reservationSession.expireIfDue()) setState(() {});
-      });
+  }
+
+  void _push(String route, [Object? arguments]) =>
+      Navigator.of(context).pushNamed(route, arguments: arguments);
+
+  void _showOnMap(Station s) {
+    final shell = MainShell.maybeOf(context);
+    if (shell != null) {
+      shell.showStation(s);
     } else {
-      _holdTicker?.cancel();
-      _holdTicker = null;
+      Navigator.of(
+        context,
+      ).pushReplacementNamed(AppRoutes.map, arguments: s.code);
     }
   }
-
-  void _onSheetHeight(double h) {
-    if (!mounted || (_sheetHeight != null && (_sheetHeight! - h).abs() < 0.5)) return;
-    setState(() => _sheetHeight = h);
-  }
-
-  void _push(String route, [Object? arguments]) => Navigator.of(context).pushNamed(route, arguments: arguments);
-
-  void _onScan() => _push(MockSettings.simulateOffline.value ? AppRoutes.offline : AppRoutes.scan);
 
   void _onStudyNight() {
     studyNight.start();
     _push(AppRoutes.examNight);
   }
 
-  void _onReserve() => _push(reservationSession.current == null ? AppRoutes.reserve : AppRoutes.reserved);
-
-  /// A closed station stays on home with its hours; an open one opens
-  /// /station.
-  void _onStation(Station s) {
-    if (isStationOpen(s)) {
-      _push(AppRoutes.station, s.code);
-    } else {
-      setState(() => _selected = s);
-    }
-  }
-
-  /// A station picked in search is selected; a place centres the map.
-  Future<void> _openSearch() async {
-    final picked = await Navigator.of(context).pushNamed<Object?>(AppRoutes.search);
-    if (!mounted) return;
-    setState(() {
-      if (picked is Station) {
-        _selected = picked;
-        _focus = null;
-      } else if (picked is MapPlace) {
-        _focus = picked.position;
-        _selected = null;
-      }
-    });
-  }
-
-  void _recenter() {
-    setState(() {
-      _selected = null;
-      _focus = null;
-    });
-    _map.currentState?.recenter();
-  }
-
-  /// Same as "وديني" on /station/info: the station on the stations map.
-  void _directions(Station s) => _push(AppRoutes.stations, s.code);
-
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 2)));
-  }
-
-  void _cancelReservation() {
-    reservationSession.cancel();
-    _toast(tr('اتلغى الحجز', 'Reservation cancelled'));
-  }
-
-  void _notifyNearby() {
-    HomeScreen.nearbyAlert.value = true;
-    _toast(tr('تمام، هنبلّغك أول ما محطة تفتح قريب منك', "Done. We'll tell you when a station opens near you"));
-  }
-
-  /// "+N%" gained since pickup; null when either reading is unknown.
-  static int? get _gain {
-    final now = PhoneBattery.shared.reading.percent, then = rentalSession.phoneChargeAtPickup;
-    return now == null || then == null ? null : now - then;
-  }
-
-  /// Ring colour: same thresholds as the phone's charge everywhere else.
-  static Color _ringColor(BatteryReading reading, HomeMode mode) => switch (mode) {
-        HomeMode.low => BunoColors.error,
-        HomeMode.buno => BunoColors.primary,
-        HomeMode.calm when reading.charging => BunoColors.primary,
-        HomeMode.calm => reading.percent == null ? BunoDark.text_secondary : chargeColor(reading.percent),
-      };
-
-  static String _ringLabel(BatteryReading reading, HomeMode mode) {
-    final percent = reading.percent;
-    if (percent == null) return tr('بطارية موبايلك مش معروفة', "Your phone's battery is unknown");
-    final label = switch (mode) {
-      HomeMode.buno => tr('بيشحن من بونو', 'Charging from Buno'),
-      HomeMode.calm when reading.charging => tr('بيشحن', 'charging'),
-      _ => tr('موبايلك', 'Your phone'),
-    };
-    return tr('بطارية موبايلك $percent%، $label', "Your phone's battery is $percent%, $label");
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: BunoDark.background,
-      body: LayoutBuilder(
-        builder: (context, c) => ListenableBuilder(
-          listenable: Listenable.merge(
-            [
-              PhoneBattery.shared, reservationSession, sosSession, MockSettings.examMode, studyNight,
-              MockSettings.wrappedNow, MockWrapped.dismissed, HomeScreen.ringHintSeen, UserLocation.shared,
-              HomeScreen.nearbyAlert,
-            ],
-          ),
-          builder: (context, _) => _body(context, c.biggest),
-        ),
-      ),
-      // In the Scaffold slot so toasts float above it (components.md Toast).
-      bottomNavigationBar: BunoBottomNav(
-        items: _navItems,
-        currentIndex: _tab,
-        onSelected: (i) => AppRoutes.goToTab(context, i, _tab),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          PhoneBattery.shared,
+          sosSession,
+          MockSettings.examMode,
+          studyNight,
+          MockSettings.wrappedNow,
+          MockWrapped.dismissed,
+          NotificationStore.shared,
+          Repos.favorites,
+          UserLocation.shared,
+          reservationSession,
+        ]),
+        builder: (context, _) => _body(context),
       ),
     );
   }
 
-  Widget _body(BuildContext context, Size size) {
+  Widget _body(BuildContext context) {
     final reading = PhoneBattery.shared.reading;
-    final renting = _renting;
+    final renting = HomeDebug.isRenting;
     final mode = HomeScreen.modeFor(reading, renting: renting);
     final exam = widget.exam || MockSettings.examMode.value;
     final wrapped = MockWrapped.bannerVisible;
-    final stations = Repos.stations.all;
-    final ready = Repos.stations.nearestReady() ?? stations.first;
-    final returnTo = renting ? Repos.stations.nearestReturn() : null;
-    final location = UserLocation.shared;
-    final locationOff = location.needsEnabling;
-    final reservation = renting ? null : reservationSession.current;
-    final selected = _selected;
-    final closedPick = selected != null && !isStationOpen(selected) ? selected : null;
+    final nearest = Repos.stations.nearestReady() ?? Repos.stations.all.first;
+    final favorites = Repos.favorites.stations;
+    final trips = rentalSession.history;
 
-    // No station within 3 km of a known location (reference 111).
-    Station? closest;
-    for (final s in stations) {
-      final m = s.metersAway;
-      if (m != null && (closest == null || m < closest.metersAway!)) closest = s;
+    Widget logo = const BunoLogo(height: 34, glow: false);
+    if (kDebugMode) {
+      logo = GestureDetector(
+        onLongPress: () => HomeDebug.setRenting(!renting),
+        behavior: HitTestBehavior.opaque,
+        child: logo,
+      );
     }
-    final closestMeters = closest?.metersAway;
-    final far = !renting && !locationOff && closestMeters != null && closestMeters > HomeNothingNearBody.farMeters;
 
-    final nearest = reservation?.station ?? selected ?? returnTo ?? (far ? closest! : ready);
-    final color = _ringColor(reading, mode);
-    final topInset = MediaQuery.paddingOf(context).top;
-
-    // Room above the sheet decides the ring; the user sits just above it.
-    final sheet = _sheetHeight ?? size.height * 0.45;
-    final above = size.height - sheet;
-    final ringSize = (above * 0.24).clamp(72.0, 116.0);
-    final topBand = topInset + 18 + BunoSize.touchMin + 56;
-    final anchorY = (above - ringSize / 2 - 22).clamp(topBand + ringSize / 2, double.infinity);
-    final anchor = Offset(size.width / 2, anchorY);
-
-    _hintShown = _hintShown || (mode == HomeMode.calm && !locationOff && !far && !HomeScreen.ringHintSeen.value);
-    final pill = switch (mode) {
-      HomeMode.low => _MapPill(
-          color: BunoColors.error,
-          text: tr('موبايلك هيفصل قريب · أقرب وحدة على بعد ${ready.walkMinutes} د',
-              'Your phone will die soon · nearest unit is ${ready.walkMinutes} min away'),
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          _gutter,
+          BunoSpace.s4,
+          _gutter,
+          BunoSpace.s6,
         ),
-      HomeMode.buno => _GainPill(gain: _gain),
-      // Location refused or off: the map sits on the campus default.
-      HomeMode.calm when locationOff => _MapPill(
-          color: BunoDark.text_primary,
-          text: tr('الخريطة على وسط الحرم', 'Map centred on campus'),
-        ),
-      HomeMode.calm when far => _MapPill(
-          color: BunoDark.text_secondary,
-          text: tr('أقرب محطة على بعد ${distanceLabel(closestMeters)}', 'Nearest station is ${distanceLabel(closestMeters)} away'),
-        ),
-      HomeMode.calm when !HomeScreen.ringHintSeen.value => _MapPill(
-          color: BunoDark.text_primary,
-          text: tr('الحلقة حواليك = بطارية موبايلك', 'The ring around you = your phone battery'),
-          onTap: () => HomeScreen.ringHintSeen.value = true,
-        ),
-      _ => null,
-    };
-
-    final others = [
-      for (final s in stations)
-        if (s.id != nearest.id) s,
-    ]..sort((a, b) => a.walkMinutes.compareTo(b.walkMinutes));
-
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: HomeMap(
-            key: _map,
-            user: location.center,
-            anchor: anchor,
-            stations: stations,
-            nearest: nearest,
-            focus: _focus,
-            showUser: !locationOff,
-            reservedLeft: reservation == null ? null : reservationSession.remaining,
-            ringSize: ringSize,
-            routeColor: reservation == null ? color : BunoColors.warning,
-            bottomInset: sheet,
-            onStation: _onStation,
-            ring: HomeUserRing(
-              percent: reading.percent,
-              color: color,
-              size: ringSize,
-              bolt: mode == HomeMode.buno,
-              semanticsLabel: _ringLabel(reading, mode),
-            ),
+        children: [
+          Row(
+            children: [
+              logo,
+              const Spacer(),
+              HomeBellButton(
+                unread: NotificationStore.shared.hasUnread,
+                onTap: () => _push(AppRoutes.notifications),
+              ),
+            ],
           ),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              // The profile button's 44pt touch target overhangs its 40pt
-              // circle by 2pt; the reference aligns the circle to the gutter.
-              padding: const EdgeInsetsDirectional.fromSTEB(_gutter, 18, _gutter - 2, 0),
-              child: Column(
+          const SizedBox(height: BunoSpace.s4),
+          _BatteryCard(
+            reading: reading,
+            onReserve: mode == HomeMode.low && !renting
+                ? () => _push(
+                    reservationSession.current == null
+                        ? AppRoutes.reserve
+                        : AppRoutes.reserved,
+                  )
+                : null,
+            onAskFriend:
+                mode == HomeMode.low &&
+                    !renting &&
+                    (sosSession.canSendToday ||
+                        sosSession.state != SosState.idle)
+                ? () => openSos(context)
+                : null,
+          ),
+          const SizedBox(height: BunoSpace.s3),
+          if (!renting && wrapped) ...[
+            WrappedBanner(onOpen: () => _push(AppRoutes.wrapped)),
+            const SizedBox(height: BunoSpace.s3),
+          ],
+          if (!renting && exam) ...[
+            ExamHomeCards(onNight: _onStudyNight),
+            const SizedBox(height: BunoSpace.s3),
+          ],
+          if (renting)
+            HomeCard(
+              onHeight: (_) {},
+              child: HomeReturnBody(
+                elapsed: HomeDebug.elapsed,
+                station: Repos.stations.nearestReturn(),
+                nearest: true,
+                onReturn: () => _push(AppRoutes.returnUnit),
+              ),
+            )
+          else
+            _NearestCard(
+              station: nearest,
+              onOpen: () => _showOnMap(nearest),
+              onDirections: () => _push(AppRoutes.stations, nearest.code),
+            ),
+          if (favorites.isNotEmpty) ...[
+            const SizedBox(height: BunoSpace.s5),
+            Row(
+              children: [
+                Expanded(
+                  child: BunoText(
+                    tr('محطاتك المفضلة', 'Your favourite stations'),
+                    maxLines: 1,
+                    style: BunoType.h3.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                BunoTextLink(
+                  tr('الكل', 'All'),
+                  color: BunoColors.primary,
+                  onTap: () => _push(AppRoutes.favorites),
+                ),
+              ],
+            ),
+            const SizedBox(height: BunoSpace.s2),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
                 children: [
-                  HomeTopBar(battery: reading, onSearch: _openSearch),
-                  if (pill != null) ...[
-                    const SizedBox(height: BunoSpace.s3),
-                    pill,
+                  for (final (i, s) in favorites.indexed) ...[
+                    if (i > 0) const SizedBox(width: BunoSpace.s2),
+                    _FavoriteChip(station: s, onTap: () => _showOnMap(s)),
                   ],
                 ],
               ),
             ),
-          ),
-        ),
-        PositionedDirectional(
-          end: BunoSpace.s4,
-          top: (anchorY - 84).clamp(topBand, double.infinity),
-          child: Column(
-            children: [
-              _MapButton(icon: BunoIcons.help, label: tr('إزاي بيشتغل؟', 'How it works'), onTap: () => showHowItWorks(context)),
-              const SizedBox(height: BunoSpace.s3),
-              _MapButton(
-                icon: BunoIcons.locate,
-                label: tr('رجّعني لمكاني', 'Back to my location'),
-                color: BunoColors.primary,
-                onTap: _recenter,
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: HomeSheet(
-            onBaseHeight: _onSheetHeight,
-            tint: renting
-                ? null
-                : reservation != null
-                    ? BunoColors.warning
-                    : closedPick != null
-                        ? BunoDark.text_disabled
-                        : mode == HomeMode.low && !locationOff && !far
-                            ? BunoColors.error
-                            : null,
-            startExpanded: exam || wrapped,
-            maxExtra: (size.height - sheet - topInset - 70).clamp(0.0, double.infinity),
-            base: renting
-                ? HomeRentalBody(
-                    elapsed: rentalSession.duration ?? Duration.zero,
-                    unitId: rentalSession.unit?.id,
-                    returnStation: returnTo,
-                    onReturn: () => _push(AppRoutes.returnUnit),
-                    onDetails: () => _push(AppRoutes.rental),
-                  )
-                : reservation != null
-                    ? HomeReservedBody(
-                        reservation: reservation,
-                        remaining: reservationSession.remaining,
-                        hold: reservationSession.hold,
-                        onScan: _onScan,
-                        onDirections: () => _directions(reservation.station),
-                        onCancel: _cancelReservation,
-                        onCountdown: () => _push(AppRoutes.reserved),
-                      )
-                    : closedPick != null
-                        ? HomeClosedBody(
-                            station: closedPick,
-                            open: Repos.stations.nearestReady(),
-                            onTakeMe: (s) => setState(() => _selected = s),
-                          )
-                        : locationOff
-                            ? HomeLocationOffBody(onEnable: location.openSettings, onSearch: _openSearch)
-                            : far
-                                ? HomeNothingNearBody(
-                                    station: closest!,
-                                    meters: closestMeters,
-                                    notifyOn: HomeScreen.nearbyAlert.value,
-                                    onDirections: () => _directions(closest!),
-                                    onNotify: _notifyNearby,
-                                  )
-                                : HomeStationBody(
-                    station: selected ?? ready,
-                    nearest: selected == null,
-                    reserve: mode == HomeMode.low,
-                    // «إلحقني» replaces "has return space" when low; hidden
-                    // once today's is used and answered.
-                    askFriend: mode == HomeMode.low && (sosSession.canSendToday || sosSession.state != SosState.idle),
-                    onScan: _onScan,
-                    onReserve: _onReserve,
-                    onAskFriend: () => openSos(context),
-                    onAll: () => _push(AppRoutes.allStations),
-                    onFavorites: () => _push(AppRoutes.favorites),
-                    onReturnSpace: () => _push(AppRoutes.stations, Repos.stations.nearestReturn()?.code),
-                  ),
-            extra: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (wrapped) ...[
-                  WrappedBanner(onOpen: () => _push(AppRoutes.wrapped)),
-                  const SizedBox(height: BunoSpace.s4),
-                ],
-                if (exam) ...[
-                  ExamHomeCards(onNight: _onStudyNight),
-                  const SizedBox(height: BunoSpace.s4),
-                ],
-                HomeOtherStations(stations: others, onStation: _onStation),
-              ],
+          ],
+          if (trips.isNotEmpty) ...[
+            const SizedBox(height: BunoSpace.s4),
+            _LastTripCard(
+              trip: trips.first,
+              onTrips: () => _push(AppRoutes.history),
             ),
-          ),
-        ),
-      ],
+          ],
+        ],
+      ),
     );
   }
 }
 
-/// Round map control on the end side (search, locate).
-class _MapButton extends StatelessWidget {
-  const _MapButton({required this.icon, required this.label, required this.onTap, this.color = BunoDark.text_primary});
+/// Card outline shared by home's cards.
+BoxDecoration get _cardDecoration => BoxDecoration(
+  color: BunoDark.surface,
+  borderRadius: BorderRadius.circular(BunoRadius.xxl),
+  border: Border.all(color: HomeCalm.cardLine, width: BunoStroke.hairline),
+);
 
-  final BunoIcons icon;
-  final String label;
-  final Color color;
+/// The phone's live battery in a ring, and what it means.
+class _BatteryCard extends StatelessWidget {
+  const _BatteryCard({required this.reading, this.onReserve, this.onAskFriend});
+
+  final BatteryReading reading;
+
+  /// Phone low: "احجزلي بونو".
+  final VoidCallback? onReserve;
+
+  /// Phone low: "اطلب من صاحبك".
+  final VoidCallback? onAskFriend;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = reading.percent;
+    final color = HomeBatteryPill.colorFor(percent);
+    final title = switch (percent) {
+      null => tr('مش قادرين نقرا البطارية', "Can't read your battery"),
+      >= 50 => tr('موبايلك شحنه كويس', 'Your phone is well charged'),
+      >= 20 => tr('قرب يخلص', 'Running low'),
+      _ => tr('اشحن دلوقتي', 'Charge now'),
+    };
+    return Semantics(
+      container: true,
+      label: percent == null
+          ? tr('شحن موبايلك مش معروف', "Your phone's charge is unknown")
+          : reading.charging
+          ? tr(
+              'شحن موبايلك $percent%، بيشحن',
+              "Your phone's charge is $percent%, charging",
+            )
+          : tr('شحن موبايلك $percent%', "Your phone's charge is $percent%"),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: BunoSpace.s5,
+          vertical: BunoSpace.s4,
+        ),
+        decoration: _cardDecoration,
+        child: Row(
+          children: [
+            BunoChargeRing(
+              progress: (percent ?? 0) / 100,
+              size: 64,
+              strokeWidth: 6,
+              color: color,
+              child: Text(
+                percent == null ? '--%' : '$percent%',
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(
+                  fontFamily: BunoFonts.sora,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  height: 1,
+                  color: BunoDark.text_primary,
+                ),
+              ),
+            ),
+            const SizedBox(width: BunoSpace.s4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BunoText(
+                    title,
+                    maxLines: 1,
+                    style: BunoType.h3.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: percent != null && percent < 50
+                          ? color
+                          : BunoDark.text_primary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  BunoText(
+                    tr(
+                      'هنبلغك بأقرب محطة لو قل عن 20%',
+                      "We'll show you the nearest station below 20%",
+                    ),
+                    maxLines: 2,
+                    style: BunoType.bodySm.copyWith(
+                      color: BunoDark.text_secondary,
+                    ),
+                  ),
+                  if (onReserve != null || onAskFriend != null)
+                    Wrap(
+                      spacing: BunoSpace.s4,
+                      children: [
+                        if (onReserve != null)
+                          BunoTextLink(
+                            tr('احجزلي بونو', 'Reserve me a Buno'),
+                            color: BunoColors.primary,
+                            onTap: onReserve!,
+                          ),
+                        if (onAskFriend != null)
+                          BunoTextLink(
+                            tr('اطلب من صاحبك', 'Ask a friend'),
+                            onTap: onAskFriend!,
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The nearest station: a still map preview with the walk to it, then its
+/// name, directions and bays. The preview opens الخريطة on it.
+class _NearestCard extends StatelessWidget {
+  const _NearestCard({
+    required this.station,
+    required this.onOpen,
+    required this.onDirections,
+  });
+
+  final Station station;
+  final VoidCallback onOpen;
+  final VoidCallback onDirections;
+
+  static const _previewHeight = 178.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: _cardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          BunoPressable(
+            onTap: onOpen,
+            semanticLabel: tr(
+              'افتح ${station.name} على الخريطة',
+              'Open ${station.name} on the map',
+            ),
+            child: SizedBox(
+              height: _previewHeight,
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final w = c.maxWidth;
+                  // Fixed spots, as in the reference: user low on the left,
+                  // the station up on the right.
+                  final user = Offset(w * 0.31, _previewHeight * 0.69);
+                  final pin = Offset(w * 0.66, _previewHeight * 0.46);
+                  return ExcludeSemantics(
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(child: CalmMap(labels: false)),
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: RoutePainter(
+                              from: user,
+                              to: pin,
+                              color: BunoColors.primary,
+                            ),
+                          ),
+                        ),
+                        _at(
+                          user,
+                          const Offset(-0.5, -0.5),
+                          const HomeUserDot(),
+                        ),
+                        _at(
+                          RoutePainter.chipAt(user, pin),
+                          const Offset(-0.5, -0.5),
+                          WalkChip(minutes: station.walkMinutes),
+                        ),
+                        _at(
+                          pin,
+                          const Offset(-0.5, -1),
+                          HomeSelectedPin(
+                            station: station,
+                            count: station.readyCount,
+                            accent: BunoColors.primary,
+                          ),
+                        ),
+                        // Fades the preview into the card.
+                        const Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 36,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  BunoCalmColors.previewFadeStart,
+                                  BunoDark.surface,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              BunoSpace.s5,
+              BunoSpace.s2,
+              BunoSpace.s5,
+              BunoSpace.s5,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          OpenStatusLine(
+                            station: station,
+                            prefix: tr('أقرب محطة', 'Nearest station'),
+                          ),
+                          BunoText(
+                            station.name,
+                            maxLines: 1,
+                            style: BunoType.h2.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: BunoSpace.s3),
+                    DirectionsButton(
+                      station: station,
+                      onTap: onDirections,
+                      label: tr('اتجاهات', 'Directions'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: BunoSpace.s4),
+                BayStrip(station: station),
+                const SizedBox(height: BunoSpace.s3),
+                BayLegend(station: station, forReturn: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _at(Offset o, Offset anchor, Widget child) => Positioned(
+    left: o.dx,
+    top: o.dy,
+    child: FractionalTranslation(translation: anchor, child: child),
+  );
+}
+
+/// "المكتبة · 3" with a dot: green while it has units, grey without.
+class _FavoriteChip extends StatelessWidget {
+  const _FavoriteChip({required this.station, required this.onTap});
+
+  final Station station;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final name =
+        favoriteStations.labelOf(station) ?? shortStationName(station.name);
+    final has = station.readyCount > 0;
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: label,
+      semanticLabel: tr(
+        '$name، ${station.readyCount} جاهزين',
+        '$name, ${station.readyCount} ready',
+      ),
       child: Container(
-        width: 48,
-        height: 48,
-        alignment: Alignment.center,
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: BunoDark.card,
-          border: Border.all(color: BunoDark.border, width: BunoStroke.hairline),
+          color: BunoDark.surface,
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(
+            color: HomeCalm.cardLine,
+            width: BunoStroke.hairline,
+          ),
         ),
-        child: BunoIcon(icon, color: color),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 9,
+              height: 9,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: has ? BunoColors.primary : BunoDark.text_disabled,
+              ),
+            ),
+            const SizedBox(width: 10),
+            BunoText(
+              '$name · ${station.readyCount}',
+              maxLines: 1,
+              style: BunoType.body.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// One-line pill under the top bar, tinted with [color].
-class _MapPill extends StatelessWidget {
-  const _MapPill({required this.color, required this.text, this.onTap});
+/// "آخر رحلة": when, how long, the cost placeholder, and "رحلاتي".
+class _LastTripCard extends StatelessWidget {
+  const _LastTripCard({required this.trip, required this.onTrips});
 
-  final Color color;
-  final String text;
-  final VoidCallback? onTap;
+  final FinishedTrip trip;
+  final VoidCallback onTrips;
 
-  @override
-  Widget build(BuildContext context) {
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4, vertical: BunoSpace.s2),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(color.withValues(alpha: 0.08), BunoDark.card),
-        borderRadius: BorderRadius.circular(BunoRadius.pill),
-        border: Border.all(color: color.withValues(alpha: 0.35), width: BunoStroke.hairline),
-      ),
-      child: BunoText(
-        text,
-        maxLines: 2,
-        textAlign: TextAlign.center,
-        style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: color),
-      ),
-    );
-    return onTap == null ? pill : BunoPressable(onTap: onTap!, semanticLabel: text, child: pill);
+  static String _length(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60;
+    return h > 0
+        ? tr(
+            '$h:${m.toString().padLeft(2, '0')} س',
+            '$h:${m.toString().padLeft(2, '0')} h',
+          )
+        : tr('$m د', '$m min');
   }
-}
-
-/// "بيشحن من بونو · +16% من ساعة ما خدته"; the number is a placeholder
-/// when the charge at pickup wasn't readable.
-class _GainPill extends StatelessWidget {
-  const _GainPill({required this.gain});
-
-  final int? gain;
 
   @override
   Widget build(BuildContext context) {
-    final style = BunoType.bodySm.copyWith(fontWeight: FontWeight.w600, color: BunoColors.primary);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4, vertical: BunoSpace.s2),
-      decoration: BoxDecoration(
-        color: BunoColors.primary_soft,
-        borderRadius: BorderRadius.circular(BunoRadius.pill),
-        border: Border.all(color: BunoColors.primary.withValues(alpha: 0.35), width: BunoStroke.hairline),
-      ),
-      child: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: tr('بيشحن من بونو · ', 'Charging from Buno · ')),
-          // "+" inside the isolate so it stays before the number. The
-          // placeholder is Arabic, so it keeps the Arabic font.
-          if (gain == null)
-            TextSpan(text: tr('+[النسبة]%', '+[percent]%'))
-          else
-            TextSpan(text: '\u2066+$gain%\u2069', style: BunoType.number(style)),
-          TextSpan(text: tr(' من ساعة ما خدته', ' since you took it')),
-        ]),
-        textAlign: TextAlign.center,
-        style: style,
+      padding: const EdgeInsets.all(BunoSpace.s4),
+      decoration: _cardDecoration,
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: BunoColors.primary.withValues(alpha: 0.12),
+            ),
+            child: const BunoIcon(BunoIcons.history, color: BunoColors.primary),
+          ),
+          const SizedBox(width: BunoSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BunoText(
+                  tr('آخر رحلة', 'Last trip'),
+                  style: BunoType.title.copyWith(fontWeight: FontWeight.w700),
+                ),
+                BunoText(
+                  '${tripDay(trip.endedAt)} · ${_length(trip.duration)} · ${tr('[السعر]', '[Price]')}',
+                  maxLines: 1,
+                  style: BunoType.bodySm.copyWith(
+                    color: BunoDark.text_secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          BunoTextLink(
+            tr('رحلاتي', 'My trips'),
+            color: BunoColors.primary,
+            onTap: onTrips,
+          ),
+        ],
       ),
     );
   }

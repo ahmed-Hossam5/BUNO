@@ -1,19 +1,36 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_routes.dart';
+import 'data/notification_service.dart';
+import 'data/notification_store.dart';
+import 'data/widget_bridge.dart';
 import 'l10n/buno_locale.dart';
 import 'theme/buno_tokens.dart';
 import 'theme/buno_tokens_ext.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light.copyWith(
-    statusBarColor: const Color(0x00000000),
-    systemNavigationBarColor: BunoDark.background,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    SystemUiOverlayStyle.light.copyWith(
+      statusBarColor: BunoCalmColors.transparent,
+      systemNavigationBarColor: BunoDark.background,
+    ),
+  );
   runApp(const BunoApp(initialRoute: AppRoutes.splash));
+  // After the first frame, so a slow plugin never holds the app on a
+  // blank screen: saved notifications, the notification plugin and its
+  // triggers, then the home-screen / lock-screen widgets (home_widget).
+  unawaited(_startServices());
+}
+
+Future<void> _startServices() async {
+  await NotificationStore.shared.load();
+  await NotificationService.shared.init();
+  await WidgetBridge.shared.init();
 }
 
 class BunoApp extends StatefulWidget {
@@ -55,6 +72,8 @@ class _BunoAppState extends State<BunoApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Buno',
+      // Lets a notification tap open a screen.
+      navigatorKey: NotificationService.navigatorKey,
       debugShowCheckedModeBanner: false,
       // Arabic => Flutter lays the whole tree out right-to-left;
       // English => left-to-right.

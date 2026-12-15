@@ -43,12 +43,20 @@ class BayStrip extends StatelessWidget {
                 height: height,
                 child: switch (kind) {
                   _Bay.ready => const DecoratedBox(
-                      decoration: BoxDecoration(color: BunoColors.primary, borderRadius: BorderRadius.all(Radius.circular(7))),
+                    decoration: BoxDecoration(
+                      color: BunoColors.primary,
+                      borderRadius: BorderRadius.all(Radius.circular(7)),
                     ),
-                  _Bay.empty => const CustomPaint(painter: _DashedBox(HomeCalm.returnBlue)),
+                  ),
+                  _Bay.empty => const CustomPaint(
+                    painter: _DashedBox(HomeCalm.returnBlue),
+                  ),
                   _Bay.low => const DecoratedBox(
-                      decoration: BoxDecoration(color: HomeCalm.bay, borderRadius: BorderRadius.all(Radius.circular(7))),
+                    decoration: BoxDecoration(
+                      color: HomeCalm.bay,
+                      borderRadius: BorderRadius.all(Radius.circular(7)),
                     ),
+                  ),
                 },
               ),
             ),
@@ -72,7 +80,13 @@ class _DashedBox extends CustomPainter {
       ..color = color.withValues(alpha: 0.75)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
-    final path = Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(0.6), const Radius.circular(7)));
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.6),
+          const Radius.circular(7),
+        ),
+      );
     for (final metric in path.computeMetrics()) {
       for (var d = 0.0; d < metric.length; d += 7) {
         canvas.drawPath(metric.extractPath(d, d + 4), paint);
@@ -104,7 +118,13 @@ class BayLegend extends StatelessWidget {
             children: [
               Container(width: 8, height: 8, color: BunoColors.primary),
               const SizedBox(width: BunoSpace.s2),
-              Flexible(child: BunoText(tr('$ready جاهزين', '$ready ready'), maxLines: 1, style: style)),
+              Flexible(
+                child: BunoText(
+                  tr('$ready جاهزين', '$ready ready'),
+                  maxLines: 1,
+                  style: style,
+                ),
+              ),
             ],
           ),
         ),
@@ -112,11 +132,16 @@ class BayLegend extends StatelessWidget {
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(border: Border.all(color: HomeCalm.returnBlue, width: 1.2), borderRadius: BorderRadius.circular(2)),
+          decoration: BoxDecoration(
+            border: Border.all(color: HomeCalm.returnBlue, width: 1.2),
+            borderRadius: BorderRadius.circular(2),
+          ),
         ),
         const SizedBox(width: BunoSpace.s2),
         BunoText(
-          forReturn ? tr('$empty فاضيين للإرجاع', '$empty free to return') : tr('$empty فاضيين', '$empty free'),
+          forReturn
+              ? tr('$empty فاضيين للإرجاع', '$empty free to return')
+              : tr('$empty فاضيين', '$empty free'),
           maxLines: 1,
           style: style,
         ),
@@ -141,13 +166,24 @@ class OpenStatusLine extends StatelessWidget {
     final meters = station.metersAway;
     return Row(
       children: [
-        if (prefix != null) Flexible(child: BunoText('$prefix · ', maxLines: 1, style: muted)),
+        if (prefix != null)
+          Flexible(child: BunoText('$prefix · ', maxLines: 1, style: muted)),
         BunoText(
           open ? tr('مفتوحة', 'Open') : tr('مقفولة دلوقتي', 'Closed now'),
           maxLines: 1,
-          style: muted.copyWith(color: open ? BunoColors.primary : BunoColors.error, fontWeight: FontWeight.w500),
+          style: muted.copyWith(
+            color: open ? BunoColors.primary : BunoColors.error,
+            fontWeight: FontWeight.w500,
+          ),
         ),
-        if (prefix == null && meters != null) Flexible(child: BunoText(' · ${distanceLabel(meters)}', maxLines: 1, style: muted)),
+        if (prefix == null && meters != null)
+          Flexible(
+            child: BunoText(
+              ' · ${distanceLabel(meters)}',
+              maxLines: 1,
+              style: muted,
+            ),
+          ),
       ],
     );
   }
@@ -172,9 +208,16 @@ class WalkChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const BunoIcon(BunoIcons.walk, size: BunoSize.iconSm, color: BunoDark.text_secondary),
+          const BunoIcon(
+            BunoIcons.walk,
+            size: BunoSize.iconSm,
+            color: BunoDark.text_secondary,
+          ),
           const SizedBox(width: 6),
-          BunoText(tr('$minutes د', '$minutes min'), style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600)),
+          BunoText(
+            tr('$minutes د', '$minutes min'),
+            style: BunoType.bodySm.copyWith(fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -184,17 +227,24 @@ class WalkChip extends StatelessWidget {
 /// The walking route from [from] (the user) to [to] (the station): up,
 /// across on a diagonal, then up again, 4pt at 85% in [color].
 class RoutePainter extends CustomPainter {
-  const RoutePainter({required this.from, required this.to, required this.color});
+  const RoutePainter({
+    required this.from,
+    required this.to,
+    required this.color,
+  });
 
   final Offset from;
   final Offset to;
   final Color color;
 
   /// Where along the route its walk chip sits.
-  static Offset chipAt(Offset from, Offset to) => Offset.lerp(_bend1(from, to), _bend2(from, to), 0.5)!;
+  static Offset chipAt(Offset from, Offset to) =>
+      Offset.lerp(_bend1(from, to), _bend2(from, to), 0.5)!;
 
-  static Offset _bend1(Offset a, Offset b) => Offset(a.dx, a.dy + (b.dy - a.dy) * 0.35);
-  static Offset _bend2(Offset a, Offset b) => Offset(b.dx, a.dy + (b.dy - a.dy) * 0.62);
+  static Offset _bend1(Offset a, Offset b) =>
+      Offset(a.dx, a.dy + (b.dy - a.dy) * 0.35);
+  static Offset _bend2(Offset a, Offset b) =>
+      Offset(b.dx, a.dy + (b.dy - a.dy) * 0.62);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -215,7 +265,8 @@ class RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(RoutePainter old) => old.from != from || old.to != to || old.color != color;
+  bool shouldRepaint(RoutePainter old) =>
+      old.from != from || old.to != to || old.color != color;
 }
 
 /// The calm map drawn locally (B2 references): city blocks, a park, the
@@ -227,25 +278,33 @@ class CalmMap extends StatelessWidget {
   /// Street and river names.
   final bool labels;
 
-  static const ground = Color(0xFF0B0D0C);
-  static const block = Color(0xFF101312);
-  static const park = Color(0xFF0E1B13);
-  static const river = Color(0xFF0C171B);
-  static const road = Color(0xFF191D1B);
-  static const roadMinor = Color(0xFF1C211E);
-  static const label = Color(0xFF3A403C);
+  static const ground = BunoCalmColors.ground;
+  static const block = BunoCalmColors.marker;
+  static const park = BunoCalmColors.park;
+  static const river = BunoCalmColors.river;
+  static const road = BunoCalmColors.road;
+  static const roadMinor = BunoCalmColors.cardLine;
+  static const label = BunoCalmColors.mapLabel;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: CustomPaint(
-          painter: _CalmMapPainter(labels: labels, street: tr('شارع التحرير', 'Tahrir St'), riverName: tr('النيل', 'Nile')),
-          child: const SizedBox.expand(),
-        ),
-      );
+    child: CustomPaint(
+      painter: _CalmMapPainter(
+        labels: labels,
+        street: tr('شارع التحرير', 'Tahrir St'),
+        riverName: tr('النيل', 'Nile'),
+      ),
+      child: const SizedBox.expand(),
+    ),
+  );
 }
 
 class _CalmMapPainter extends CustomPainter {
-  _CalmMapPainter({required this.labels, required this.street, required this.riverName});
+  _CalmMapPainter({
+    required this.labels,
+    required this.street,
+    required this.riverName,
+  });
 
   final bool labels;
   final String street;
@@ -260,7 +319,10 @@ class _CalmMapPainter extends CustomPainter {
     var n = 0;
     for (var y = -40.0; y < size.height; y += cellH) {
       for (var x = 40.0; x < size.width; x += cellW) {
-        final r = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, cellW - gap, cellH - gap), const Radius.circular(6));
+        final r = RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, y, cellW - gap, cellH - gap),
+          const Radius.circular(6),
+        );
         canvas.drawRRect(r, n++ == 5 ? parkPaint : blockPaint);
       }
     }
@@ -291,7 +353,10 @@ class _CalmMapPainter extends CustomPainter {
 
   void _label(Canvas canvas, String text, Offset at, double angle) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: BunoType.caption.copyWith(fontSize: 10, color: CalmMap.label)),
+      text: TextSpan(
+        text: text,
+        style: BunoType.caption.copyWith(fontSize: 10, color: CalmMap.label),
+      ),
       textDirection: TextDirection.rtl,
     )..layout();
     canvas
@@ -303,12 +368,18 @@ class _CalmMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CalmMapPainter old) => old.labels != labels || old.street != street;
+  bool shouldRepaint(_CalmMapPainter old) =>
+      old.labels != labels || old.street != street;
 }
 
 /// Round 44pt button on a card: the stations map with the walk to [station].
 class DirectionsButton extends StatelessWidget {
-  const DirectionsButton({super.key, required this.station, required this.onTap, this.label});
+  const DirectionsButton({
+    super.key,
+    required this.station,
+    required this.onTap,
+    this.label,
+  });
 
   final Station station;
   final VoidCallback onTap;
@@ -320,11 +391,16 @@ class DirectionsButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return BunoPressable(
       onTap: onTap,
-      semanticLabel: tr('الاتجاهات لـ${shortStationName(station.name)}', 'Directions to ${shortStationName(station.name)}'),
+      semanticLabel: tr(
+        'الاتجاهات لـ${shortStationName(station.name)}',
+        'Directions to ${shortStationName(station.name)}',
+      ),
       child: Container(
         height: label == null ? 44 : 48,
         width: label == null ? 44 : null,
-        padding: label == null ? null : const EdgeInsets.symmetric(horizontal: 20),
+        padding: label == null
+            ? null
+            : const EdgeInsets.symmetric(horizontal: 20),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: BunoDark.elevated,
@@ -333,10 +409,16 @@ class DirectionsButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CustomPaint(size: Size.square(BunoSize.iconMd), painter: DirectionsGlyph(BunoDark.text_primary)),
+            const CustomPaint(
+              size: Size.square(BunoSize.iconMd),
+              painter: DirectionsGlyph(BunoDark.text_primary),
+            ),
             if (label != null) ...[
               const SizedBox(width: 10),
-              BunoText(label!, style: BunoType.body.copyWith(fontWeight: FontWeight.w600)),
+              BunoText(
+                label!,
+                style: BunoType.body.copyWith(fontWeight: FontWeight.w600),
+              ),
             ],
           ],
         ),
