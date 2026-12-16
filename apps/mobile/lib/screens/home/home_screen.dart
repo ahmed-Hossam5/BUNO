@@ -333,6 +333,7 @@ class _BatteryCard extends StatelessWidget {
         ),
         decoration: _cardDecoration,
         child: Row(
+          crossAxisAlignment: onReserve != null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
           children: [
             BunoChargeRing(
               progress: (percent ?? 0) / 100,
@@ -377,22 +378,36 @@ class _BatteryCard extends StatelessWidget {
                       color: BunoDark.text_secondary,
                     ),
                   ),
-                  if (onReserve != null || onAskFriend != null)
-                    Wrap(
-                      spacing: BunoSpace.s4,
-                      children: [
-                        if (onReserve != null)
-                          BunoTextLink(
-                            tr('احجزلي بونو', 'Reserve me a Buno'),
+                  if (onReserve != null) ...[
+                    const SizedBox(height: BunoSpace.s3),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: BunoPressable(
+                        onTap: onReserve,
+                        semanticLabel: tr('احجزلي بونو', 'Reserve me a Buno'),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: BunoSize.touchMin),
+                          padding: const EdgeInsets.symmetric(horizontal: BunoSpace.s4),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
                             color: BunoColors.primary,
-                            onTap: onReserve!,
+                            borderRadius: BorderRadius.circular(BunoRadius.pill),
                           ),
-                        if (onAskFriend != null)
-                          BunoTextLink(
-                            tr('اطلب من صاحبك', 'Ask a friend'),
-                            onTap: onAskFriend!,
+                          child: BunoText(
+                            tr('احجزلي بونو', 'Reserve me a Buno'),
+                            style: BunoType.bodySm.copyWith(color: BunoDark.on_primary, fontWeight: FontWeight.w700),
                           ),
-                      ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (onAskFriend != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: BunoTextLink(
+                        tr('اطلب من صاحبك', 'Ask a friend'),
+                        onTap: onAskFriend!,
+                      ),
                     ),
                 ],
               ),

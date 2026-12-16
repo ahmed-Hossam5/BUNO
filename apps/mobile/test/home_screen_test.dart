@@ -22,6 +22,8 @@ import 'package:buno/widgets/buno_back_button.dart';
 import 'package:buno/widgets/buno_bottom_nav.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:buno/widgets/buno_logo.dart';
+import 'package:buno/widgets/buno_pressable.dart';
+import 'package:buno/widgets/buno_text_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
@@ -129,6 +131,17 @@ void main() {
         await _enter(tester, mode);
         await _pumpAt(tester, size);
         expect(tester.takeException(), isNull);
+        if (mode == HomeMode.low) {
+          final reserve = tester.getSize(find.byWidgetPredicate(
+            (w) => w is BunoPressable && w.semanticLabel == 'احجزلي بونو',
+          ));
+          final ask = tester.getSize(find.ancestor(
+            of: find.text('اطلب من صاحبك').first,
+            matching: find.byType(BunoTextLink),
+          ).first);
+          expect(reserve.height, greaterThanOrEqualTo(48));
+          expect(ask.height, greaterThanOrEqualTo(48));
+        }
         expect(
           Directionality.of(tester.element(find.byType(HomeScreen))),
           TextDirection.rtl,
