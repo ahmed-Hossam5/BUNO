@@ -69,7 +69,7 @@ final Map<String, _Reach> _states = {
   },
   '30 station full': (t, size) async {
     await _pumpRoute(t, AppRoutes.returnUnit, size: size);
-    await _tapLink(t, 'تجربة: المحطة مليانة');
+    await _tapLink(t, 'المحطة مليانة');
   },
   '33 no history': (t, size) async {
     t.view.physicalSize = size * 3;
@@ -316,7 +316,7 @@ void main() {
 
   testWidgets('station full: button opens /stations', (tester) async {
     await _pumpRoute(tester, AppRoutes.returnUnit);
-    await _tapLink(tester, 'تجربة: المحطة مليانة');
+    await _tapLink(tester, 'المحطة مليانة');
     expect(find.textContaining('اختار أقرب محطة فيها مكان'), findsOneWidget);
     expect(find.textContaining('وقّفنا العدّاد'), findsNothing);
     await tester.tap(find.byType(BunoPrimaryButton));
@@ -341,7 +341,7 @@ void main() {
       // Charged phone: home's main button scans (below 20% it reserves).
       useFakeBattery(level: 80);
       await _pumpRoute(tester, AppRoutes.settings);
-      await _tapLink(tester, 'تجربة: من غير نت');
+      await _tapLink(tester, 'من غير نت');
       expect(MockSettings.simulateOffline.value, isTrue);
 
       await _pumpRoute(tester, AppRoutes.home);

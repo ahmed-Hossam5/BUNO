@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -7,6 +6,7 @@ import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
@@ -205,24 +205,26 @@ class _ReturnScreenState extends State<ReturnScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (kDebugMode) ...[
-                          const SizedBox(height: BunoSpace.s3),
-                          BunoTextLink(
-                            tr(
-                              'تجربة: حطيته في الخانة',
-                              'Test: I put it in the bay',
+                        BunoDemoOnly(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: BunoSpace.s3),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: BunoSpace.s2,
+                              runSpacing: BunoSpace.s2,
+                              children: [
+                                BunoDemoChip(
+                                  label: tr('حطيته في الخانة', 'I put it in the bay'),
+                                  onTap: () { if (!_waitingForReturn) _simulateReturn(); },
+                                ),
+                                BunoDemoChip(
+                                  label: tr('المحطة مليانة', 'Station full'),
+                                  onTap: () => setState(() => _full = true),
+                                ),
+                              ],
                             ),
-                            onTap: () {
-                              if (!_waitingForReturn) _simulateReturn();
-                            },
-                            color: BunoColors.info,
                           ),
-                          BunoTextLink(
-                            tr('تجربة: المحطة مليانة', 'Test: station full'),
-                            onTap: () => setState(() => _full = true),
-                            color: BunoColors.info,
-                          ),
-                        ],
+                        ),
                       ],
                     ),
                   ),

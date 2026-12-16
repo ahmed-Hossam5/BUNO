@@ -165,7 +165,7 @@ void main() {
     '/scan/nfc: debug tap opens /station for BUN-01; QR link opens /scan',
     (tester) async {
       await _pumpRoute(tester, const Size(390, 844), '/scan/nfc');
-      await tester.tap(find.text('محاكاة لمس NFC (ديباج)'));
+      await tester.tap(find.text('لمس NFC'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<StationScreen>(find.byType(StationScreen)).code,

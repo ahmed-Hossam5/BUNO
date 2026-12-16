@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -12,6 +11,7 @@ import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_charge_bar.dart';
 import '../../widgets/buno_charge_ring.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_logo.dart';
 import '../../widgets/buno_lottie_icon.dart';
@@ -231,14 +231,21 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                             tr('الوحدة اللي معاك', 'Your unit'),
                             onTap: () => Navigator.of(context).pushNamed(AppRoutes.rentalUnit),
                           ),
-                          if (kDebugMode) ...[
-                            const SizedBox(height: BunoSpace.s2),
-                            BunoTextLink(tr('تجربة: تنبيه الساعة', 'Test: hour alert'), onTap: _showHourWarning, color: BunoColors.info),
-                            if (!kept) ...[
-                              const SizedBox(height: BunoSpace.s2),
-                              BunoTextLink(tr('تجربة: تأخير', 'Test: late'), onTap: _jumpToNextLateStage, color: BunoColors.info),
-                            ],
-                          ],
+                          BunoDemoOnly(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: BunoSpace.s2),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: BunoSpace.s2,
+                                runSpacing: BunoSpace.s2,
+                                children: [
+                                  BunoDemoChip(label: tr('تنبيه الساعة', 'Hour alert'), onTap: _showHourWarning),
+                                  if (!kept)
+                                    BunoDemoChip(label: tr('تأخير', 'Late'), onTap: _jumpToNextLateStage),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),

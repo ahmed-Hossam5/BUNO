@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_text_link.dart';
 import '../../widgets/buno_title_bar.dart';
@@ -66,15 +65,15 @@ class ScanNfcScreen extends StatelessWidget {
                   },
                 ),
               ),
-              if (kDebugMode) ...[
-                BunoSecondaryButton(
-                  label: tr('محاكاة لمس NFC (ديباج)', 'Simulate NFC tap (debug)'),
-                  height: BunoSize.touchMin,
-                  compact: true,
-                  onPressed: () => Navigator.of(context).pushNamed(AppRoutes.station, arguments: debugCode),
+              BunoDemoOnly(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: BunoSpace.s2),
+                  child: Center(child: BunoDemoChip(
+                    label: tr('لمس NFC', 'NFC tap'),
+                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.station, arguments: debugCode),
+                  )),
                 ),
-                const SizedBox(height: BunoSpace.s2),
-              ],
+              ),
               BunoTextLink(tr('امسح الـ QR بدل كده', 'Scan the QR instead'), onTap: () => ScanMethodsScreen.openScan(context)),
             ],
           ),

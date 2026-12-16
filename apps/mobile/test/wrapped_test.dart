@@ -180,7 +180,7 @@ void main() {
       testWidgets('settings debug toggle shows it now', (tester) async {
         MockWrapped.clock = () => DateTime(2026, 11, 20);
         await _pumpApp(tester, AppRoutes.settings);
-        final toggle = find.text('تجربة: ملخص الشهر');
+        final toggle = find.text('ملخص الشهر');
         await tester.ensureVisible(toggle);
         await tester.pumpAndSettle();
         await tester.tap(toggle);

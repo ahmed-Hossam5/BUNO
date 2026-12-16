@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> pick(String label) async {
-      final option = find.textContaining(label, findRichText: true).last;
+      final option = find.text('بطارية: $label');
       await tester.ensureVisible(option);
       await tester.tap(option);
       await tester.pumpAndSettle();
@@ -64,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text('تجربة: البطارية'), findsOneWidget);
+    expect(find.text('بطارية: حقيقي'), findsOneWidget);
     await pick('12%');
     expect(PhoneBattery.debugOverride.value, BatteryDebug.percent12);
     await showHome();

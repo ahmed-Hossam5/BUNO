@@ -1,12 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/mock_settings.dart';
+import '../../data/buno_demo.dart';
 import '../../data/phone_battery.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_icon.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_pressable.dart';
 import '../../widgets/buno_text.dart';
@@ -16,8 +17,21 @@ import '../../l10n/buno_locale.dart';
 
 /// Settings (reference 21). Toggles live in [MockSettings] (memory only);
 /// "تقليل الحركة" stops every BunoLottieIcon in the app.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  int _versionTaps = 0;
+
+  void _tapVersion() {
+    if (++_versionTaps < 7) return;
+    _versionTaps = 0;
+    BunoDemo.showControls.value = !BunoDemo.showControls.value;
+  }
 
   void _logout(BuildContext context) =>
       Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
@@ -61,24 +75,23 @@ class SettingsScreen extends StatelessWidget {
         accountDivider,
         _ToggleRow(lottie: 'moon', label: tr('تقليل الحركة', 'Reduce motion'), value: MockSettings.reduceMotion),
         accountDivider,
-        // Test rows: in debug and profile builds (profile runs on a phone
-        // without the Mac), never in release.
-        if (!kReleaseMode) ...[
-          _ToggleRow(lottie: 'offline', label: tr('تجربة: من غير نت', 'Test: offline'), value: MockSettings.simulateOffline),
-          accountDivider,
-          _ToggleRow(lottie: 'calendar', label: tr('تجربة: أسبوع الامتحانات', 'Test: exam week'), value: MockSettings.examMode),
-          accountDivider,
-          _ToggleRow(lottie: 'star', label: tr('تجربة: ملخص الشهر', 'Test: month wrap-up'), value: MockSettings.wrappedNow),
-          accountDivider,
-          const _BatteryDebugRow(),
-          accountDivider,
-          _SettingsRow(
-            lottie: 'settings',
-            label: tr('دخول كفريق التشغيل', 'Enter as the ops team'),
-            onTap: () => Navigator.of(context).pushNamed(AppRoutes.ops),
+        BunoDemoOnly(child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: BunoSpace.s3),
+          child: Wrap(
+            spacing: BunoSpace.s2,
+            runSpacing: BunoSpace.s2,
+            children: [
+              _DemoToggleChip(label: tr('من غير نت', 'Offline'), value: MockSettings.simulateOffline),
+              _DemoToggleChip(label: tr('أسبوع الامتحانات', 'Exam week'), value: MockSettings.examMode),
+              _DemoToggleChip(label: tr('ملخص الشهر', 'Month wrap-up'), value: MockSettings.wrappedNow),
+              const _BatteryDebugRow(),
+              BunoDemoChip(
+                label: tr('فريق التشغيل', 'Ops team'),
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.ops),
+              ),
+            ],
           ),
-          accountDivider,
-        ],
+        )),
         const _LanguageRow(),
         accountDivider,
         _SettingsRow(
@@ -102,6 +115,14 @@ class SettingsScreen extends StatelessWidget {
           color: BunoColors.error,
           onTap: () => _confirmDelete(context),
         ),
+        Center(child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _tapVersion,
+          child: Padding(
+            padding: const EdgeInsets.all(BunoSpace.s4),
+            child: Text(tr('الإصدار 0.1.0', 'Version 0.1.0'), style: BunoType.caption.copyWith(color: BunoDark.text_secondary)),
+          ),
+        )),
       ],
     );
   }
@@ -165,8 +186,24 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
-/// Debug-only "تجربة: البطارية": pick a fixed phone battery reading
-/// ([PhoneBattery.debugOverride]) or the real one.
+class _DemoToggleChip extends StatelessWidget {
+  const _DemoToggleChip({required this.label, required this.value});
+
+  final String label;
+  final ValueNotifier<bool> value;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: value,
+    builder: (context, selected, _) => BunoDemoChip(
+      label: label,
+      selected: selected,
+      onTap: () => value.value = !selected,
+    ),
+  );
+}
+
+/// Pick a fixed phone battery reading or the real one.
 class _BatteryDebugRow extends StatelessWidget {
   const _BatteryDebugRow();
 
@@ -174,25 +211,16 @@ class _BatteryDebugRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<BatteryDebug>(
       valueListenable: PhoneBattery.debugOverride,
-      builder: (context, current, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      builder: (context, current, _) => Wrap(
+        spacing: BunoSpace.s2,
+        runSpacing: BunoSpace.s2,
         children: [
-          _SettingsRow(lottie: 'battery_fill', label: tr('تجربة: البطارية', 'Test: battery'), value: current.label),
-          Padding(
-            padding: const EdgeInsets.only(bottom: BunoSpace.s4),
-            child: Wrap(
-              spacing: BunoSpace.s2,
-              runSpacing: BunoSpace.s2,
-              children: [
-                for (final option in BatteryDebug.values)
-                  _Choice(
-                    label: option.label,
-                    selected: option == current,
-                    onTap: () => PhoneBattery.debugOverride.value = option,
-                  ),
-              ],
+          for (final option in BatteryDebug.values)
+            BunoDemoChip(
+              label: tr('بطارية: ${option.label}', 'Battery: ${option.label}'),
+              selected: option == current,
+              onTap: () => PhoneBattery.debugOverride.value = option,
             ),
-          ),
         ],
       ),
     );

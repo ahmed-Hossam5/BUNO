@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -8,6 +7,7 @@ import '../../data/phone_battery.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_back_button.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_buttons.dart';
 import '../../widgets/buno_charge_ring.dart';
 import '../../widgets/buno_icon.dart';
@@ -96,8 +96,10 @@ class _SosScreenState extends State<SosScreen> {
                   ),
                   if (waiting) ...[
                     BunoTextLink(tr('إلغي الطلب', 'Cancel request'), onTap: sosSession.cancel),
-                    if (kDebugMode)
-                      BunoTextLink(tr('تجربة: صاحبك دفع', 'Test: friend paid'), onTap: _simulatePaid, color: BunoColors.info),
+                    BunoDemoOnly(child: Center(child: BunoDemoChip(
+                      label: tr('صاحبك دفع', 'Friend paid'),
+                      onTap: _simulatePaid,
+                    ))),
                   ] else ...[
                     BunoPrimaryButton(
                       label: tr('ابعت ل${_friend.name}', 'Send to ${_friend.name}'),

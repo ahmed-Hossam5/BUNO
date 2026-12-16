@@ -103,7 +103,7 @@ void main() {
     expect(FakeScanCamera.last!.torchToggles, 1);
     expect(find.bySemanticsLabel('اطفي الكشاف'), findsOneWidget);
 
-    await tester.tap(find.text('محاكاة مسح (ديباج)'));
+    await tester.tap(find.text('مسح المحطة'));
     await tester.pumpAndSettle();
     expect(tester.widget<StationScreen>(find.byType(StationScreen)).code,
         ScanScreen.debugCode);

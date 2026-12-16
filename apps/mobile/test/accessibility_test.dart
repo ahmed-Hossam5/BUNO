@@ -2,8 +2,8 @@ import 'package:buno/app_routes.dart';
 import 'package:buno/main.dart';
 import 'package:buno/widgets/buno_bay_tile.dart';
 import 'package:buno/widgets/buno_buttons.dart';
+import 'package:buno/widgets/buno_demo_chip.dart';
 import 'package:buno/widgets/buno_pressable.dart';
-import 'package:buno/widgets/buno_text_link.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -105,7 +105,7 @@ void main() {
       await tester.pumpWidget(BunoApp(initialRoute: route));
       await tester.pump(const Duration(milliseconds: 400));
       final target = switch (route) {
-        AppRoutes.unlocking => find.byType(BunoTextLink),
+        AppRoutes.unlocking => find.byType(BunoDemoChip),
         AppRoutes.walletHistory => find.ancestor(
           of: find.text('الكل'),
           matching: find.byType(BunoPressable),

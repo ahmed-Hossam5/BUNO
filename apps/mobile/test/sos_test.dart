@@ -121,7 +121,7 @@ void main() {
     await _pumpApp(tester, AppRoutes.sos);
     await tester.tap(find.byType(BunoPrimaryButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تجربة: صاحبك دفع'));
+    await tester.tap(find.text('صاحبك دفع'));
     await tester.pumpAndSettle();
     expect(find.text('أحمد لحقك!'), findsOneWidget);
     expect(sosSession.firstHourPaidBy, mockSosFriends.first);

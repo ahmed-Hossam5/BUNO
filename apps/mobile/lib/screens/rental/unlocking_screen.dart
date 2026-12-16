@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
@@ -9,10 +8,10 @@ import '../../data/mock_rental.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
 import '../../widgets/buno_empty_state.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_lottie_icon.dart';
 import '../../widgets/buno_step_row.dart';
 import '../../widgets/buno_text.dart';
-import '../../widgets/buno_text_link.dart';
 import '../../l10n/buno_locale.dart';
 
 /// /unlocking (reference 06_unlocking): the bay number and four stages that
@@ -273,12 +272,12 @@ class _UnlockingScreenState extends State<UnlockingScreen> {
                     ),
                   ),
                 ),
-                if (kDebugMode)
-                  BunoTextLink(
-                    tr('الخانة مش بتفتح؟', 'Bay not opening?'),
+                BunoDemoOnly(
+                  child: Center(child: BunoDemoChip(
+                    label: tr('الخانة مش بتفتح؟', 'Bay not opening?'),
                     onTap: _simulateStuck,
-                    color: BunoColors.info,
-                  ),
+                  )),
+                ),
                 Text(
                   tr(
                     'مفيش فلوس بتتخصم غير لما الوحدة تخرج فعلًا.',

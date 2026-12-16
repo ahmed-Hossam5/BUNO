@@ -343,8 +343,8 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester, AppRoutes.settings);
-    await _scrollTo(tester, find.text('دخول كفريق التشغيل'));
-    await tester.tap(find.text('دخول كفريق التشغيل'));
+    await _scrollTo(tester, find.text('فريق التشغيل'));
+    await tester.tap(find.text('فريق التشغيل'));
     await tester.pumpAndSettle();
     expect(find.byType(OpsHomeScreen), findsOneWidget);
 

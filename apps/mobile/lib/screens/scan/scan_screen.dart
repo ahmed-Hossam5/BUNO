@@ -1,13 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_routes.dart';
 import '../../data/repositories.dart';
 import '../../theme/buno_tokens.dart';
 import '../../theme/buno_tokens_ext.dart';
-import '../../widgets/buno_buttons.dart';
+import '../../widgets/buno_demo_chip.dart';
 import '../../widgets/buno_empty_state.dart';
 import '../../widgets/buno_icon.dart';
 import '../../widgets/buno_lottie_icon.dart';
@@ -258,15 +257,15 @@ class _ScanScreenState extends State<ScanScreen> {
                       },
                     ),
                   ),
-                  if (kDebugMode) ...[
-                    BunoSecondaryButton(
-                      label: tr('محاكاة مسح (ديباج)', 'Simulate scan (debug)'),
-                      height: BunoSize.touchMin,
-                      compact: true,
-                      onPressed: () => _onCode(ScanScreen.debugCode),
+                  BunoDemoOnly(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: BunoSpace.s2),
+                      child: Center(child: BunoDemoChip(
+                        label: tr('مسح المحطة', 'Scan station'),
+                        onTap: () => _onCode(ScanScreen.debugCode),
+                      )),
                     ),
-                    const SizedBox(height: 8),
-                  ],
+                  ),
                   Semantics(
                     button: true,
                     child: GestureDetector(

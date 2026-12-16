@@ -73,7 +73,7 @@ void main() {
 
   testWidgets('settings toggle turns exam mode on for home', (tester) async {
     await _pumpApp(tester, AppRoutes.settings);
-    await _tapText(tester, 'تجربة: أسبوع الامتحانات');
+    await _tapText(tester, 'أسبوع الامتحانات');
     expect(MockSettings.examMode.value, isTrue);
     Navigator.of(tester.element(find.byType(Scaffold).first)).pushNamed(AppRoutes.home);
     await tester.pumpAndSettle();

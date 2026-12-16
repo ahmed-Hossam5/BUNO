@@ -257,7 +257,7 @@ void main() {
       expect(find.byType(LateReturnBanner), findsNothing);
 
       for (var i = 0; i < LateStage.values.length; i++) {
-        await _tapText(tester, 'تجربة: تأخير');
+        await _tapText(tester, 'تأخير');
         expect(
           tester.takeException(),
           isNull,
@@ -281,30 +281,30 @@ void main() {
   ) async {
     await _pumpRoute(tester, AppRoutes.rental);
 
-    await _tapText(tester, 'تجربة: تأخير');
+    await _tapText(tester, 'تأخير');
     expect(find.text('خلّصت شحن؟'), findsOneWidget);
     expect(
       tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label,
       'رجّعه',
     );
 
-    await _tapText(tester, 'تجربة: تأخير');
+    await _tapText(tester, 'تأخير');
     expect(find.textContaining('00:30', findRichText: true), findsOneWidget);
 
-    await _tapText(tester, 'تجربة: تأخير');
+    await _tapText(tester, 'تأخير');
     expect(find.textContaining('00:06', findRichText: true), findsOneWidget);
     expect(
       find.textContaining('[رسوم عدم الإرجاع]', findRichText: true),
       findsOneWidget,
     );
 
-    await _tapText(tester, 'تجربة: تأخير');
+    await _tapText(tester, 'تأخير');
     expect(find.textContaining('[المبلغ]', findRichText: true), findsOneWidget);
     expect(
       tester.widget<BunoPrimaryButton>(find.byType(BunoPrimaryButton)).label,
       'تمام',
     );
-    expect(find.text('تجربة: تأخير'), findsNothing);
+    expect(find.text('تأخير'), findsNothing);
     expect(
       find.textContaining('الإيجار اتقفل', findRichText: true),
       findsOneWidget,
@@ -409,8 +409,8 @@ void main() {
     await _pumpRoute(tester, AppRoutes.rental);
     expect(find.textContaining(unitId, findRichText: true), findsOneWidget);
 
-    await _tapText(tester, 'تجربة: تأخير');
-    await _tapText(tester, 'تجربة: تأخير');
+    await _tapText(tester, 'تأخير');
+    await _tapText(tester, 'تأخير');
     expect(rentalSession.lateStage, LateStage.warning);
     expect(find.text('فاضل وقت قليل'), findsOneWidget);
 
@@ -427,8 +427,8 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await _pumpRoute(tester, AppRoutes.rental);
-    await _tapText(tester, 'تجربة: تأخير');
-    await _tapText(tester, 'تجربة: تأخير');
+    await _tapText(tester, 'تأخير');
+    await _tapText(tester, 'تأخير');
     expect(rentalSession.state, RentalState.kept);
     expect(find.text('الوحدة بقت بتاعتك'), findsOneWidget);
     expect(rentalSession.history.first.kept, isTrue);

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:buno/app_routes.dart';
 import 'package:buno/data/home_debug.dart';
+import 'package:buno/data/buno_demo.dart';
 import 'package:buno/data/mock_first_run.dart';
 import 'package:buno/data/mock_rental.dart';
 import 'package:buno/data/mock_settings.dart';
@@ -182,6 +183,7 @@ Future<void> _savePng(
 void main() {
   setUpAll(loadBunoFonts);
   setUp(() {
+    BunoDemo.showControls.value = false;
     useFakeBattery(level: 80);
     useReducedMotion();
     useFakeScanCamera();

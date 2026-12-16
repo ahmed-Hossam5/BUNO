@@ -162,7 +162,7 @@ void main() {
       tester,
     ) async {
       await _pumpRoute(tester, size, '/rental');
-      await _tapText(tester, 'تجربة: تنبيه الساعة');
+      await _tapText(tester, 'تنبيه الساعة');
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(HourWarningSheet), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HourWarningSheet), findsNothing);
 
-    await _tapText(tester, 'تجربة: تنبيه الساعة');
+    await _tapText(tester, 'تنبيه الساعة');
     await tester.pumpAndSettle();
     await tester.tap(find.text('ودّيني أرجّعه'));
     await tester.pumpAndSettle();
@@ -258,7 +258,7 @@ void main() {
       findsOneWidget,
     );
 
-    await _tapText(tester, 'تجربة: حطيته في الخانة');
+    await _tapText(tester, 'حطيته في الخانة');
     await tester.pump(rentalSession.returnDelay);
     await tester.pumpAndSettle();
     expect(rentalSession.state, RentalState.returned);
@@ -374,7 +374,7 @@ void main() {
     tester,
   ) async {
     await _pumpRoute(tester, const Size(390, 844), '/return');
-    await _tapText(tester, 'تجربة: حطيته في الخانة');
+    await _tapText(tester, 'حطيته في الخانة');
     await tester.pump();
     expect(find.text('مفيش إيجار شغّال'), findsOneWidget);
     expect(find.byType(ReturnScreen), findsOneWidget);
