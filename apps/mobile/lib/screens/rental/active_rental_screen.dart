@@ -227,9 +227,12 @@ class _ActiveRentalScreenState extends State<ActiveRentalScreen> {
                             ],
                           ),
                           const SizedBox(height: BunoSpace.s2),
-                          BunoTextLink(
-                            tr('الوحدة اللي معاك', 'Your unit'),
-                            onTap: () => Navigator.of(context).pushNamed(AppRoutes.rentalUnit),
+                          BunoSecondaryButton(
+                            label: tr('الوحدة اللي معاك', 'Your unit'),
+                            icon: BunoIcons.powerBank,
+                            height: BunoSize.touchMin,
+                            compact: true,
+                            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.rentalUnit),
                           ),
                           BunoDemoOnly(
                             child: Padding(
@@ -416,6 +419,7 @@ class _NearestStationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final station = Repos.stations.nearestReturn();
     return _EdgeCard(
       inset: 6.3,
       padding: const EdgeInsets.fromLTRB(14.4, 13, 14.4, 11.6),
@@ -434,7 +438,12 @@ class _NearestStationCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4.7),
                 BunoText(
-                  tr('[اسم المكان] · [المسافة] · فيها [العدد] خانات فاضية', '[Place name] · [Distance] · [Count] free bays'),
+                  station == null
+                      ? tr('مفيش محطة فيها خانة فاضية دلوقتي', 'No station has a free bay right now')
+                      : tr(
+                          '${station.name} · ${station.walkMinutes} د · ${station.emptyCount} خانات فاضية',
+                          '${station.name} · ${station.walkMinutes} min · ${station.emptyCount} free bays',
+                        ),
                   maxLines: 1,
                   style: BunoType.caption.copyWith(
                     fontWeight: FontWeight.w400,

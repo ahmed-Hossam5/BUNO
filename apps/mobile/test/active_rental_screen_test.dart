@@ -1,9 +1,11 @@
 import 'package:buno/screens/rental/active_rental_screen.dart';
+import 'package:buno/data/repositories.dart';
 import 'package:buno/theme/buno_tokens.dart';
 import 'package:buno/widgets/buno_buttons.dart';
 import 'package:buno/widgets/buno_charge_bar.dart';
 import 'package:buno/widgets/buno_logo.dart';
 import 'package:buno/widgets/buno_status_pill.dart';
+import 'package:buno/widgets/buno_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,5 +73,20 @@ void main() {
     // The timer advances once a minute.
     await tester.pump(const Duration(minutes: 1));
     expect(find.text('01:13'), findsOneWidget);
+  });
+
+  testWidgets('nearest return card uses station data and unit has a row', (tester) async {
+    await _pumpAt(tester, const Size(390, 844));
+    final station = Repos.stations.nearestReturn()!;
+    final descriptions = tester.widgetList<BunoText>(find.byType(BunoText));
+    expect(
+      descriptions.any((text) => text.text.contains(station.name) &&
+          text.text.contains('${station.walkMinutes}') &&
+          text.text.contains('${station.emptyCount}')),
+      isTrue,
+    );
+    expect(find.text('[اسم المكان]'), findsNothing);
+    expect(find.text('الوحدة اللي معاك'), findsOneWidget);
+    expect(find.ancestor(of: find.text('الوحدة اللي معاك'), matching: find.byType(BunoSecondaryButton)), findsOneWidget);
   });
 }
