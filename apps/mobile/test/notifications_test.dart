@@ -56,6 +56,15 @@ void main() {
   ];
 
   for (final size in sizes) {
+    testWidgets('/notifications header separates English actions at ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+      BunoLocale.current.value = BunoLocale.english;
+      await _pumpRoute(tester, size, AppRoutes.notifications);
+      expect(tester.takeException(), isNull);
+      final title = tester.getRect(find.text('Notifications'));
+      final action = tester.getRect(find.text('Mark all read'));
+      expect(action.top, greaterThanOrEqualTo(title.bottom));
+    });
+
     testWidgets('/notifications: no overflow and RTL at ${size.width.toInt()}x${size.height.toInt()}',
         (tester) async {
       await _pumpRoute(tester, size, AppRoutes.notifications);
@@ -107,7 +116,8 @@ void main() {
 
     BunoLocale.current.value = BunoLocale.english;
     await _pumpRoute(tester, const Size(390, 844), AppRoutes.notifications);
-    expect(find.text('Low balance'), findsNWidgets(2), reason: 'seed + fired');
+    expect(NotificationStore.shared.items.where((n) => n.kind == NoticeKind.walletLow).length, 2);
+    expect(find.text('Low balance'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -126,6 +136,8 @@ void main() {
 
   testWidgets('tapping the favourite notice opens الخريطة with its station', (tester) async {
     await _pumpRoute(tester, const Size(390, 844), AppRoutes.notifications);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1200));
+    await tester.pumpAndSettle();
     await _tapText(tester, 'المكتبة فيها بونو تاني');
     expect(find.byType(MapTab), findsOneWidget);
     expect(tester.widget<HomeMap>(find.byType(HomeMap)).selected!.code, 'BUN-01');

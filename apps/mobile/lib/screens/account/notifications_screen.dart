@@ -141,19 +141,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _header(bool unread) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const BunoBackButton(),
-        const SizedBox(width: BunoSpace.s2),
-        Expanded(
-          child: Text(
-            tr('الإشعارات', 'Notifications'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: BunoType.h1,
-          ),
+        Row(
+          children: [
+            const BunoBackButton(),
+            const SizedBox(width: BunoSpace.s2),
+            Expanded(child: Text(
+              tr('الإشعارات', 'Notifications'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BunoType.h1,
+            )),
+          ],
         ),
-        BunoPressable(
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: BunoPressable(
           onTap: unread ? _readAll : null,
           semanticLabel: tr('قراءة الكل', 'Mark all read'),
           child: ConstrainedBox(
@@ -167,6 +172,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ],
