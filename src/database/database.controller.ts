@@ -19,14 +19,10 @@ export class DatabaseController {
   @Get('health')
   async checkConnection() {
     try {
-      const result = await this.connection.db.execute(
-        sql`SELECT version()`,
-      );
+      await this.connection.db.execute(sql`SELECT 1`);
 
       return {
         status: 'connected',
-        database: 'buno_db',
-        version: result.rows[0],
       };
     } catch {
       throw new ServiceUnavailableException(

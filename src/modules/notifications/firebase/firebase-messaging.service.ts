@@ -63,8 +63,12 @@ const INVALID_TOKEN_CODES = new Set([
 export class FirebaseMessagingService {
   constructor(
     @Inject(FIREBASE_MESSAGING)
-    private readonly messaging: Messaging,
+    private readonly messaging: Messaging | null,
   ) {}
+
+  isEnabled(): boolean {
+    return this.messaging !== null;
+  }
 
   // ========================================
   // SEND TO ONE DEVICE
@@ -74,6 +78,16 @@ export class FirebaseMessagingService {
     target: PushTarget,
     input: PushNotificationInput,
   ): Promise<DevicePushResult> {
+    if (!this.messaging) {
+      return {
+        deviceId: target.deviceId,
+        success: false,
+        errorCode: 'messaging/not-configured',
+        errorMessage: 'Firebase Messaging is not configured',
+        invalidToken: false,
+      };
+    }
+
     try {
       const messageId = await this.messaging.send(
         this.buildMessage(target.token, input),
@@ -106,6 +120,23 @@ export class FirebaseMessagingService {
         successCount: 0,
         failureCount: 0,
         results: [],
+      };
+    }
+
+    if (!this.messaging) {
+      const results: DevicePushResult[] = targets.map(
+        (target) => ({
+          deviceId: target.deviceId,
+          success: false,
+          errorCode: 'messaging/not-configured',
+          errorMessage: 'Firebase Messaging is not configured',
+          invalidToken: false,
+        }),
+      );
+      return {
+        successCount: 0,
+        failureCount: results.length,
+        results,
       };
     }
 

@@ -36,11 +36,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
     DatabaseModule,
 
-    ObserveModule.forRoot({
-      appKey: 'YOUR_APP_KEY',
-      appSecret: 'YOUR_APP_SECRET',
-      serviceId: 'Back-end',
-    }),
+    ...(process.env.OBSERVE_APP_KEY && process.env.OBSERVE_APP_SECRET
+      ? [
+          ObserveModule.forRoot({
+            appKey: process.env.OBSERVE_APP_KEY,
+            appSecret: process.env.OBSERVE_APP_SECRET,
+            serviceId: process.env.OBSERVE_SERVICE_ID ?? 'buno-backend',
+          }),
+        ]
+      : []),
 
     UsersModule,
     AuthModule,

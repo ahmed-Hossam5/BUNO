@@ -5,28 +5,20 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
-import { FIREBASE_MESSAGING } from '../src/modules/notifications/firebase/firebase-admin.provider.js';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App> | undefined;
 
   beforeEach(async () => {
     vi.stubEnv('JWT_ACCESS_SECRET', randomBytes(32).toString('hex'));
+    vi.stubEnv('FIREBASE_PROJECT_ID', '');
+    vi.stubEnv('GOOGLE_APPLICATION_CREDENTIALS', '');
     const { AppModule } = await import('../src/app.module.js');
 
+    // Boots without Firebase configured (push notifications disabled gracefully).
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
-    })
-      .overrideProvider(FIREBASE_MESSAGING)
-      .useValue({
-        send: vi.fn().mockResolvedValue('test-message-id'),
-        sendEach: vi.fn().mockResolvedValue({
-          responses: [],
-          successCount: 0,
-          failureCount: 0,
-        }),
-      })
-      .compile();
+    }).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -38,6 +30,14 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Hello World!');
+  });
+
+  it('/database/health (GET) does not expose database version', async () => {
+    assert.ok(app);
+    const res = await request(app.getHttpServer())
+      .get('/database/health')
+      .expect(200);
+    assert.deepEqual(res.body, { status: 'connected' });
   });
 
   afterEach(async () => {

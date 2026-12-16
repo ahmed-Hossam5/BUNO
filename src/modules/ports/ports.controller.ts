@@ -6,10 +6,14 @@ import {
   Patch,
   Param,
   ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
 
 import { PortsService } from './ports.service.js';
 import { UpdatePortStatusDto } from './dto/update-port-status.dto.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller()
 export class PortsController {
@@ -19,12 +23,16 @@ export class PortsController {
 
   // GET /ports
   @Get('ports')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'TECHNICIAN')
   findAll() {
     return this.portsService.findAll();
   }
 
   // GET /ports/:id
   @Get('ports/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'TECHNICIAN')
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
   ) {
@@ -41,6 +49,8 @@ export class PortsController {
 
   // PATCH /ports/:id/status
   @Patch('ports/:id/status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN', 'TECHNICIAN')
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePortStatusDto,

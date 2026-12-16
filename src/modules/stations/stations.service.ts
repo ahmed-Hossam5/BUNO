@@ -94,13 +94,14 @@ export class StationsService {
     const offset = (page - 1) * limit;
 
     const search = query.search?.trim();
+    const escapedSearch = search?.replace(/[\\%_]/g, '\\$&');
 
     // Build filters
     const whereCondition = and(
-      search
+      escapedSearch
         ? or(
-            ilike(stations.name, `%${search}%`),
-            ilike(stations.stationCode, `%${search}%`),
+            ilike(stations.name, `%${escapedSearch}%`),
+            ilike(stations.stationCode, `%${escapedSearch}%`),
           )
         : undefined,
 

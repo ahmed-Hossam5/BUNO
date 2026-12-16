@@ -7,14 +7,20 @@ import {
   Post,
   Param,
   ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
 
 import { PowerBanksService } from './power-banks.service.js';
 
 import { CreatePowerBankDto } from './dto/create-power-bank.dto.js';
 import { PlacePowerBankDto } from './dto/place-power-bank.dto.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 
 @Controller()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMIN', 'TECHNICIAN')
 export class PowerBanksController {
   constructor(
     private readonly powerBanksService: PowerBanksService,
@@ -26,6 +32,7 @@ export class PowerBanksController {
   // ==========================================
 
   @Post('power-banks')
+  @Roles('ADMIN')
   create(@Body() dto: CreatePowerBankDto) {
     return this.powerBanksService.create(dto);
   }

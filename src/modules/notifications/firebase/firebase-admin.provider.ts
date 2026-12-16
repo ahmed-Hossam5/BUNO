@@ -1,5 +1,6 @@
 
 import {
+  Logger,
   Provider,
 } from '@nestjs/common';
 
@@ -24,6 +25,8 @@ import {
 
 export const FIREBASE_MESSAGING = 'FIREBASE_MESSAGING';
 
+const logger = new Logger('FirebaseAdminProvider');
+
 // ==========================================
 // FIREBASE ADMIN PROVIDER
 // ==========================================
@@ -35,7 +38,7 @@ export const firebaseMessagingProvider: Provider = {
 
   useFactory: (
     configService: ConfigService,
-  ): Messaging => {
+  ): Messaging | null => {
     const projectId = configService.get<string>(
       'FIREBASE_PROJECT_ID',
     );
@@ -44,28 +47,18 @@ export const firebaseMessagingProvider: Provider = {
       'GOOGLE_APPLICATION_CREDENTIALS',
     );
 
-    // Validate Firebase Project ID
-
-    if (!projectId) {
-      throw new Error(
-        'FIREBASE_PROJECT_ID is not configured',
+    if (!projectId || !credentialsPath) {
+      logger.warn(
+        'Firebase is not configured (missing FIREBASE_PROJECT_ID or GOOGLE_APPLICATION_CREDENTIALS). Push notifications are disabled.',
       );
+      return null;
     }
-
-    // Validate Service Account Path
-
-    if (!credentialsPath) {
-      throw new Error(
-        'GOOGLE_APPLICATION_CREDENTIALS is not configured',
-      );
-    }
-
-    // Ensure Service Account File Exists
 
     if (!existsSync(credentialsPath)) {
-      throw new Error(
-        'Firebase Service Account JSON file not found',
+      logger.warn(
+        `Firebase service account file not found at "${credentialsPath}". Push notifications are disabled.`,
       );
+      return null;
     }
 
     // Reuse Existing Firebase App
