@@ -23,6 +23,7 @@ import { stations } from '../../database/schema/stations.schema.js';
 import { powerBanks } from '../../database/schema/power-banks.schema.js';
 import { rentals } from '../../database/schema/rentals.schema.js';
 import { transferMissionItems } from '../../database/schema/transfer-mission-items.schema.js';
+import { maintenanceRecords } from '../../database/schema/maintenance.schema.js';
 
 import { UpdatePortStatusDto } from './dto/update-port-status.dto.js';
 
@@ -192,6 +193,26 @@ export class PortsService {
       if (transferItem) {
         throw new ConflictException(
           'Cannot change status: port is involved in an active transfer',
+        );
+      }
+
+      // 6b. Check active maintenance on this port
+      const [activeMaintenance] = await tx
+        .select({
+          id: maintenanceRecords.id,
+        })
+        .from(maintenanceRecords)
+        .where(
+          and(
+            eq(maintenanceRecords.portId, id),
+            eq(maintenanceRecords.status, 'IN_PROGRESS'),
+          ),
+        )
+        .limit(1);
+
+      if (activeMaintenance) {
+        throw new ConflictException(
+          'Cannot change status: port is under active maintenance',
         );
       }
 

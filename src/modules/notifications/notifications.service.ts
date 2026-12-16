@@ -735,9 +735,11 @@ export class NotificationsService {
           key,
           typeof item === 'string'
             ? item
-            : typeof item === 'object'
-              ? JSON.stringify(item) ?? ''
-              : String(item),
+            : typeof item === 'number' ||
+                typeof item === 'boolean' ||
+                typeof item === 'bigint'
+              ? String(item)
+              : JSON.stringify(item) ?? '',
         ]),
     );
   }

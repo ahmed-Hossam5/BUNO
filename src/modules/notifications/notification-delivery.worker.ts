@@ -12,6 +12,10 @@ import {
   NotificationsService,
 } from './notifications.service.js';
 
+import {
+  FirebaseMessagingService,
+} from './firebase/firebase-messaging.service.js';
+
 @Injectable()
 export class NotificationDeliveryWorker {
   private readonly logger = new Logger(
@@ -22,6 +26,7 @@ export class NotificationDeliveryWorker {
 
   constructor(
     private readonly notificationsService: NotificationsService,
+    private readonly firebaseMessaging: FirebaseMessagingService,
   ) {}
 
   // ==========================================
@@ -30,6 +35,10 @@ export class NotificationDeliveryWorker {
 
   @Interval(5000)
   async processPendingNotifications() {
+    if (!this.firebaseMessaging.isEnabled()) {
+      return;
+    }
+
     // Prevent overlapping executions
     // inside the same application instance.
 
