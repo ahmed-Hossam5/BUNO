@@ -158,8 +158,8 @@ class _SettingsRow extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
-          height: _height,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _height),
           child: Row(
             children: [
               if (icon != null)
@@ -170,7 +170,7 @@ class _SettingsRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: BunoType.body.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: color),
                 ),

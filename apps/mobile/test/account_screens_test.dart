@@ -1,6 +1,7 @@
 import 'package:buno/app_routes.dart';
 import 'package:buno/data/mock_settings.dart';
 import 'package:buno/data/notification_store.dart';
+import 'package:buno/l10n/buno_locale.dart';
 import 'package:buno/main.dart';
 import 'package:buno/screens/account/edit_profile_screen.dart';
 import 'package:buno/screens/account/help_screen.dart';
@@ -16,6 +17,7 @@ import 'package:buno/widgets/buno_title_bar.dart';
 import 'package:buno/screens/promo/promo_screen.dart';
 import 'package:buno/screens/subscription/subscription_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lottie/lottie.dart';
@@ -68,6 +70,25 @@ void main() {
     AppRoutes.plans: PlansScreen,
     AppRoutes.referral: ReferralScreen,
   };
+
+  for (final size in sizes) {
+    testWidgets('English settings labels fit two lines at ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+      BunoLocale.current.value = BunoLocale.english;
+      addTearDown(BunoLocale.reset);
+      await _pumpRoute(tester, size, AppRoutes.settings);
+      expect(tester.takeException(), isNull);
+      for (final label in [
+        'Remind me before the next hour',
+        'Alert me when my battery is low',
+      ]) {
+        final text = find.text(label);
+        expect(tester.widget<Text>(text).maxLines, 2);
+        expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse);
+      }
+      expect(tester.getCenter(find.byType(Switch).first).dy,
+          closeTo(tester.getCenter(find.text('Remind me before the next hour')).dy, 1));
+    });
+  }
 
   for (final MapEntry(key: route, value: type) in screens.entries) {
     for (final size in sizes) {
